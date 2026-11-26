@@ -18,6 +18,7 @@ import BasicSticky from 'react-sticky-el';
 import { ViewModeToggle, type ViewMode } from '@/components/ui/view-mode-toggle';
 import { ProductsFilters } from '@/components/products/products-filters';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { HEADER_SLIDE_TRANSITION } from '@/hooks/use-scroll-header-visibility';
 import { useStickyTopOffset } from '@/hooks/use-sticky-top-offset';
 import { useCollapseMenuForCart } from '@/hooks/use-collapse-menu-for-cart';
 import { persistPagePreference } from '@/lib/display-preferences';
@@ -668,7 +669,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
                         <aside ref={asideRef} className="shrink-0" style={{ width: dockedWidth }}>
                             <BasicSticky
                                 topOffset={-filtersStickyTop}
-                                stickyStyle={{ top: filtersStickyTop, width: dockedWidth, zIndex: 20 }}
+                                stickyStyle={{ top: filtersStickyTop, width: dockedWidth, zIndex: 20, transition: HEADER_SLIDE_TRANSITION }}
                             >
                                 <div
                                     ref={filtersColumnRef}

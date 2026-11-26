@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { canViewProducerNames, getEffectiveUser, hasPermission, isDev } from '@/lib/roles';
 import { login, register } from '@/routes';
 import products from '@/routes/products';
+import cart from '@/routes/cart';
 import SearchSelect from '@/components/app/search-select';
 import { type CSSProperties, useContext, useRef, useState } from 'react';
 import { SelectLang } from '../ui/selectLang';
@@ -112,7 +113,6 @@ export function AppSidebarHeader({
 
     const isHomePage = page.component === 'home';
     const isCartCheckoutPage = page.url.split('?')[0] === '/cart/checkout';
-    const isRightSidebarOpen = isOpenId('right');
 
     const { items } = useContext(CartContext);
 
@@ -353,14 +353,16 @@ export function AppSidebarHeader({
         <>
             <div
                 className={cn(
-                    'top-sticky fixed top-0 z-30 overflow-visible transition-[width,left,height] duration-200 ease-out motion-reduce:transition-none',
-                    isHeaderVisible ? 'h-16' : 'h-0',
+                    // Hauteur fixe : les éléments collants mesurent toujours 64 px et appliquent
+                    // eux-mêmes le décalage (useHeaderHiddenShift) avec une transition CSS,
+                    // au lieu de suivre une hauteur animée image par image.
+                    'top-sticky pointer-events-none fixed top-0 z-30 h-16 overflow-visible transition-[width,left] duration-200 ease-out motion-reduce:transition-none',
                 )}
                 style={headerStyle}
             >
                 <header
                     className={cn(
-                        'absolute top-0 left-0 flex h-16 w-full shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/50 bg-sidebar px-2 transition-transform duration-200 ease-out md:px-4 lg:px-6 motion-reduce:transition-none',
+                        'pointer-events-auto absolute top-0 left-0 flex h-16 w-full shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/50 bg-sidebar px-2 transition-transform duration-200 ease-out md:px-4 lg:px-6 motion-reduce:transition-none',
                         isHeaderVisible
                             ? 'translate-y-0'
                             : '-translate-y-full',
@@ -449,22 +451,18 @@ export function AppSidebarHeader({
 
                         <div>
                             <div className="w-full flex items-center justify-between gap-4 relative">
-                                {isCartCheckoutPage ? (
-                                    <button
-                                        type="button"
-                                        aria-disabled="true"
-                                        tabIndex={-1}
-                                        className="flex items-center justify-center rounded-md p-1.5 bg-accent text-accent-foreground cursor-default"
-                                    >
-                                        <ShoppingCart className="size-5" />
-                                    </button>
-                                ) : (
-                                    <SidebarTrigger
-                                        className={cn(isRightSidebarOpen && 'bg-accent text-accent-foreground')}
-                                        targetId='right'
-                                        icon={ShoppingCart}
-                                    />
-                                )}
+                                <Link
+                                    href={cart.checkout()}
+                                    title={t('View cart')}
+                                    aria-label={t('View cart')}
+                                    aria-current={isCartCheckoutPage ? 'page' : undefined}
+                                    className={cn(
+                                        'flex items-center justify-center rounded-md p-1.5 hover:bg-accent hover:text-accent-foreground',
+                                        isCartCheckoutPage && 'bg-accent text-accent-foreground',
+                                    )}
+                                >
+                                    <ShoppingCart className="size-5" />
+                                </Link>
                                 <Badge
                                     // variant={"destructive"}
                                     className={cn(

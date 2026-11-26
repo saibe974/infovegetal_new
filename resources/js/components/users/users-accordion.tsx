@@ -21,6 +21,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { StickyBar } from '@/components/ui/sticky-bar';
+import {
+    HEADER_SLIDE_TRANSITION,
+    useHeaderHiddenShift,
+} from '@/hooks/use-scroll-header-visibility';
 import { useI18n } from '@/lib/i18n';
 import { DatabaseAccessIcon } from '@/lib/icons';
 import { type User } from '@/types';
@@ -697,7 +701,7 @@ function StickyParentRow({
     onToggle,
 }: {
     user: AccordionTreeUser;
-    frame: { top: number; left: number; width: number };
+    frame: { top: number; left: number; width: number; pinned: boolean };
     visibleColumns: ColumnVisibility;
     onSelect: () => void;
     onToggle: () => void;
@@ -708,7 +712,13 @@ function StickyParentRow({
     return (
         <div
             className="fixed z-[18] overflow-x-auto border-x border-b bg-card shadow-md"
-            style={{ top: frame.top, left: frame.left, width: frame.width }}
+            style={{
+                top: frame.top,
+                left: frame.left,
+                width: frame.width,
+                // Barre épinglée : glisse avec le header (même transition que StickyBar)
+                transition: frame.pinned ? HEADER_SLIDE_TRANSITION : undefined,
+            }}
         >
             <div
                 className={`${accordionGridClass} h-14 px-3 py-2`}
@@ -833,7 +843,9 @@ export default function UsersAccordion({
         top: 0,
         left: 0,
         width: 0,
+        pinned: false,
     });
+    const headerShift = useHeaderHiddenShift();
 
     const saveVisibleColumns = (columns: ColumnVisibility) => {
         setVisibleColumns(columns);
@@ -914,16 +926,27 @@ export default function UsersAccordion({
                     ? current
                     : nextParents,
             );
+            // Barre d'en-tête épinglée : on vise son `top` inline (valeur cible), pas sa
+            // position en cours de transition quand le header se masque ou réapparaît.
+            const sticky = header.closest<HTMLElement>('[data-sticky-bar]')?.parentElement;
+            const pinned = sticky?.style.position === 'fixed';
+            const top = pinned && sticky
+                ? (Number.parseFloat(sticky.style.top) || 0) +
+                  (headerRect.bottom - sticky.getBoundingClientRect().top)
+                : headerRect.bottom;
+
             setStickyFrame((current) => {
                 const next = {
-                    top: Math.round(headerRect.bottom),
+                    top: Math.round(top),
                     left: Math.round(headerRect.left),
                     width: Math.round(headerRect.width),
+                    pinned,
                 };
 
                 return current.top === next.top &&
                     current.left === next.left &&
-                    current.width === next.width
+                    current.width === next.width &&
+                    current.pinned === next.pinned
                     ? current
                     : next;
             });
@@ -944,18 +967,28 @@ export default function UsersAccordion({
             });
         }
 
+        // La largeur du contenu change sans resize de la fenêtre (volet panier ou
+        // menu qui s'ouvre/se replie) : on suit l'en-tête de colonnes directement.
+        const resizeObserver =
+            typeof ResizeObserver !== 'undefined'
+                ? new ResizeObserver(scheduleUpdate)
+                : null;
+        if (headerRef.current) resizeObserver?.observe(headerRef.current);
+        if (treeRef.current) resizeObserver?.observe(treeRef.current);
+
         window.addEventListener('scroll', scheduleUpdate, true);
         window.addEventListener('resize', scheduleUpdate);
         scheduleUpdate();
 
         return () => {
             observer.disconnect();
+            resizeObserver?.disconnect();
             window.removeEventListener('scroll', scheduleUpdate, true);
             window.removeEventListener('resize', scheduleUpdate);
             if (animationFrame !== null)
                 window.cancelAnimationFrame(animationFrame);
         };
-    }, []);
+    }, [headerShift]);
 
     return (
         <div className="space-y-2">

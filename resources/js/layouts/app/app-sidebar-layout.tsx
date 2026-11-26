@@ -7,6 +7,7 @@ import { CartSidebarHeader } from '@/components/cart/cart-sidebar-header';
 import { CartOrderDialog } from '@/components/cart/cart-order-dialog';
 import { CartOrderProvider } from '@/components/cart/cart-order.context';
 import { CartProvider } from '@/components/cart/cart.context';
+import { CartSidebarTab } from '@/components/cart/cart-sidebar-tab';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren } from 'react';
 
@@ -27,6 +28,8 @@ export default function AppSidebarLayout({
                         <AppSidebarHeader breadcrumbs={breadcrumbs} />
                         {children}
                     </AppContent>
+
+                    {showRightSidebar && <CartSidebarTab />}
 
                     {showRightSidebar && (
                         <RightSidebar

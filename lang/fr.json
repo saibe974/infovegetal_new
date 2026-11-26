@@ -530,5 +530,7 @@
     "My files": "Mes fichiers",
     "Show menu": "Afficher le menu",
     "Hide menu": "Masquer le menu",
-    "Hide cart": "Masquer le panier"
+    "Hide cart": "Masquer le panier",
+    "Show cart": "Afficher le panier",
+    "View cart": "Voir le panier"
 }

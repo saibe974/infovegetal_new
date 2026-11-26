@@ -51,6 +51,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { StickyBar } from '@/components/ui/sticky-bar';
+import { HEADER_SLIDE_TRANSITION, useHeaderHiddenShift } from '@/hooks/use-scroll-header-visibility';
 import {
     Tooltip,
     TooltipContent,
@@ -172,6 +173,8 @@ function ClientPriceHint({
 
 const useCartSidebarTopOffset = () => {
     const [topOffset, setTopOffset] = useState(0);
+    // Le header garde sa hauteur quand il se masque : on retire son décalage ici.
+    const headerShift = useHeaderHiddenShift();
 
     useEffect(() => {
         const elements = Array.from(
@@ -216,7 +219,7 @@ const useCartSidebarTopOffset = () => {
         };
     }, []);
 
-    return topOffset;
+    return Math.max(0, topOffset - headerShift);
 };
 
 const parseDiscountValue = (value: string): number => {
@@ -2034,7 +2037,7 @@ export default withAppLayout<Props>(
                         topOffset={-cartSidebarTopOffset}
                         wrapperClassName="relative z-10"
                         stickyClassName="z-10"
-                        stickyStyle={{ top: cartSidebarTopOffset, zIndex: 10 }}
+                        stickyStyle={{ top: cartSidebarTopOffset, zIndex: 10, transition: HEADER_SLIDE_TRANSITION }}
                     >
                         <Card
                             className="sidebar flex flex-col gap-0 overflow-hidden py-0"

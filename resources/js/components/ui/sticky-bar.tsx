@@ -1,5 +1,6 @@
 import { type CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import BasicSticky from 'react-sticky-el';
+import { HEADER_SLIDE_TRANSITION, useHeaderHiddenShift } from '@/hooks/use-scroll-header-visibility';
 
 interface StickyBarProps {
     children: ReactNode;
@@ -75,20 +76,29 @@ export function StickyBar({
         };
     }, [topOffsetElement]);
 
-    // console.log(topOffset)
+    // Le header garde sa hauteur quand il se masque : on retire son décalage ici,
+    // en une fois, et la transition CSS anime le `top` en même temps que lui.
+    const headerShift = useHeaderHiddenShift();
+    const followsHeader = topOffsetElement.includes('.top-sticky');
+    const effectiveTop = Math.max(0, topOffset - (followsHeader ? headerShift : 0));
 
     return (
-        <div ref={containerRef} style={{ '--sticky-top-offset': `${topOffset}px` } as CSSProperties}>
+        <div ref={containerRef} style={{ '--sticky-top-offset': `${effectiveTop}px` } as CSSProperties}>
             <BasicSticky
                 disabled={disabled}
                 boundaryElement={boundaryElement}
-                topOffset={-topOffset}
+                topOffset={-effectiveTop}
                 stickyClassName={`z-${zIndex} bg-background ${stickyClassName}`}
                 wrapperClassName={`relative z-${zIndex} ${className}`}
-                stickyStyle={{ top: topOffset, zIndex, ...(width && { width }) }}
+                stickyStyle={{
+                    top: effectiveTop,
+                    zIndex,
+                    ...(followsHeader && { transition: HEADER_SLIDE_TRANSITION }),
+                    ...(width && { width }),
+                }}
                 onFixedToggle={onFixedToggle}
             >
-                <div className={`z-${zIndex} relative flex w-full flex-wrap items-center justify-between gap-2 ${borderBottom ? 'border-b border-sidebar-border/50' : ''} bg-background py-2`}>
+                <div data-sticky-bar="" className={`z-${zIndex} relative flex w-full flex-wrap items-center justify-between gap-2 ${borderBottom ? 'border-b border-sidebar-border/50' : ''} bg-background py-2`}>
                     {children}
                 </div>
             </BasicSticky>
