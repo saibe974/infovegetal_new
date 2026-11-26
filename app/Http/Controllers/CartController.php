@@ -531,16 +531,37 @@ class CartController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        if (! $user || (! $user->hasRole('admin') && $cart->user_id !== $user->id)) {
+        abort_unless($user, 403, 'Unauthorized');
+        $canDeleteUninvoiced = $user->can('orders.delete.uninvoiced');
+        if (! $canDeleteUninvoiced && ! $user->hasRole('admin') && $cart->user_id !== $user->id) {
             abort(403, 'Unauthorized');
         }
 
-        DB::transaction(function () use ($cart) {
+        $storedFiles = DB::transaction(function () use ($cart, $canDeleteUninvoiced) {
             \App\Models\User::whereKey($cart->user_id)->lockForUpdate()->firstOrFail();
             $locked = Cart::whereKey($cart->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'current', 403, 'Seul un panier non transmis peut être supprimé.');
+
+            if ($locked->status !== 'current') {
+                abort_unless($canDeleteUninvoiced, 403, 'Seul un panier non transmis peut être supprimé.');
+                // Invoices and credit notes are legal records: their order must stay.
+                abort_if($locked->documents()->exists(), 403, 'Une commande facturée ne peut pas être supprimée.');
+            }
+
+            $files = \App\Models\File::query()->where('cart_id', $locked->id)->get(['id', 'disk', 'file_path']);
+            \App\Models\File::query()->whereKey($files->pluck('id'))->delete();
+            // Order lines cascade from their headers.
+            $locked->orderHeaders()->delete();
             $locked->delete();
+
+            return $files;
         });
+
+        // Stored files are removed only once the deletion is committed.
+        foreach ($storedFiles as $file) {
+            if ($file->file_path) {
+                Storage::disk($file->disk ?: 'local')->delete($file->file_path);
+            }
+        }
 
         if ($request->header('X-Inertia')) {
             return redirect()->back(303);

@@ -20,6 +20,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/lib/i18n';
+import { hasPermission } from '@/lib/roles';
 import { formatCurrency } from '@/lib/utils';
 import { type Product, type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -76,6 +77,7 @@ type CartSummary = {
     updated_at?: string;
     user?: { id?: number; name: string; email: string };
     products?: CartProduct[];
+    is_invoiced?: boolean;
 };
 
 export function CartsList() {
@@ -84,6 +86,16 @@ export function CartsList() {
         SharedData & { carts: CartSummary[] }
     >().props;
     const openedCartId = cart?.id ?? null;
+    const canDeleteUninvoiced = hasPermission(
+        auth.user,
+        'orders.delete.uninvoiced',
+    );
+    const canDelete = (cart: CartSummary) =>
+        cart.status === 'current'
+            ? cart.user?.id === auth.user?.id ||
+              canDeleteUninvoiced ||
+              (auth.user?.roles?.some((role) => role.name === 'admin') ?? false)
+            : canDeleteUninvoiced && !cart.is_invoiced;
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const [deleteConfirmCart, setDeleteConfirmCart] =
         useState<CartSummary | null>(null);
@@ -449,14 +461,7 @@ export function CartsList() {
                                                         : undefined
                                                 }
                                                 delete={
-                                                    cart.status === 'current' &&
-                                                    (cart.user?.id ===
-                                                        auth.user?.id ||
-                                                        auth.user?.roles?.some(
-                                                            (role) =>
-                                                                role.name ===
-                                                                'admin',
-                                                        ))
+                                                    canDelete(cart)
                                                         ? () =>
                                                               setDeleteConfirmCart(
                                                                   cart,

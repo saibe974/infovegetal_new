@@ -58,7 +58,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
                         'products.roll',
                     ]);
                 },
-            ]);
+            ])
+            ->withExists('documents as is_invoiced');
 
         $authorization->scopeManageableOrders($user, $query);
 
