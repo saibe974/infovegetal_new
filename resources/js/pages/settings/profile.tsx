@@ -26,7 +26,7 @@ import { UserSellingPriceCard } from '@/components/users/user-selling-price-card
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useI18n } from '@/lib/i18n';
-import { getEffectiveUser, isAdmin } from '@/lib/roles';
+import { getEffectiveUser, isAdmin, isDev } from '@/lib/roles';
 import {
     parseSellingPrice,
     type SellingPriceSettings,
@@ -468,6 +468,7 @@ type ProfileFormPayload = {
 };
 
 const SYSTEM_META_KEYS = ['logo', 'selling_price'];
+const DASHBOARD_META_KEY = 'dashboard_layout';
 
 function mapUserMetas(
     items: UserMetaItem[],
@@ -520,6 +521,7 @@ export default function Profile({
 
     const effectiveUser = getEffectiveUser(auth);
     const isAdminUser = isAdmin(effectiveUser);
+    const canViewDashboardMeta = isDev(effectiveUser);
     const userAbilities = pageProps.userAbilities ?? {};
     const canManageParent = !!userAbilities.move;
     const isAdminEditContext =
@@ -672,6 +674,21 @@ export default function Profile({
     ) => {
         setSelectedParent(parent);
         profileForm.setData('parent_id', parent?.id ?? null);
+    };
+
+    const visibleMetas = canViewDashboardMeta
+        ? profileForm.data.metas
+        : profileForm.data.metas.filter(
+              (meta) => meta.key !== DASHBOARD_META_KEY,
+          );
+
+    const handleMetaChange = (metas: UserMetaDraft[]) => {
+        const hiddenDashboardMetas = canViewDashboardMeta
+            ? []
+            : profileForm.data.metas.filter(
+                  (meta) => meta.key === DASHBOARD_META_KEY,
+              );
+        profileForm.setData('metas', [...metas, ...hiddenDashboardMetas]);
     };
 
     return (
@@ -1079,10 +1096,8 @@ export default function Profile({
 
                                 <div className="order-3">
                                     <UserMetaFields
-                                        value={profileForm.data.metas}
-                                        onChange={(metas) =>
-                                            profileForm.setData('metas', metas)
-                                        }
+                                        value={visibleMetas}
+                                        onChange={handleMetaChange}
                                         metaKeyOptions={metaKeyOptions}
                                         metaKeyConfig={metaKeyConfig}
                                     />

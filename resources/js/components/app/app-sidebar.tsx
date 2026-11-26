@@ -44,7 +44,11 @@ export function AppSidebar() {
         ? 'text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200'
         : undefined;
     const isAuthenticated = !!user;
-    const canManageUsers = canAccessUsers(effectiveUser);
+    const canManageUsers =
+        canAccessUsers(effectiveUser) &&
+        (isAdmin(effectiveUser) ||
+            isDev(effectiveUser) ||
+            hasPermission(effectiveUser, 'create clients'));
     const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'preview');
     const canManageCategories = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.categories.manage');
     const canManageCarriers = isAdmin(effectiveUser) || hasAnyPermission(effectiveUser, [

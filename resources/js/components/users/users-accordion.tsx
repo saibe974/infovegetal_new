@@ -6,11 +6,7 @@ import SortableTree, {
 } from '@/components/sortable-tree';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -331,6 +327,7 @@ function UserAccordionItem({
 }) {
     const { t } = useI18n();
     const [isOpen, setIsOpen] = useState(false);
+    const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { item } = props;
     const isGroup = (item.roles ?? []).some((role) => role.name === 'group');
     const showEdit = canEdit && (item.id !== 1 || effectiveUserId === 1);
@@ -343,9 +340,43 @@ function UserAccordionItem({
         .filter(Boolean)
         .join(' ');
 
+    const clearPreviewTimer = () => {
+        if (previewTimer.current !== null) {
+            clearTimeout(previewTimer.current);
+            previewTimer.current = null;
+        }
+    };
+
+    const handleMouseEnter = () => {
+        if (props.isDragging || isOpen || previewTimer.current !== null) {
+            return;
+        }
+
+        previewTimer.current = setTimeout(() => {
+            setIsOpen(true);
+            previewTimer.current = null;
+        }, 3000);
+    };
+
+    const handleMouseLeave = () => {
+        clearPreviewTimer();
+        setIsOpen(false);
+    };
+
+    useEffect(
+        () => () => {
+            if (previewTimer.current !== null) {
+                clearTimeout(previewTimer.current);
+            }
+        },
+        [],
+    );
+
     return (
         <div
             ref={props.setNodeRef}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
             data-user-accordion-row
             data-user-id={item.id}
             data-parent-id={item.parent_id ?? ''}
@@ -418,18 +449,28 @@ function UserAccordionItem({
                             )}
                         </div>
 
-                        <CollapsibleTrigger asChild>
+                        {showEdit && onEdit ? (
                             <button
                                 type="button"
+                                onClick={() => {
+                                    clearPreviewTimer();
+                                    onEdit(item.id);
+                                }}
                                 className="flex min-w-0 items-center gap-2 pr-4 text-left font-medium hover:underline"
+                                style={{ paddingLeft: props.depth * 12 }}
+                                title={t('Edit')}
+                            >
+                                <span className="truncate">{item.name}</span>
+                                <EditIcon className="size-4 shrink-0" />
+                            </button>
+                        ) : (
+                            <span
+                                className="flex min-w-0 items-center gap-2 pr-4 text-left font-medium"
                                 style={{ paddingLeft: props.depth * 12 }}
                             >
                                 <span className="truncate">{item.name}</span>
-                                <ChevronDown
-                                    className={`size-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                                />
-                            </button>
-                        </CollapsibleTrigger>
+                            </span>
+                        )}
 
                         {visibleColumns.email && (
                             <span className="hidden truncate pr-4 text-sm text-muted-foreground sm:block">

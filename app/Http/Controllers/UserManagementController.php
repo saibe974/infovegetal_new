@@ -602,8 +602,14 @@ class UserManagementController extends Controller
         $scopeAll = $request->user()->hasRole('admin')
             || $request->user()->hasRole('dev')
             || $request->user()->getAllPermissions()->contains('name', 'users.create.all');
+        $canCreateClients = $request->user()->getAllPermissions()->contains('name', 'create clients');
 
-        if (! $scopeAll && $parent && (int) $parent->id === (int) $request->user()->id) {
+        if (
+            ! $scopeAll
+            && ! $canCreateClients
+            && $parent
+            && (int) $parent->id === (int) $request->user()->id
+        ) {
             abort(403, 'Unauthorized');
         }
 

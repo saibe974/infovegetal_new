@@ -15,10 +15,11 @@ interface UsersTableProps {
     canDelete?: boolean;
     canPreview?: boolean;
     canImpersonate?: boolean;
+    deleteUser?: (userId: number) => void;
     onImpersonate?: (userId: number) => void;
 }
 
-export default function UsersTable({ users, roles, auth, canEdit = false, canDelete = false, canPreview = false, canImpersonate = false, onImpersonate }: UsersTableProps) {
+export default function UsersTable({ users, roles, auth, canEdit = false, canDelete = false, canPreview = false, canImpersonate = false, deleteUser, onImpersonate }: UsersTableProps) {
 
     const { t } = useI18n();
     void roles;
@@ -30,12 +31,7 @@ export default function UsersTable({ users, roles, auth, canEdit = false, canDel
     };
 
     const handleDelete = (userId: number) => {
-        if (confirm(t('Are you sure?'))) {
-            router.delete(`/admin/users/${userId}`, {
-                preserveScroll: true,
-                preserveState: true,
-            });
-        }
+        deleteUser?.(userId);
     };
 
     const goToUserPage = (id: number) => {
@@ -174,7 +170,7 @@ export default function UsersTable({ users, roles, auth, canEdit = false, canDel
                                                 <EditIcon size={16} />
                                             </Button>
                                         )}
-                                        {canDelete && user.id !== 1 && (
+                                        {canDelete && deleteUser && user.id !== 1 && (
                                             <Button
                                                 size="icon"
                                                 variant="destructive-outline"

@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useI18n } from '@/lib/i18n';
 
 type Props = {
     open: boolean;
@@ -16,6 +17,7 @@ type Props = {
     confirmLabel: string;
     confirmationEnabled: boolean;
     confirmationLabel?: string;
+    showConfirmationPreference?: boolean;
     onConfirmationEnabledChange: (enabled: boolean) => void;
     onCancel: () => void;
     onConfirm: () => void;
@@ -27,11 +29,14 @@ export function ConfirmationDialog({
     description,
     confirmLabel,
     confirmationEnabled,
-    confirmationLabel = 'Toujours demander une confirmation',
+    confirmationLabel,
+    showConfirmationPreference = true,
     onConfirmationEnabledChange,
     onCancel,
     onConfirm,
 }: Props) {
+    const { t } = useI18n();
+
     return (
         <Dialog
             open={open}
@@ -43,19 +48,21 @@ export function ConfirmationDialog({
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
 
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-muted/50 p-3 text-sm">
-                    <Checkbox
-                        checked={confirmationEnabled}
-                        onCheckedChange={(checked) =>
-                            onConfirmationEnabledChange(checked === true)
-                        }
-                    />
-                    {confirmationLabel}
-                </label>
+                {showConfirmationPreference && (
+                    <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-muted/50 p-3 text-sm">
+                        <Checkbox
+                            checked={confirmationEnabled}
+                            onCheckedChange={(checked) =>
+                                onConfirmationEnabledChange(checked === true)
+                            }
+                        />
+                        {confirmationLabel ?? t('Always ask for confirmation')}
+                    </label>
+                )}
 
                 <DialogFooter>
                     <Button variant="outline" onClick={onCancel}>
-                        Annuler
+                        {t('Cancel')}
                     </Button>
                     <Button variant="destructive" onClick={onConfirm}>
                         {confirmLabel}
