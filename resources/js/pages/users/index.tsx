@@ -28,6 +28,7 @@ import { SortableTreeItem } from '@/components/sortable-tree-item';
 import { toast } from 'sonner';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { take as impersonateTake } from '@/actions/App/Http/Controllers/ImpersonationController';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 
 type UsersImportTreatmentProps = ComponentProps<typeof UsersImportTreatment>;
 
@@ -142,6 +143,7 @@ export default withAppLayout<UsersPageProps>(
         const [search, setSearch] = useState(q || '');
         const [fetching, setFetching] = useState(false);
         const [searchPropositionsState, setSearchPropositions] = useState<string[]>(searchPropositions ?? []);
+        const [pendingDeleteUserId, setPendingDeleteUserId] = useState<number | null>(null);
 
         useEffect(() => {
             const nextUsers = dedupeUsersById(collection?.data || []);
@@ -266,14 +268,21 @@ export default withAppLayout<UsersPageProps>(
         };
 
         const handleDelete = (userId: number) => {
-            if (confirm(t('Are you sure?'))) {
-                router.delete(`/admin/users/${userId}`, {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onSuccess: invalidateUserTreeCaches,
-                    onError: () => toast.error(t('Error while deleting user')),
-                });
-            }
+            setPendingDeleteUserId(userId);
+        };
+
+        const confirmDelete = () => {
+            if (pendingDeleteUserId === null) return;
+
+            const userId = pendingDeleteUserId;
+            setPendingDeleteUserId(null);
+            router.delete(`/admin/users/${userId}`, {
+                preserveScroll: true,
+                preserveState: false,
+                onStart: invalidateUserTreeCaches,
+                onSuccess: invalidateUserTreeCaches,
+                onError: () => toast.error(t('Error while deleting user')),
+            });
         };
 
         const handleImpersonate = (targetUserId: number) => {
@@ -654,6 +663,7 @@ export default withAppLayout<UsersPageProps>(
                             canDelete={canDelete}
                             canPreview={canPreview}
                             canImpersonate={canImpersonateUsers}
+                            deleteUser={handleDelete}
                             onImpersonate={handleImpersonate}
                         />
                     </InfiniteScroll>
@@ -667,6 +677,7 @@ export default withAppLayout<UsersPageProps>(
                             canDelete={canDelete}
                             canChangeRole={canPreview}
                             canImpersonate={canImpersonateUsers}
+                            deleteUser={handleDelete}
                             impersonateUser={handleImpersonate}
                         />
                     </InfiniteScroll>
@@ -726,6 +737,17 @@ export default withAppLayout<UsersPageProps>(
                     </div>
                 }
 
+                <ConfirmationDialog
+                    open={pendingDeleteUserId !== null}
+                    title={t('Are you sure you want to delete this user?')}
+                    description={t('Please proceed with caution, this cannot be undone.')}
+                    confirmLabel={t('Delete')}
+                    confirmationEnabled={true}
+                    showConfirmationPreference={false}
+                    onConfirmationEnabledChange={() => {}}
+                    onCancel={() => setPendingDeleteUserId(null)}
+                    onConfirm={confirmDelete}
+                />
             </div>
 
         );

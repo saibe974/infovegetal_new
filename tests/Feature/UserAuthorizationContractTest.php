@@ -135,6 +135,33 @@ test('users.create.branch requires a strict descendant parent', function () {
         ->assertForbidden();
 });
 
+test('users with client creation permission can create a client under themselves', function () {
+    /** @var \Tests\TestCase $this */
+    $creatorRole = contractRole('creator-clients-branch', [
+        'users.create.branch',
+        'users.assign_roles.branch',
+        'create clients',
+    ]);
+    $clientRole = contractRole('client-for-branch-creator');
+
+    $actor = User::factory()->withoutTwoFactor()->create();
+    $actor->assignRole($creatorRole);
+    $actor->saveAsRoot();
+
+    $response = $this->actingAs($actor)->post(route('users.store', [], false), [
+        'name' => 'Client under commercial',
+        'email' => 'client-under-commercial@example.test',
+        'password' => 'password123',
+        'roles' => [$clientRole->id],
+    ]);
+
+    $response->assertSessionHasNoErrors()->assertRedirect();
+    $this->assertDatabaseHas('users', [
+        'email' => 'client-under-commercial@example.test',
+        'parent_id' => $actor->id,
+    ]);
+});
+
 test('new user creation saves additional information with the user', function () {
     /** @var \Tests\TestCase $this */
     $creatorRole = contractRole('creator-with-metas', ['users.create.all']);
