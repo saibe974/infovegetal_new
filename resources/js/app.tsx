@@ -6,6 +6,10 @@ import { createRoot } from 'react-dom/client';
 import { initializeTheme } from './hooks/use-appearance';
 import { initializeDisplayPreferences } from './lib/display-preferences';
 
+if (import.meta.env.DEV) {
+    import('./dev/debugbarInspector');
+}
+
 const appName = import.meta.env.VITE_APP_NAME || 'Infovegetal';
 type CsrfPageProps = {
     csrf_token?: string;

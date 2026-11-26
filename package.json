@@ -17,6 +17,7 @@
         "@types/react-sticky": "^6.0.6",
         "autoprefixer": "^10.5.2",
         "baseline-browser-mapping": "^2.9.11",
+        "code-inspector-plugin": "^2.0.9",
         "eslint": "^9.17.0",
         "eslint-config-prettier": "^10.0.1",
         "eslint-plugin-react": "^7.37.3",
