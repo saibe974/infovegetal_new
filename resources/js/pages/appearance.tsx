@@ -1,4 +1,5 @@
 import HeadingSmall from '@/components/heading-small';
+import { SaveIcon } from '@/lib/icons';
 import {
     AppearanceConfirmationSettings,
     AppearanceGeneralSettings,
@@ -113,6 +114,7 @@ export default function GuestAppearance() {
                                 dirty={dirty}
                                 saving={saving}
                             >
+                                <SaveIcon />
                                 Enregistrer
                             </SaveButton>
                         </div>

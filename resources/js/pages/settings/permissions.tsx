@@ -1,4 +1,5 @@
 import { type BreadcrumbItem, type SharedData, type User } from '@/types';
+import { ButtonsActions } from '@/components/buttons-actions';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { useState, useEffect, useMemo } from 'react';
@@ -8,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import SearchSelect from '@/components/app/search-select';
 import PermissionsChecklistCard from '@/components/users/permissions-checklist-card';
-import { SaveButton } from '@/components/save-button';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useI18n } from '@/lib/i18n';
@@ -187,11 +187,7 @@ export default function PermissionsSettings({
             <SettingsLayout>
                 <div className='space-y-6'>
                     <StickyBar topOffsetElement=".top-sticky, .settings-sticky">
-                        <div className="ml-auto">
-                            <SaveButton type="submit" form="permissions-form" dirty={dirty}>
-                                {t('Save')}
-                            </SaveButton>
-                        </div>
+                        <ButtonsActions save="submit" saveForm="permissions-form" dirty={dirty} />
                     </StickyBar>
 
                     <Form

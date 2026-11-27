@@ -1,5 +1,6 @@
 import { BadgeMultiSelect } from '@/components/ui/badge-multi-select';
-import { SaveButton } from '@/components/save-button';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
@@ -10,13 +11,11 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { SelectWithItems } from '@/components/ui/select-with-items';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { withAppLayout } from '@/layouts/app-layout';
 import products from '@/routes/products';
 import type { BreadcrumbItem } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { Camera, CameraOff, Diameter, Eye, EyeOff, FolderTree, Globe, Info, MoveVertical, SaveIcon, SearchIcon, ShoppingCart, Sprout, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
-import { BackIcon } from '@/lib/icons';
+import { Head, useForm } from '@inertiajs/react';
+import { Camera, CameraOff, Diameter, Eye, EyeOff, FolderTree, Globe, Info, MoveVertical, SearchIcon, ShoppingCart, Sprout, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 type Props = {
@@ -338,33 +337,19 @@ export default withAppLayout<Props>(
         return (
             <form onSubmit={submit} className="m-0 space-y-6 p-0 pb-8">
                 <Head title="Modification en masse des produits" />
-                <StickyBar className="w-full" borderBottom={false}>
-                    <div className="flex w-full flex-wrap items-center justify-between gap-3 py-2">
-                        <div className="flex items-center gap-2">
-                            <Link
-                                href={returnUrl}
-                                aria-label="Retour aux produits"
-                                className="transition-colors duration-200 hover:text-gray-500"
-                            >
-                                <BackIcon size={35} />
-                            </Link>
-                            <h1 className="text-xl font-semibold">
-                                Modifier les produits filtrés
-                            </h1>
-                        </div>
-                        <SaveButton
-                            type="submit"
-                            saving={processing}
-                            disabled={!total}
-                            dirty={hasChanges}
-                        >
-                            <SaveIcon className="mr-2 size-4" />
-                            {processing
-                                ? 'Modification en cours…'
-                                : 'Appliquer à ' + total + ' produit(s)'}
-                        </SaveButton>
-                    </div>
-                </StickyBar>
+                <PageHeader
+                    back={returnUrl}
+                    title="Modifier les produits filtrés"
+                    description={total + ' produit(s) concerné(s)'}
+                >
+                    <ButtonsActions
+                        save="submit"
+                        saveLabel={'Appliquer à ' + total + ' produit(s)'}
+                        saving={processing}
+                        saveDisabled={!total}
+                        dirty={hasChanges}
+                    />
+                </PageHeader>
                 {Object.keys(formErrors).length > 0 && (
                     <div
                         role="alert"

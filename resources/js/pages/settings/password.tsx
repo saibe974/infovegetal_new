@@ -1,4 +1,5 @@
 import InputError from '@/components/ui/input-error';
+import { SaveIcon } from '@/lib/icons';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useI18n } from '@/lib/i18n';
@@ -128,6 +129,7 @@ export default function Password() {
                                         dirty={isDirty}
                                         data-test="update-password-button"
                                     >
+                                        <SaveIcon />
                                         {t('Save password')}
                                     </SaveButton>
 

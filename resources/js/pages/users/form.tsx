@@ -1,4 +1,5 @@
 import SearchSelect from '@/components/app/search-select';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,9 +13,8 @@ import {
 import { withAppLayout } from '@/layouts/app-layout';
 import users from '@/routes/users';
 import type { BreadcrumbItem, User } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { KeyRound, Mail } from 'lucide-react';
-import { BackIcon } from '@/lib/icons';
 import { FormEvent, useMemo, useState } from 'react';
 
 type Role = { id: number; name: string };
@@ -125,30 +125,16 @@ export default withAppLayout<Props>(
                             : `Éditer l'utilisateur #${user?.id ?? ''}`
                     }
                 />
-                <div className="flex items-center gap-4 py-2">
-                    <Link
-                        href="#"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            window.history.back();
-                        }}
-                        className="transition-colors duration-200 hover:text-gray-500"
-                    >
-                        <BackIcon size={35} />
-                    </Link>
-                    <div>
-                        <h1 className="text-3xl font-bold">
-                            {isNew
-                                ? 'Créer un utilisateur'
-                                : 'Éditer un utilisateur'}
-                        </h1>
-                        <p className="text-muted-foreground">
-                            {isNew
-                                ? 'Créer et configurer un nouvel utilisateur'
-                                : "Modifier les informations de l'utilisateur"}
-                        </p>
-                    </div>
-                </div>
+                <PageHeader
+                    sticky={false}
+                    back="/users"
+                    title={isNew ? 'Créer un utilisateur' : 'Éditer un utilisateur'}
+                    description={
+                        isNew
+                            ? 'Créer et configurer un nouvel utilisateur'
+                            : "Modifier les informations de l'utilisateur"
+                    }
+                />
 
                 <UserFormToolbar
                     parent={selectedParent}

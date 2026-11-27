@@ -1,5 +1,6 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
-import { confirmDelete } from '@/components/confirm-delete';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { confirmDelete, confirmAction } from '@/components/confirm-dialog';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type Promotion, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { AddIcon, DeleteIcon, EditIcon } from '@/lib/icons';
+import { DeleteIcon, EditIcon, SaveIcon } from '@/lib/icons';
 import { useEffect, useRef, useState } from 'react';
 
 type Content = { name: string; subject: string; preheader: string; heading: string; body: string; cta_label: string; cta_url: string };
@@ -43,7 +44,7 @@ function MailingEditor({ promotionId, mailing, onClose }: { promotionId: number;
                 {form.errors[key] && <p className="text-sm text-destructive">{form.errors[key]}</p>}
             </div>)}
             <p className="text-xs text-muted-foreground">Texte simple, sans HTML. Le lien de désinscription est ajouté automatiquement. Le bouton est facultatif.</p>
-            <div className="flex flex-wrap gap-2"><SaveButton saving={form.processing} dirty={mailing ? form.isDirty : undefined}>Enregistrer le brouillon</SaveButton><Button type="button" variant="outline" onClick={() => setPreview(!preview)}>Aperçu</Button><Button type="button" variant="ghost" onClick={onClose}>Fermer</Button></div>
+            <div className="flex flex-wrap gap-2"><SaveButton saving={form.processing} dirty={mailing ? form.isDirty : undefined}><SaveIcon />Enregistrer le brouillon</SaveButton><Button type="button" variant="outline" onClick={() => setPreview(!preview)}>Aperçu</Button><Button type="button" variant="ghost" onClick={onClose}>Fermer</Button></div>
             {preview && <div className="space-y-4 rounded-lg border bg-muted/30 p-6">
                 <p className="text-xs text-muted-foreground">{form.data.preheader}</p><h2 className="text-xl font-semibold">{form.data.heading || form.data.subject}</h2>
                 <p className="whitespace-pre-wrap">{form.data.body}</p>
@@ -106,9 +107,9 @@ function MailingCard({ promotionId, mailing, onEdit }: { promotionId: number; ma
         <p className="font-medium">{mailing.subject}</p>
         {progress.status === 'draft' ? <>
             <div className="flex gap-2"><Button variant="outline" onClick={onEdit}><EditIcon />Modifier</Button><Button variant="destructive-outline" onClick={async () => { if (await confirmDelete({ name: mailing.subject, title: 'Supprimer ce brouillon ?' })) router.delete(base, { preserveScroll: true }); }}><DeleteIcon />Supprimer</Button></div>
-            <form className="space-y-2 border-t pt-4" onSubmit={(event) => {
+            <form className="space-y-2 border-t pt-4" onSubmit={async (event) => {
                 event.preventDefault();
-                if (!window.confirm('Figer le contenu et les destinataires actuels ? Le mailing ne sera plus modifiable. Aucun email ne sera envoyé avant votre lancement manuel.')) return;
+                if (!(await confirmAction({ title: 'Figer le mailing ?', description: 'Le contenu et les destinataires actuels seront figés : le mailing ne sera plus modifiable. Aucun email ne sera envoyé avant votre lancement manuel.', confirmLabel: 'Figer' }))) return;
                 preparation.transform((data) => ({ scheduled_at: data.scheduled_at ? new Date(data.scheduled_at).toISOString() : null }));
                 preparation.post(`${base}/prepare`, { preserveScroll: true });
             }}>
@@ -127,7 +128,7 @@ function MailingCard({ promotionId, mailing, onEdit }: { promotionId: number; ma
             {progress.failed_count > 0 && <p className="text-sm text-amber-700">Des envois n’ont pas été confirmés. Vérifiez les journaux du transport avant tout nouvel envoi.</p>}
             {['ready', 'sending'].includes(progress.status) && <div className="flex flex-wrap gap-2">
                 {running ? <Button variant="outline" onClick={() => { stop.current = true; }}>Mettre en pause après le message courant</Button> : <Button onClick={send}>{progress.status === 'ready' ? 'Lancer l’envoi' : 'Reprendre / actualiser'}</Button>}
-                <Button variant="ghost" disabled={running} onClick={() => { if (window.confirm('Annuler les messages encore en attente ? Les messages déjà envoyés ne peuvent pas être rappelés.')) router.post(`${base}/cancel`, {}, { preserveScroll: true }); }}>Annuler les envois restants</Button>
+                <Button variant="ghost" disabled={running} onClick={async () => { if (await confirmAction({ title: 'Annuler les envois restants ?', description: 'Les messages encore en attente ne seront pas envoyés. Les messages déjà envoyés ne peuvent pas être rappelés.', confirmLabel: 'Annuler les envois' })) router.post(`${base}/cancel`, {}, { preserveScroll: true }); }}>Annuler les envois restants</Button>
             </div>}
         </>}
         {running && <p role="status" className="text-sm">Envoi en cours… Gardez cette page ouverte.</p>}
@@ -141,7 +142,7 @@ export default withAppLayout<Props>(
         const [editing, setEditing] = useState<Mailing | null | undefined>(undefined);
         return <>
             <Head title={`Mailing — ${promotion.title}`} />
-            <PromotionPageHeader section="mailing" promotionId={promotion.id} title={promotion.title} status={promotion.status} actions={<Button onClick={() => setEditing(null)}><AddIcon />Nouveau mailing</Button>} />
+            <PromotionPageHeader section="mailing" promotionId={promotion.id} title={promotion.title} status={promotion.status} actions={<ButtonsActions add={() => setEditing(null)} addLabel="Nouveau mailing" />} />
             <div className="promotion-workspace mx-auto w-full max-w-[1200px]"><div className="space-y-6">
                 <div className="rounded-lg border bg-muted/30 p-4 text-sm">L’envoi se fait depuis cette page, sans jobs ni cron. Préparez l’audience, puis lancez l’envoi manuellement. Une fermeture arrête les requêtes suivantes ; la progression reste enregistrée. Les clients inactifs ou désinscrits sont ignorés au moment de l’envoi.</div>
                 {['log', 'array'].includes(mailTransport) && <p className="rounded-lg border border-amber-500 p-4 text-sm">Mode de test ({mailTransport}) : aucun email ne sera livré. Configurez le transport email de l’hébergeur avant de lancer un mailing réel.</p>}

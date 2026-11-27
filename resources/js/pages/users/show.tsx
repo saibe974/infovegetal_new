@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
@@ -12,8 +13,7 @@ import { withAppLayout } from '@/layouts/app-layout';
 import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItem, User } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Building2, CalendarDays, FileText, ImageIcon, Info, Link2, Mail, MapPin, Phone, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
-import { EditIcon } from '@/lib/icons';
+import { Building2, CalendarDays, FileText, ImageIcon, Info, Link2, Mail, MapPin, Phone, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { useState } from 'react';
 
 type UserMeta = {
@@ -232,22 +232,15 @@ export default withAppLayout<Props>(
             <div className="mx-auto max-w-6xl space-y-6">
                 <Head title={`${user.name} · ${t('Users')}`} />
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Button variant="ghost" asChild>
-                        <Link href="/users">
-                            <ArrowLeft className="size-4" />
-                            {t('Users')}
-                        </Link>
-                    </Button>
-                    {user.abilities?.update && (
-                        <Button asChild>
-                            <Link href={`/admin/users/${user.id}/edit`}>
-                                <EditIcon className="size-4" />
-                                {t('Edit')}
-                            </Link>
-                        </Button>
-                    )}
-                </div>
+                <PageHeader back="/users" title={user.name}>
+                    <ButtonsActions
+                        edit={
+                            user.abilities?.update
+                                ? `/admin/users/${user.id}/edit`
+                                : undefined
+                        }
+                    />
+                </PageHeader>
 
                 <Card>
                     <CardContent className="grid gap-8 px-6 sm:px-8 lg:grid-cols-[160px_minmax(0,1fr)_minmax(18rem,0.9fr)] lg:items-center">
@@ -266,9 +259,9 @@ export default withAppLayout<Props>(
                         </div>
                         <div className="min-w-0 space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                                <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
                                     {user.name}
-                                </h1>
+                                </h2>
                                 <Badge
                                     variant={
                                         user.active ? 'outline' : 'secondary'

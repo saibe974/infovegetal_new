@@ -1,4 +1,5 @@
 import { buildRollDistribution } from '@/components/products/product-roll';
+import { confirmAction } from '@/components/confirm-dialog';
 import { ProductRollDialog } from '@/components/products/product-roll-dialog';
 import { ProductRollMini } from '@/components/products/product-roll-mini';
 import { useScrollHeaderVisibility } from '@/hooks/use-scroll-header-visibility';
@@ -331,11 +332,12 @@ export function CartSidebarHeader() {
             return;
         }
 
-        const confirmed = window.confirm(
-            t(
+        const confirmed = await confirmAction({
+            title: t('Creer un nouveau panier'),
+            description: t(
                 'Voulez-vous vider le panier actif et en preparer un nouveau sans identifiant ?',
             ),
-        );
+        });
 
         if (!confirmed) {
             return;

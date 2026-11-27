@@ -1,6 +1,7 @@
 // import { IngredientsField } from '@/components/forms/ingredients-field';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { PageHeader } from '@/components/page-header';
 // import { TopActions } from '@/components/top-actions';
-import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 // import { Card, CardContent } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
@@ -17,14 +18,11 @@ import products from '@/routes/products';
 import type { BreadcrumbItem, ProductDetailed } from '@/types';
 import { SelectWithItems } from '@/components/ui/select-with-items';
 import { BadgeMultiSelect } from '@/components/ui/badge-multi-select';
-import { useForm, Link } from '@inertiajs/react';
-import { SaveIcon } from 'lucide-react';
-import { BackIcon } from '@/lib/icons';
+import { useForm } from '@inertiajs/react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useState, FormEvent } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { toast } from 'sonner';
 // import { StepsField } from '@/components/forms/steps-field';
 // import { useState } from 'react';
@@ -208,26 +206,13 @@ export default withAppLayout<Props>(breadcrumbs, false, ({ product, categories =
                 const isProcessing = processing;
                 return (
                     <>
-                        <StickyBar className="w-full" borderBottom={false}>
-                            <div className='flex items-center justify-between w-full py-2'>
-                                <div className="flex items-center gap-2">
-                                    <Link href="#"
-                                        onClick={(e) => { e.preventDefault(); window.history.back(); }}
-                                        className='hover:text-gray-500 transition-colors duration-200'
-                                    >
-                                        <BackIcon size={35} />
-                                    </Link>
-                                    <h2 className="text-xl font-semibold">{t('Edit a product')}</h2>
-                                </div>
-                                <SaveButton
-                                    type="submit"
-                                    dirty={isDirty}
-                                    saving={isProcessing}
-                                >
-                                    <SaveIcon className="mr-2 h-4 w-4" /> {t('Save')}
-                                </SaveButton>
-                            </div>
-                        </StickyBar>
+                        <PageHeader title={t('Edit a product')}>
+                            <ButtonsActions
+                                save="submit"
+                                dirty={isDirty}
+                                saving={isProcessing}
+                            />
+                        </PageHeader>
 
                         <div className="grid items-start gap-8 xl:grid-cols-[2fr_1fr]">
                             <main className="space-y-6">

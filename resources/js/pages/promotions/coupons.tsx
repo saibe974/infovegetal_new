@@ -1,5 +1,6 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
-import { confirmDelete } from '@/components/confirm-delete';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { SaveButton } from '@/components/save-button';
@@ -11,8 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type CouponDiscountType, type CouponFunder, type CouponScope, type Promotion, type PromotionCoupon } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, Check } from 'lucide-react';
-import { AddIcon, DeleteIcon } from '@/lib/icons';
+import { AlertCircle } from 'lucide-react';
+import { AddIcon, DeleteIcon, SaveIcon } from '@/lib/icons';
 import { FormEvent, useState } from 'react';
 
 type Props = { promotion: Promotion; coupons: PromotionCoupon[] };
@@ -145,7 +146,7 @@ function ExistingCoupon({ promotion, coupon }: { promotion: Promotion; coupon: P
             <Button type="button" variant="destructive-outline" size="icon" onClick={remove} aria-label={`Supprimer ${coupon.code}`} title="Supprimer le coupon"><DeleteIcon /></Button>
         </CardHeader>
         <CardContent>
-            <form onSubmit={submit} className="space-y-4"><CouponFields data={data} setData={setData} errors={errors} responsibleName={promotion.responsible?.name} /><div className="flex justify-end"><SaveButton saving={processing} dirty={isDirty}><Check />Enregistrer</SaveButton></div></form>
+            <form onSubmit={submit} className="space-y-4"><CouponFields data={data} setData={setData} errors={errors} responsibleName={promotion.responsible?.name} /><div className="flex justify-end"><SaveButton saving={processing} dirty={isDirty}><SaveIcon />Enregistrer</SaveButton></div></form>
         </CardContent>
     </Card>;
 }
@@ -166,7 +167,7 @@ export default withAppLayout<Props>(
                 promotionId={promotion.id}
                 title={promotion.title}
                 status={promotion.status}
-                actions={<Button type="button" onClick={() => setCreating(true)} disabled={creating}><AddIcon />Ajouter un coupon</Button>}
+                actions={<ButtonsActions add={creating ? undefined : () => setCreating(true)} addLabel="Ajouter un coupon" />}
             />
             <div className="promotion-workspace">
                 <div className="space-y-6">

@@ -1,4 +1,6 @@
 import { OrderStatusBadge } from '@/components/cart/order-status-badge';
+import { SaveIcon } from '@/lib/icons';
+import { PageHeader } from '@/components/page-header';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +14,7 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { formatCurrency } from '@/lib/utils';
 import type { SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 type Line = {
@@ -172,21 +174,18 @@ export default function Show({
         >
             <Head title={`Commande ${order.number}`} />
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
-                <div>
-                    <Link href="/orders" className="text-sm underline">
-                        Retour aux commandes
-                    </Link>
-                    <h1 className="mt-3 text-2xl font-semibold">
-                        Commande {order.number}
-                    </h1>
-                    <p className="text-muted-foreground">
-                        {order.client.name} · {order.client.ref} ·{' '}
+                <PageHeader
+                    className="mb-0"
+                    back="/orders"
+                    title={`Commande ${order.number}`}
+                    badge={
                         <OrderStatusBadge
                             status={order.status}
                             label={order.status_label}
                         />
-                    </p>
-                </div>
+                    }
+                    description={`${order.client.name} · ${order.client.ref}`}
+                />
                 {errors.length > 0 && (
                     <div
                         role="alert"
@@ -389,6 +388,7 @@ export default function Show({
                                     )
                                 }
                             >
+                                <SaveIcon />
                                 Enregistrer les modifications
                             </SaveButton>
                         </div>
@@ -517,6 +517,7 @@ export default function Show({
                                 send('numbering', { pattern }, 'put')
                             }
                         >
+                            <SaveIcon />
                             Enregistrer mon format
                         </SaveButton>
                     </section>

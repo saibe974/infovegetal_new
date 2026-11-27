@@ -1,11 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { confirmDelete } from '@/components/confirm-delete';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { useMemo, useState } from 'react';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { useI18n } from '@/lib/i18n';
 import { Card } from '@/components/ui/card';
-import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StickyBar } from '@/components/ui/sticky-bar';
@@ -197,16 +197,7 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
 
             <div className='space-y-6'>
                 <StickyBar>
-                    <div className='ml-auto'>
-                        <SaveButton
-                            type='button'
-                            onClick={syncRolePermissions}
-                            disabled={!selectedRoleId}
-                            dirty={dirty}
-                        >
-                            {t('Save')}
-                        </SaveButton>
-                    </div>
+                    <ButtonsActions save={syncRolePermissions} saveDisabled={!selectedRoleId} dirty={dirty} />
                 </StickyBar>
 
                 <Card className='p-6'>

@@ -1,7 +1,7 @@
 import {
     confirmDelete,
     type ConfirmDeleteOptions,
-} from '@/components/confirm-delete';
+} from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { useI18n } from '@/lib/i18n';

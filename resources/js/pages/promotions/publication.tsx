@@ -1,4 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { confirmAction } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { withAppLayout } from '@/layouts/app-layout';
@@ -13,9 +14,11 @@ export default withAppLayout<Props>(
     [{ title: 'Promotions', href: '/promotions' }, { title: 'Publication', href: '/promotions' }], false,
     ({ promotion, publicationErrors, visibleProductCount, publishedAt }) => {
         const form = useForm<{ action: string }>({ action: '' });
-        const act = (action: string) => {
-            const confirmation = action === 'publish' ? 'Valider la publication avec cette visibilité et ces dates ? Aucun mailing ne sera envoyé.' : 'Retirer la page de la consultation client et désactiver ses coupons ?';
-            if (!window.confirm(confirmation)) return;
+        const act = async (action: string) => {
+            const ok = await confirmAction(action === 'publish'
+                ? { title: 'Publier la promotion ?', description: 'La publication sera validée avec cette visibilité et ces dates. Aucun mailing ne sera envoyé.', confirmLabel: 'Publier' }
+                : { title: 'Retirer la promotion ?', description: 'La page sera retirée de la consultation client et ses coupons désactivés.', confirmLabel: 'Retirer' });
+            if (!ok) return;
             form.transform(() => ({ action }));
             form.post(`/promotions/${promotion.id}/publication`, { preserveScroll: true });
         };

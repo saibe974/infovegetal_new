@@ -1,6 +1,6 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { ButtonsActions } from '@/components/buttons-actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { SaveButton } from '@/components/save-button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type Promotion, type PromotionVisibility } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
-import { AlertCircle, Check } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { FormEvent, useEffect } from 'react';
 
 type ManagerOption = { id: number; name: string; email: string };
@@ -79,12 +79,7 @@ export default withAppLayout<Props>(
                     promotionId={promotion?.id}
                     title={promotion?.title || 'Nouvelle promotion'}
                     status={promotion?.status ?? 'draft'}
-                    actions={<>
-                        {isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}
-                        <SaveButton form="promotion-general-form" type="submit" saving={processing} dirty={isDirty}>
-                            <Check />{processing ? 'Enregistrement…' : 'Enregistrer'}
-                        </SaveButton>
-                    </>}
+                    actions={<ButtonsActions save="submit" saveForm="promotion-general-form" saving={processing} dirty={isDirty} />}
                 />
 
                 <div className="promotion-workspace mx-auto w-full max-w-[1200px]">

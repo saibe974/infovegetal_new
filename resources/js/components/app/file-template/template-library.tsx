@@ -5,8 +5,8 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { Copy, Save } from 'lucide-react';
-import { DeleteIcon } from '@/lib/icons';
+import { Copy } from 'lucide-react';
+import { DeleteIcon, SaveIcon } from '@/lib/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { FileFormatField } from './export-controls';
 import { FileBlocksEditor, FilenameRuleField } from './file-template-editor';
@@ -377,7 +377,7 @@ export function TemplateLibrary({
                     dirty={modelDirty}
                     onClick={() => void save(false)}
                 >
-                    <Save className="size-4" />
+                    <SaveIcon className="size-4" />
                     {t('Save model')}
                 </SaveButton>
                 <Button

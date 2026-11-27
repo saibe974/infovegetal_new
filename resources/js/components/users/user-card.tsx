@@ -1,5 +1,5 @@
 import React from "react";
-import { confirmDelete } from '@/components/confirm-delete';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { Link, router } from "@inertiajs/react";
 import { useI18n } from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";

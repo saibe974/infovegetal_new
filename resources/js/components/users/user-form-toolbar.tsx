@@ -1,5 +1,5 @@
 import SearchSelect from '@/components/app/search-select';
-import { confirmDelete } from '@/components/confirm-delete';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { ViewIcon } from '@/lib/icons';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { Button } from '@/components/ui/button';

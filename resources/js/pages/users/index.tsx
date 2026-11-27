@@ -33,7 +33,7 @@ import { toast } from 'sonner';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { take as impersonateTake } from '@/actions/App/Http/Controllers/ImpersonationController';
 import { ColumnsMenu } from '@/components/columns-menu';
-import { confirmDelete } from '@/components/confirm-delete';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { ListToolbar } from '@/components/list-toolbar';
 import { useStoredColumns } from '@/hooks/use-stored-columns';
 

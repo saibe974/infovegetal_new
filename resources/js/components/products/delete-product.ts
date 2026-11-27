@@ -1,4 +1,4 @@
-import { confirmDelete } from '@/components/confirm-delete';
+import { confirmDelete } from '@/components/confirm-dialog';
 import products from '@/routes/products';
 import { router } from '@inertiajs/react';
 

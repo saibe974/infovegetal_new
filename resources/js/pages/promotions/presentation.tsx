@@ -1,5 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
-import { SaveButton } from '@/components/save-button';
+import { ButtonsActions } from '@/components/buttons-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type Promotion } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
-import { Check, ImageUp } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
 import { DeleteIcon } from '@/lib/icons';
 import { useEffect, useMemo, useRef } from 'react';
 
@@ -31,11 +31,7 @@ export default withAppLayout<{ promotion: Promotion }>(
                 promotionId={promotion.id}
                 title={promotion.title}
                 status={promotion.status}
-                actions={<>
-                    {form.isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}
-                    <Button asChild variant="outline"><a href={`/promotions/${promotion.id}/preview`} target="_blank" rel="noopener noreferrer">Aperçu enregistré</a></Button>
-                    <SaveButton form="promotion-presentation-form" type="submit" saving={form.processing} dirty={form.isDirty}><Check />{form.processing ? 'Enregistrement…' : 'Enregistrer'}</SaveButton>
-                </>}
+                actions={<ButtonsActions preview={() => window.open(`/promotions/${promotion.id}/preview`, '_blank', 'noopener,noreferrer')} save="submit" saveForm="promotion-presentation-form" saving={form.processing} dirty={form.isDirty} />}
             />
             <div className="promotion-workspace mx-auto w-full max-w-[1200px]"><Card><CardHeader><CardTitle>Contenu visible par les clients</CardTitle></CardHeader><CardContent>
                 <form id="promotion-presentation-form" className="space-y-5" onSubmit={(event) => { event.preventDefault(); form.transform((data) => ({ ...data, _method: 'put' }));

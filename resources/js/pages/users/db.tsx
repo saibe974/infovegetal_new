@@ -2,7 +2,6 @@ import SearchSelect from '@/components/app/search-select';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { formatSalesConditionsSummary } from '@/components/sales/billing-utils';
 import SalesConditionsForm from '@/components/sales/sales-conditions-form';
-import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { useDirtyState } from '@/hooks/use-dirty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -891,16 +890,7 @@ export default function UserDbPage() {
             <SettingsLayout>
                 <div className="space-y-4">
                     <StickyBar topOffsetElement=".top-sticky, .settings-sticky">
-                        <div className="ml-auto">
-                            <SaveButton
-                                type="button"
-                                onClick={submit}
-                                saving={saving}
-                                dirty={dirty}
-                            >
-                                {t('Save')}
-                            </SaveButton>
-                        </div>
+                        <ButtonsActions save={submit} saving={saving} dirty={dirty} />
                     </StickyBar>
                     {saveErrors.length > 0 && (
                         <div role="alert" className="text-sm text-destructive">

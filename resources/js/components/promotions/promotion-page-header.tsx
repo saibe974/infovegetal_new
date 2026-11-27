@@ -1,9 +1,7 @@
+import { PageHeader } from '@/components/page-header';
 import { PromotionWorkspaceNav, type PromotionSection } from '@/components/promotions/promotion-workspace-nav';
 import { Badge } from '@/components/ui/badge';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { type PromotionStatus } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BackIcon } from '@/lib/icons';
 import { type ReactNode } from 'react';
 
 const statusLabels: Record<PromotionStatus, string> = {
@@ -24,28 +22,19 @@ type Props = {
     actions?: ReactNode;
 };
 
+/** En-tête de l'espace d'une promotion : PageHeader + onglets de sections. */
 export function PromotionPageHeader({ title, status, section, promotionId, actions }: Props) {
     return (
-        <div className="mb-5">
-            <StickyBar zIndex={20} className="promotion-page-header" stickyClassName="shadow-sm">
-                <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-                    {section && (
-                        <Link href="/promotions" className="shrink-0 rounded-full text-muted-foreground hover:text-foreground" title="Retour à la liste" aria-label="Retour à la liste">
-                            <BackIcon className="size-7" />
-                        </Link>
-                    )}
-                    <div className="min-w-0 shrink">
-                        <h1 className="truncate text-xl leading-tight font-bold">{title}</h1>
-                        {status && <Badge variant={statusVariants[status] ?? 'secondary'} className="mt-1">{statusLabels[status]}</Badge>}
-                    </div>
-                    {section && (
-                        <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
-                            <PromotionWorkspaceNav promotionId={promotionId} active={section} />
-                        </div>
-                    )}
-                    {actions && <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
-                </div>
-            </StickyBar>
-        </div>
+        <PageHeader
+            zIndex={20}
+            className="promotion-page-header mb-5"
+            stickyClassName="shadow-sm"
+            title={title}
+            back={section ? '/promotions' : false}
+            badge={status ? <Badge variant={statusVariants[status] ?? 'secondary'}>{statusLabels[status]}</Badge> : undefined}
+            nav={section ? <PromotionWorkspaceNav promotionId={promotionId} active={section} /> : undefined}
+        >
+            {actions}
+        </PageHeader>
     );
 }

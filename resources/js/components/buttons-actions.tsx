@@ -10,6 +10,7 @@ import {
     ViewIcon,
 } from '@/lib/icons';
 import { useI18n } from '@/lib/i18n';
+import { Link } from '@inertiajs/react';
 import { UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SaveButton } from './save-button';
@@ -22,10 +23,16 @@ type Props = {
     exportLabel?: string;
     preview?: () => void;
     refresh?: () => void;
-    save?: () => void;
+    /** Action, ou `'submit'` pour soumettre le formulaire englobant (ou `saveForm`). */
+    save?: (() => void) | 'submit';
+    /** Id du formulaire soumis quand le bouton est hors du `<form>`. */
+    saveForm?: string;
+    /** Infobulle du bouton Enregistrer (défaut « Enregistrer »). */
+    saveLabel?: string;
     cancel?: () => void;
     reset?: () => void;
-    edit?: () => void;
+    /** Lien (page de modification) ou action. */
+    edit?: string | (() => void);
     add?: () => void;
     addLabel?: string;
     delete?: () => void;
@@ -40,7 +47,7 @@ type Props = {
 
 /**
  * Boutons d'action standard des barres d'outils : icône seule + infobulle,
- * toujours dans le même ordre et avec les mêmes icônes (voir lib/action-icons).
+ * toujours dans le même ordre et avec les mêmes icônes (voir lib/icons et _docs/front.md).
  */
 export function ButtonsActions({
     import: onImport,
@@ -49,6 +56,8 @@ export function ButtonsActions({
     preview: onPreview,
     refresh: onRefresh,
     save: onSave,
+    saveForm,
+    saveLabel,
     cancel: onCancel,
     reset: onReset,
     edit: onEdit,
@@ -65,6 +74,7 @@ export function ButtonsActions({
     const { t } = useI18n();
     const exportText = exportLabel ?? t('Export CSV');
     const addText = addLabel ?? t('Add');
+    const saveText = saveLabel ?? t('Save');
 
     return (
         <div
@@ -172,7 +182,20 @@ export function ButtonsActions({
                 </Button>
             )}
 
-            {onEdit && (
+            {typeof onEdit === 'string' && (
+                <Button
+                    asChild
+                    variant={'outline'}
+                    title={t('Edit')}
+                    size={'icon'}
+                >
+                    <Link href={onEdit} aria-label={t('Edit')}>
+                        <EditIcon />
+                    </Link>
+                </Button>
+            )}
+
+            {typeof onEdit === 'function' && (
                 <Button
                     type="button"
                     onClick={(e) => {
@@ -191,13 +214,18 @@ export function ButtonsActions({
 
             {onSave && (
                 <SaveButton
-                    type="button"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onSave();
-                    }}
-                    title={t('Save')}
-                    aria-label={t('Save')}
+                    type={onSave === 'submit' ? 'submit' : 'button'}
+                    form={saveForm}
+                    onClick={
+                        typeof onSave === 'function'
+                            ? (e) => {
+                                  e.stopPropagation();
+                                  onSave();
+                              }
+                            : undefined
+                    }
+                    title={saveText}
+                    aria-label={saveText}
                     dirty={dirty}
                     saving={saving}
                     disabled={saveDisabled}

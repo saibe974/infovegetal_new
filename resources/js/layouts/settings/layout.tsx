@@ -11,9 +11,10 @@ import { type NavItem, type SharedData, type User } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 import { getEffectiveUser, hasPermission, isAdmin, isDev } from '@/lib/roles';
-import { FileSignature, InfoIcon, Menu, UserIcon } from 'lucide-react';
-import { BackIcon, DatabaseAccessIcon } from '@/lib/icons';
-import { StickyBar } from '@/components/ui/sticky-bar';
+import { FileSignature, InfoIcon, Menu } from 'lucide-react';
+import { DatabaseAccessIcon } from '@/lib/icons';
+import { PageHeader } from '@/components/page-header';
+import { SectionNav } from '@/components/section-nav';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useI18n } from '@/lib/i18n';
@@ -131,32 +132,34 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     }
 
 
+    const sectionDescription =
+        currentPath === `/admin/users/${userId}/db` ? t('Manage suppliers') :
+            currentPath === `/admin/users/${userId}/permissions` ? t('Manage user permissions') :
+                currentPath === `/admin/users/${userId}/appearance` ? t('Manage user appearance settings') :
+                    currentPath === `/admin/users/${userId}/two-factor` ? t('Manage two-factor authentication settings') :
+                        currentPath === `/admin/users/${userId}/edit` ? t('Edit user information') :
+                            '';
+
     return (
         <div className="p-2 lg:p-4">
             {/* Header */}
-            <StickyBar className='w-full settings-sticky'>
-                <div className='flex w-full items-center justify-between'>
-
-                    <div className="flex items-center gap-4 ">
-                        <Link href="#"
-                            onClick={(e) => { e.preventDefault(); window.history.back(); }}
-                            className='hover:text-gray-500 transition-colors duration-200'
-                        >
-                            <BackIcon size={35} />
-                        </Link>
-                        <div className='flex flex-col'>
-                            <h1 className='text-3xl font-bold capitalize'><UserIcon className='inline mx-2' />{editingUser ? editingUser.name : t('Settings')}</h1>
-                            <p className="text-gray-500">
-                                {currentPath === `/admin/users/${userId}/db` ? t('Manage suppliers') :
-                                    currentPath === `/admin/users/${userId}/permissions` ? t('Manage user permissions') :
-                                        currentPath === `/admin/users/${userId}/appearance` ? t('Manage user appearance settings') :
-                                            currentPath === `/admin/users/${userId}/two-factor` ? t('Manage two-factor authentication settings') :
-                                                currentPath === `/admin/users/${userId}/edit` ? t('Edit user information') :
-                                                    ``}
-                            </p>
-                        </div>
+            <PageHeader
+                className="settings-sticky"
+                title={editingUser ? editingUser.name : t('Settings')}
+                description={sectionDescription || undefined}
+                nav={
+                    <div className="hidden md:block">
+                        <SectionNav
+                            label={t('Settings')}
+                            active={currentPath}
+                            items={sidebarNavItems.map((item) => {
+                                const href = typeof item.href === 'string' ? item.href : item.href.url;
+                                return { id: href, label: item.title, icon: item.icon, href };
+                            })}
+                        />
                     </div>
-
+                }
+            >
                     <div className='md:hidden'>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -188,29 +191,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
-
-                    <nav className="hidden md:flex gap-2">
-                        {sidebarNavItems.map((item, index) => {
-                            const href = typeof item.href === 'string' ? item.href : item.href.url;
-                            const isActive = currentPath === href;
-                            return (
-                                <Link
-                                    key={`${href}-${index}`}
-                                    href={item.href}
-                                    className={cn(
-                                        buttonVariants({ variant: "ghost", size: "sm" }),
-                                        'justify-start',
-                                        isActive && 'bg-muted'
-                                    )}
-                                >
-                                    {item.icon && <item.icon className="h-4 w-4" />}
-                                    {item.title}
-                                </Link>
-                            );
-                        })}
-                    </nav>
-                </div>
-            </StickyBar>
+            </PageHeader>
 
             {/* {editingUser && (
                 <div className="mt-2 flex items-center gap-2">

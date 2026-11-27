@@ -1,4 +1,5 @@
 import HeadingSmall from '@/components/heading-small';
+import { confirmAction } from '@/components/confirm-dialog';
 import {
     AppearanceConfirmationSettings,
     AppearanceGeneralSettings,
@@ -121,11 +122,14 @@ export default function Appearance() {
         }));
     };
 
-    const selectScope = (nextScope: PreferenceScope) => {
+    const selectScope = async (nextScope: PreferenceScope) => {
         if (nextScope === scope) return;
         if (
             dirty &&
-            !window.confirm('Abandonner les modifications non enregistrées ?')
+            !(await confirmAction({
+                title: 'Abandonner les modifications non enregistrées ?',
+                confirmLabel: 'Abandonner',
+            }))
         ) {
             return;
         }

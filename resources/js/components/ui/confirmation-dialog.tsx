@@ -22,6 +22,8 @@ type Props = {
     onConfirmationEnabledChange: (enabled: boolean) => void;
     onCancel: () => void;
     onConfirm: () => void;
+    /** `delete` (défaut) : bouton rouge + poubelle. `action` : bouton principal. */
+    variant?: 'delete' | 'action';
 };
 
 export function ConfirmationDialog({
@@ -35,6 +37,7 @@ export function ConfirmationDialog({
     onConfirmationEnabledChange,
     onCancel,
     onConfirm,
+    variant = 'delete',
 }: Props) {
     const { t } = useI18n();
 
@@ -65,8 +68,11 @@ export function ConfirmationDialog({
                     <Button variant="outline" onClick={onCancel}>
                         {t('Cancel')}
                     </Button>
-                    <Button variant="destructive" onClick={onConfirm}>
-                        <DeleteIcon />
+                    <Button
+                        variant={variant === 'delete' ? 'destructive' : 'default'}
+                        onClick={onConfirm}
+                    >
+                        {variant === 'delete' && <DeleteIcon />}
                         {confirmLabel}
                     </Button>
                 </DialogFooter>

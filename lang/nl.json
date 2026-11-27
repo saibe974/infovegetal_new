@@ -585,5 +585,6 @@
     "« :name » will be permanently deleted.": "„:name” wordt definitief verwijderd.",
     "This action cannot be undone.": "Deze actie kan niet ongedaan worden gemaakt.",
     "Import": "Importeren",
-    "Back": "Terug"
+    "Back": "Terug",
+    "Confirm": "Bevestigen"
 }

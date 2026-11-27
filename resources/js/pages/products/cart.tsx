@@ -1,4 +1,6 @@
 import { ButtonsActions } from '@/components/buttons-actions';
+import { confirmAction } from '@/components/confirm-dialog';
+import { PageHeader } from '@/components/page-header';
 import {
     getCarrierOverridesStorageKey,
     readCarrierOverrides,
@@ -50,7 +52,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { HEADER_SLIDE_TRANSITION, useHeaderHiddenShift } from '@/hooks/use-scroll-header-visibility';
 import {
     Tooltip,
@@ -69,7 +70,7 @@ import products from '@/routes/products';
 import { SharedData, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FlowerIcon, Info, Minus, Plus, TicketPercent, TruckIcon } from 'lucide-react';
-import { BackIcon, DeleteIcon, EditIcon } from '@/lib/icons';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import {
     useCallback,
     useContext,
@@ -77,7 +78,6 @@ import {
     useMemo,
     useRef,
     useState,
-    type MouseEvent,
 } from 'react';
 import BasicSticky from 'react-sticky-el';
 
@@ -1103,11 +1103,12 @@ export default withAppLayout<Props>(
                 return;
             }
 
-            const confirmed = window.confirm(
-                t(
+            const confirmed = await confirmAction({
+                title: t('Creer un nouveau panier'),
+                description: t(
                     'Voulez-vous vider le panier actif et en preparer un nouveau sans identifiant ?',
                 ),
-            );
+            });
 
             if (!confirmed) {
                 return;
@@ -1160,62 +1161,41 @@ export default withAppLayout<Props>(
         return (
             <div className="">
                 <Head title={t('Cart')} />
-                <StickyBar
+                <PageHeader
                     zIndex={20}
-                    borderBottom={false}
-                    className="sticky-bar-cart mb-4"
+                    className="sticky-bar-cart"
+                    title={
+                        <>
+                            {t('Order')}
+                            {cartId ? (
+                                <>
+                                    &nbsp;
+                                    <button
+                                        type="button"
+                                        className="rounded"
+                                        onClick={handleCreateNewCart}
+                                        title={t('Creer un nouveau panier')}
+                                        disabled={isSaving}
+                                    >
+                                        <Badge variant="secondary" className="text-base">
+                                            #{cartId}
+                                        </Badge>
+                                    </button>
+                                </>
+                            ) : null}
+                        </>
+                    }
                 >
-                    <div className="flex w-full flex-wrap items-center justify-between gap-y-2 py-2">
-                        <div className="flex shrink-0 items-center gap-3">
-                            <Link
-                                href="#"
-                                onClick={(e: MouseEvent<Element>) => {
-                                    e.preventDefault();
-                                    window.history.back();
-                                }}
-                                className="transition-colors duration-200 hover:text-gray-500"
-                            >
-                                <BackIcon size={32} />
-                            </Link>
-                            <h1 className="text-3xl font-bold">
-                                {t('Order')}
-                                {cartId ? (
-                                    <>
-                                        &nbsp;
-                                        <button
-                                            type="button"
-                                            className="rounded"
-                                            onClick={handleCreateNewCart}
-                                            title={t('Creer un nouveau panier')}
-                                            disabled={isSaving}
-                                        >
-                                            <Badge
-                                                variant="secondary"
-                                                style={{ fontSize: '2rem' }}
-                                            >
-                                                #{cartId}
-                                            </Badge>
-                                        </button>
-                                    </>
-                                ) : null}
-                            </h1>
-                        </div>
-
-                        {items.length > 0 && (
-                            <div className="ml-auto flex shrink-0 items-center gap-2">
-                                <ButtonsActions
-                                    refresh={handleRefreshCart}
-                                    save={() =>
-                                        void handleSaveCart(orderOverrides)
-                                    }
-                                    delete={clearCart}
-                                    saving={isSaving}
-                                    refreshing={isRefreshingCart}
-                                />
-                            </div>
-                        )}
-                    </div>
-                </StickyBar>
+                    {items.length > 0 && (
+                        <ButtonsActions
+                            refresh={handleRefreshCart}
+                            save={() => void handleSaveCart(orderOverrides)}
+                            delete={clearCart}
+                            saving={isSaving}
+                            refreshing={isRefreshingCart}
+                        />
+                    )}
+                </PageHeader>
 
                 <div className="grid gap-6 lg:grid-cols-3">
                     <div className="space-y-6 lg:col-span-2">

@@ -1,8 +1,8 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { ButtonsActions } from '@/components/buttons-actions';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
@@ -135,7 +135,7 @@ export default withAppLayout<Props>(
                 promotionId={promotion.id}
                 title={promotion.title}
                 status={promotion.status}
-                actions={<>{isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}<SaveButton onClick={save} saving={processing} dirty={isDirty}><Check />{processing ? 'Enregistrement…' : 'Enregistrer l’audience'}</SaveButton></>}
+                actions={<ButtonsActions save={save} saving={processing} dirty={isDirty} saveLabel="Enregistrer l’audience" />}
             />
 
             <div className="promotion-workspace">

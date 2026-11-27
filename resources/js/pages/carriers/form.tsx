@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/data-table';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { PageHeader } from '@/components/page-header';
 import { BadgeMultiSelect } from '@/components/ui/badge-multi-select';
-import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,16 +25,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { withAppLayout } from '@/layouts/app-layout';
 import { useI18n } from '@/lib/i18n';
 import carriers from '@/routes/carriers';
 import carrierZones from '@/routes/carriers/zones';
 import type { BreadcrumbItem, Carrier, CarrierZone } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
-import { ChevronDownIcon, ChevronUpIcon, DownloadIcon, SaveIcon } from 'lucide-react';
-import { AddIcon, BackIcon, DeleteIcon, LoadingIcon } from '@/lib/icons';
+import { ChevronDownIcon, ChevronUpIcon, DownloadIcon } from 'lucide-react';
+import { AddIcon, DeleteIcon, LoadingIcon } from '@/lib/icons';
 import { FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 
 interface ZoneTier {
@@ -786,38 +786,17 @@ export default withAppLayout<Props>(
         return (
             <form onSubmit={handleSubmit} className="m-0 space-y-6 p-0">
                 <Head title={isNew ? t('Create carrier') : t('Edit carrier')} />
-                <StickyBar className="w-full" borderBottom={false}>
-                    <div className="flex w-full items-center justify-between py-2">
-                        <div className="flex items-center gap-2">
-                            <Link
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    window.history.back();
-                                }}
-                                className="transition-colors duration-200 hover:text-gray-500"
-                            >
-                                <BackIcon size={35} />
-                            </Link>
-                            <h2 className="text-xl font-semibold">
-                                {isNew
-                                    ? t('Create carrier')
-                                    : t('Edit carrier')}
-                            </h2>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <SaveButton
-                                type="submit"
-                                dirty={isDirty}
-                                saving={processing}
-                                disabled={importingZones}
-                            >
-                                <SaveIcon className="mr-2 h-4 w-4" />{' '}
-                                {t('Save')}
-                            </SaveButton>
-                        </div>
-                    </div>
-                </StickyBar>
+                <PageHeader
+                    back={carriers.index().url}
+                    title={isNew ? t('Create carrier') : t('Edit carrier')}
+                >
+                    <ButtonsActions
+                        save="submit"
+                        dirty={isDirty}
+                        saving={processing}
+                        saveDisabled={importingZones}
+                    />
+                </PageHeader>
 
                 <div className="flex w-full max-w-[1200px] flex-col gap-5 md:mx-auto">
                     <main className="space-y-6">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SaveIcon } from '@/lib/icons';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -105,6 +106,7 @@ export function WidgetSettingsDialog({ widget, onClose, onSave }: Props) {
                                 {t('Cancel')}
                             </Button>
                             <SaveButton type="submit" size="sm" dirty={canSave}>
+                                <SaveIcon />
                                 {t('Save')}
                             </SaveButton>
                         </div>

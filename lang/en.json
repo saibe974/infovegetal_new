@@ -586,5 +586,6 @@
     "« :name » will be permanently deleted.": "« :name » will be permanently deleted.",
     "This action cannot be undone.": "This action cannot be undone.",
     "Import": "Import",
-    "Back": "Back"
+    "Back": "Back",
+    "Confirm": "Confirm"
 }
