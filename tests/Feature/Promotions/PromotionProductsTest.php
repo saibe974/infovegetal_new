@@ -261,6 +261,15 @@ test('the promotion catalog honors the product filters', function () {
             ->where('productOptions.data.0.id', $promoProduct->id)
             ->has('countryOptions', 2)
             ->where('countryOptions.0', 'FR'));
+
+    // Searching by name must not clash with db_products.name when computing the country options.
+    $this->actingAs($admin)
+        ->get(route('promotions.edit.products', $promotion, false).'?'.http_build_query(['q' => 'hortensia']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('productOptions.data', 1)
+            ->where('productOptions.data.0.id', $plainProduct->id)
+            ->where('countryOptions', ['NL']));
 });
 
 test('an inactive product cannot be newly selected', function () {

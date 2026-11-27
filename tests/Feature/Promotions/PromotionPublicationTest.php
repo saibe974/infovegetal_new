@@ -4,8 +4,10 @@ use App\Domain\Promotions\Enums\PromotionStatus;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
@@ -50,6 +52,33 @@ test('a manager saves public presentation without publishing internal notes or s
             ->where('offer.title', 'Notre offre')->where('offer.body', 'Texte client')->missing('offer.description')->missing('offer.created_by_id'));
     Mail::assertNothingSent();
     Queue::assertNothingPushed();
+});
+
+test('a banner is uploaded to the responsible user offres folder and shown on the offer page', function (): void {
+    Storage::fake('public');
+    $owner = publicationUser();
+    $responsible = publicationUser();
+    $promotion = publicationPromotion($owner, ['status' => 'active', 'responsible_user_id' => $responsible->id]);
+    $payload = ['presentation_body' => 'Texte', 'show_coupons' => false];
+
+    $this->actingAs($owner)->put(route('promotions.presentation.update', $promotion, false), [
+        ...$payload, 'banner' => UploadedFile::fake()->image('bandeau.jpg', 1600, 400),
+    ])->assertSessionHasNoErrors();
+    $path = $promotion->fresh()->banner_path;
+    expect($path)->toStartWith("user-meta/{$responsible->id}/offres/");
+    Storage::disk('public')->assertExists($path);
+    $this->get(route('offers.show', $promotion->slug, false))->assertInertia(fn (Assert $page) => $page->where('offer.banner', Storage::disk('public')->url($path)));
+    $this->get('/offres')->assertInertia(fn (Assert $page) => $page->where('offers.data.0.banner', Storage::disk('public')->url($path)));
+
+    $this->put(route('promotions.presentation.update', $promotion, false), $payload)->assertSessionHasNoErrors();
+    expect($promotion->fresh()->banner_path)->toBe($path);
+
+    $this->put(route('promotions.presentation.update', $promotion, false), [...$payload, 'remove_banner' => true])->assertSessionHasNoErrors();
+    expect($promotion->fresh()->banner_path)->toBeNull();
+    Storage::disk('public')->assertExists($path);
+
+    $this->put(route('promotions.presentation.update', $promotion, false), [...$payload, 'banner' => UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')])
+        ->assertSessionHasErrors('banner');
 });
 
 test('publishing opens a public page and suspension or draft closes it', function (): void {
@@ -118,6 +147,17 @@ test('public listing excludes unlisted drafts and restricted offers for guests',
     publicationPromotion($owner);
     $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->component('promotions/offers')->has('offers.data', 1)->where('offers.data.0.url', route('offers.show', $public->slug)));
     $this->get(route('offers.show', $unlisted->slug, false))->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+});
+
+test('listing announces scheduled offers visible to the viewer without opening them', function (): void {
+    $owner = publicationUser();
+    $soon = publicationPromotion($owner, ['status' => 'scheduled', 'starts_at' => now()->addDays(2), 'presentation_title' => 'Bientôt']);
+    publicationPromotion($owner, ['status' => 'scheduled', 'starts_at' => now()->addDay(), 'visibility' => 'authenticated']);
+    publicationPromotion($owner, ['starts_at' => now()->addDay()]);
+    $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->has('offers.data', 0)
+        ->has('upcoming', 1)->where('upcoming.0.title', 'Bientôt')->missing('upcoming.0.url'));
+    $this->get(route('offers.show', $soon->slug, false))->assertNotFound();
+    $this->actingAs(publicationUser('client'))->get('/offres')->assertInertia(fn (Assert $page) => $page->has('upcoming', 2));
 });
 
 test('targeted pages require membership even for managers and ignore preview query parameters', function (): void {

@@ -1,7 +1,6 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
 import { PromotionProductFilters, type PromotionProductFilterValues } from '@/components/promotions/promotion-product-filters';
-import { PromotionWorkspaceNav } from '@/components/promotions/promotion-workspace-nav';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { SaveButton } from '@/components/save-button';
@@ -22,6 +21,8 @@ import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 
 type Option = { id: number; name: string };
+
+const SELECTION_PAGE_SIZE = 18;
 
 type Props = {
     promotion: Promotion;
@@ -192,6 +193,7 @@ export default withAppLayout<Props>(
         const [search, setSearch] = useState('');
         const [searchPropositions, setSearchPropositions] = useState<Array<string | SearchOption>>([]);
         const [fetching, setFetching] = useState(false);
+        const [selectionPage, setSelectionPage] = useState(1);
         const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
         const sensors = useSensors(
             useSensor(PointerSensor),
@@ -444,6 +446,11 @@ export default withAppLayout<Props>(
             setData('products', data.products.filter((product) => product.id !== id));
         };
 
+        // Client-side pagination of the selection: drag and drop reorders within the visible page.
+        const selectionPageCount = Math.max(1, Math.ceil(data.products.length / SELECTION_PAGE_SIZE));
+        const currentSelectionPage = Math.min(selectionPage, selectionPageCount);
+        const visibleSelection = data.products.slice((currentSelectionPage - 1) * SELECTION_PAGE_SIZE, currentSelectionPage * SELECTION_PAGE_SIZE);
+
         const handleDragEnd = ({ active, over }: DragEndEvent) => {
             if (!over || active.id === over.id) return;
             const oldIndex = data.products.findIndex((product) => product.id === active.id);
@@ -472,25 +479,20 @@ export default withAppLayout<Props>(
             <>
                 <Head title={`Produits — ${promotion.title}`} />
 
-                <PromotionPageHeader><div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-semibold">{promotion.title}</h1>
-                            <Badge variant="secondary">Brouillon</Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">Construisez et ordonnez la sélection visible sur la page et dans le mailing.</p>
-                    </div>
-                    <div className="flex items-center gap-2">
+                <PromotionPageHeader
+                    section="products"
+                    promotionId={promotion.id}
+                    title={promotion.title}
+                    status={promotion.status}
+                    actions={<>
                         {isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}
                         <SaveButton type="button" onClick={save} saving={processing} dirty={isDirty}>
                             <Check />{processing ? 'Enregistrement…' : 'Enregistrer la sélection'}
                         </SaveButton>
-                    </div>
-                </div></PromotionPageHeader>
+                    </>}
+                />
 
-                <div className="promotion-workspace grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-                    <PromotionWorkspaceNav promotionId={promotion.id} active="products" />
-
+                <div className="promotion-workspace">
                     <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(360px,0.9fr)_minmax(420px,1.1fr)]">
                         <Card className="h-fit">
                             <CardHeader className="flex-row items-center justify-between">
@@ -611,9 +613,9 @@ export default withAppLayout<Props>(
                                 <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">Ajoutez des produits depuis le catalogue.</div>
                             ) : (
                                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                                    <SortableContext items={data.products.map((product) => product.id)} strategy={verticalListSortingStrategy}>
+                                    <SortableContext items={visibleSelection.map((product) => product.id)} strategy={verticalListSortingStrategy}>
                                         <div className="space-y-3">
-                                            {data.products.map((product) => (
+                                            {visibleSelection.map((product) => (
                                                 <SortableSelectedProduct
                                                     key={product.id}
                                                     product={product}
@@ -624,6 +626,14 @@ export default withAppLayout<Props>(
                                         </div>
                                     </SortableContext>
                                 </DndContext>
+                            )}
+
+                            {selectionPageCount > 1 && (
+                                <div className="mt-4 flex items-center justify-between gap-2">
+                                    <Button type="button" variant="outline" disabled={currentSelectionPage <= 1} onClick={() => setSelectionPage(currentSelectionPage - 1)}>Précédent</Button>
+                                    <span className="text-sm text-muted-foreground">Page {currentSelectionPage} / {selectionPageCount}</span>
+                                    <Button type="button" variant="outline" disabled={currentSelectionPage >= selectionPageCount} onClick={() => setSelectionPage(currentSelectionPage + 1)}>Suivant</Button>
+                                </div>
                             )}
                         </div>
                     </div>

@@ -24,6 +24,9 @@ Route::middleware(['auth', 'verified'])
         Route::get('/', [PromotionController::class, 'index'])->name('index');
         Route::get('/create', [PromotionController::class, 'create'])->name('create');
         Route::post('/', [PromotionController::class, 'store'])->name('store');
+        Route::delete('/{promotion}', [PromotionController::class, 'destroy'])
+            ->whereNumber('promotion')
+            ->name('destroy');
         Route::get('/{promotion}/edit/general', [PromotionController::class, 'editGeneral'])
             ->whereNumber('promotion')
             ->name('edit.general');
@@ -48,9 +51,6 @@ Route::middleware(['auth', 'verified'])
         Route::delete('/{promotion}/coupons/{coupon}', [PromotionCouponController::class, 'destroy'])
             ->whereNumber(['promotion', 'coupon'])
             ->name('coupons.destroy');
-        Route::post('/{promotion}/coupons/{coupon}/simulate', [PromotionCouponController::class, 'simulate'])
-            ->whereNumber(['promotion', 'coupon'])
-            ->name('coupons.simulate');
         Route::get('/{promotion}/edit/audience', [PromotionAudienceController::class, 'edit'])
             ->whereNumber('promotion')
             ->name('edit.audience');

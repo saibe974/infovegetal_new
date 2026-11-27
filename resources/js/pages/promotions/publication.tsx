@@ -1,5 +1,4 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
-import { PromotionWorkspaceNav } from '@/components/promotions/promotion-workspace-nav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { withAppLayout } from '@/layouts/app-layout';
@@ -22,8 +21,8 @@ export default withAppLayout<Props>(
         };
         return <>
             <Head title={`Publication — ${promotion.title}`} />
-            <PromotionPageHeader><h1 className="text-2xl font-semibold">{promotion.title}</h1></PromotionPageHeader>
-            <div className="promotion-workspace grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]"><PromotionWorkspaceNav promotionId={promotion.id} active="publication" /><div className="space-y-6">
+            <PromotionPageHeader section="publication" promotionId={promotion.id} title={promotion.title} status={promotion.status} />
+            <div className="promotion-workspace mx-auto w-full max-w-[1200px]"><div className="space-y-6">
                 <Card><CardHeader><CardTitle>Publication : {statusLabels[promotion.status]}</CardTitle></CardHeader><CardContent className="space-y-4">
                     <dl className="grid gap-4 sm:grid-cols-2"><div><dt className="text-sm text-muted-foreground">Accès</dt><dd>{visibilityLabels[promotion.visibility]}</dd></div><div><dt className="text-sm text-muted-foreground">Produits visibles maintenant</dt><dd>{visibleProductCount}</dd></div><div><dt className="text-sm text-muted-foreground">Début</dt><dd>{promotion.starts_at ? new Date(promotion.starts_at).toLocaleString('fr-FR') : 'Dès validation'}</dd></div><div><dt className="text-sm text-muted-foreground">Fin</dt><dd>{promotion.ends_at ? new Date(promotion.ends_at).toLocaleString('fr-FR') : 'Sans date de fin'}</dd></div></dl>
                     <div className="space-y-2"><p className="text-sm font-medium">Lien client à partager ou à utiliser dans un mailing</p><a className="break-all text-sm underline" href={promotion.public_url} target="_blank" rel="noopener noreferrer">{promotion.public_url}</a><p className="text-xs text-muted-foreground">Ce lien ne donne accès qu’à une offre ouverte et aux visiteurs autorisés. L’aperçu de gestion n’est pas un lien de partage.</p></div>

@@ -1,18 +1,15 @@
-import { Button } from '@/components/ui/button';
-import { StickyBar } from '@/components/ui/sticky-bar';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
-import { Clock3, Eye, FileText, Gift, Mail, PackageSearch, Send, Users } from 'lucide-react';
+import { Eye, FileText, Gift, Mail, PackageSearch, Send, Users } from 'lucide-react';
 
-type Section = 'general' | 'products' | 'presentation' | 'coupons' | 'audience' | 'mailing' | 'publication';
+export type PromotionSection = 'general' | 'products' | 'presentation' | 'coupons' | 'audience' | 'mailing' | 'publication';
 
 type Props = {
     promotionId?: number | null;
-    active: Section;
+    active: PromotionSection;
 };
 
-const sections: Array<{ id: Section; label: string; icon: typeof FileText }> = [
+const sections: Array<{ id: PromotionSection; label: string; icon: typeof FileText }> = [
     { id: 'general', label: 'Général', icon: FileText },
     { id: 'presentation', label: 'Présentation', icon: Eye },
     { id: 'products', label: 'Produits', icon: PackageSearch },
@@ -22,68 +19,37 @@ const sections: Array<{ id: Section; label: string; icon: typeof FileText }> = [
     { id: 'publication', label: 'Publication', icon: Send },
 ];
 
+const tabClass = 'flex shrink-0 items-center gap-2 border-b-2 px-3 py-1.5 text-sm whitespace-nowrap';
+
+/** Section tabs of the promotion workspace, rendered inside PromotionPageHeader. */
 export function PromotionWorkspaceNav({ promotionId, active }: Props) {
-    const isMobile = useIsMobile();
-    const hrefFor = (section: Section): string | null => {
-        if (!promotionId) return null;
-        if (section === 'general') return `/promotions/${promotionId}/edit/general`;
-        if (section === 'products') return `/promotions/${promotionId}/edit/products`;
-        if (section === 'coupons') return `/promotions/${promotionId}/edit/coupons`;
-        if (section === 'audience') return `/promotions/${promotionId}/edit/audience`;
-        if (section === 'mailing') return `/promotions/${promotionId}/edit/mailing`;
-        if (section === 'presentation') return `/promotions/${promotionId}/edit/presentation`;
-        if (section === 'publication') return `/promotions/${promotionId}/edit/publication`;
-        return null;
-    };
-
     return (
-        <div className="min-w-0 self-start">
-            <StickyBar
-                disabled={isMobile}
-                zIndex={15}
-                borderBottom={false}
-                topOffsetElement=".top-sticky, .promotion-page-header"
-                boundaryElement=".promotion-workspace"
-            >
-                <nav className="w-full space-y-1 lg:max-h-[max(6rem,calc(100dvh-var(--sticky-top-offset)-1rem))] lg:overflow-y-auto lg:overscroll-contain" aria-label="Sections de la promotion">
-                    {sections.map(({ id, label, icon: Icon }) => {
-                        const isActive = id === active;
-                        const href = hrefFor(id);
-                        const content = (
-                            <>
-                                <Icon className="size-4" />
-                                <span>{label}</span>
-                                {!href && !isActive && <Clock3 className="ml-auto size-3" aria-label="À venir" />}
-                            </>
-                        );
+        <nav className="flex items-center gap-1 overflow-x-auto lg:justify-center" aria-label="Sections de la promotion">
+            {sections.map(({ id, label, icon: Icon }) => {
+                const isActive = id === active;
+                // Sections need a saved promotion: during creation only "Général" is reachable.
+                const href = promotionId ? `/promotions/${promotionId}/edit/${id}` : null;
+                const content = <><Icon className="size-4" /><span>{label}</span></>;
 
-                        if (href && !isActive) {
-                            return (
-                                <Link key={id} href={href} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-                                    {content}
-                                </Link>
-                            );
-                        }
+                if (href && !isActive) {
+                    return (
+                        <Link key={id} href={href} className={cn(tabClass, 'border-transparent text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground')}>
+                            {content}
+                        </Link>
+                    );
+                }
 
-                        return (
-                            <div
-                                key={id}
-                                className={cn(
-                                    'flex items-center gap-3 rounded-md px-3 py-2 text-sm',
-                                    isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
-                                )}
-                                aria-current={isActive ? 'page' : undefined}
-                            >
-                                {content}
-                            </div>
-                        );
-                    })}
-
-                    <Button asChild variant="ghost" className="mt-3 w-full justify-start">
-                        <Link href="/promotions">Retour à la liste</Link>
-                    </Button>
-                </nav>
-            </StickyBar>
-        </div>
+                return (
+                    <span
+                        key={id}
+                        className={cn(tabClass, isActive ? 'border-primary font-medium text-foreground' : 'cursor-not-allowed border-transparent text-muted-foreground/50')}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={!isActive ? 'Enregistrez d’abord la promotion' : undefined}
+                    >
+                        {content}
+                    </span>
+                );
+            })}
+        </nav>
     );
 }

@@ -1,6 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
-import { PromotionWorkspaceNav } from '@/components/promotions/promotion-workspace-nav';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { SaveButton } from '@/components/save-button';
@@ -130,16 +129,15 @@ export default withAppLayout<Props>(
 
         return <>
             <Head title={`Audience — ${promotion.title}`} />
-            <PromotionPageHeader><div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                    <h1 className="text-2xl font-semibold">{promotion.title}</h1>
-                    <p className="text-sm text-muted-foreground">Définissez les utilisateurs autorisés à voir une promotion ciblée.</p>
-                </div>
-                <div className="flex items-center gap-2">{isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}<SaveButton onClick={save} saving={processing} dirty={isDirty}><Check />{processing ? 'Enregistrement…' : 'Enregistrer l’audience'}</SaveButton></div>
-            </div></PromotionPageHeader>
+            <PromotionPageHeader
+                section="audience"
+                promotionId={promotion.id}
+                title={promotion.title}
+                status={promotion.status}
+                actions={<>{isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}<SaveButton onClick={save} saving={processing} dirty={isDirty}><Check />{processing ? 'Enregistrement…' : 'Enregistrer l’audience'}</SaveButton></>}
+            />
 
-            <div className="promotion-workspace grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-                <PromotionWorkspaceNav promotionId={promotion.id} active="audience" />
+            <div className="promotion-workspace">
                 <div className="space-y-6">
                     <div className="grid gap-3 sm:grid-cols-4">
                         <Card><CardContent className="pt-6"><div className="text-2xl font-semibold">{counts.eligible}</div><div className="text-xs text-muted-foreground">utilisateurs accessibles</div></CardContent></Card>

@@ -29,4 +29,9 @@ final class PromotionPolicy
     {
         return $this->authorization->canUpdate($user, $promotion);
     }
+
+    public function delete(User $user, Promotion $promotion): bool
+    {
+        return $this->authorization->canUpdate($user, $promotion);
+    }
 }

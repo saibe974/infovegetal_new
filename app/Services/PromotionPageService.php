@@ -26,9 +26,9 @@ final class PromotionPageService
         };
     }
 
-    public function listedQuery(?User $user): Builder
+    public function listedQuery(?User $user, PromotionStatus $status = PromotionStatus::Active): Builder
     {
-        return Promotion::query()->effectiveStatus(PromotionStatus::Active)
+        return Promotion::query()->effectiveStatus($status)
             ->where(function (Builder $query) use ($user): void {
                 $query->where('visibility', PromotionVisibility::Public);
                 if ($user?->active) {
@@ -57,6 +57,7 @@ final class PromotionPageService
             'title' => $promotion->presentation_title ?: $promotion->title,
             'body' => $promotion->presentation_body,
             'terms' => $promotion->terms,
+            'banner' => $promotion->bannerUrl(),
             'url' => route('offers.show', $promotion->slug),
             'ends_at' => $promotion->ends_at?->toIso8601String(),
             'products' => $this->visibleProducts($promotion)->map(fn (Product $product) => [

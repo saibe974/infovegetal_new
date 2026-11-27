@@ -1,7 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { PromotionWorkspaceNav } from '@/components/promotions/promotion-workspace-nav';
-import { Badge } from '@/components/ui/badge';
 import { SaveButton } from '@/components/save-button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
@@ -76,25 +74,20 @@ export default withAppLayout<Props>(
             <>
                 <Head title={promotion ? promotion.title : 'Créer une promotion'} />
 
-                <PromotionPageHeader><div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-semibold">{promotion?.title || 'Nouvelle promotion'}</h1>
-                            <Badge variant="secondary">{({ draft: 'Brouillon', ready: 'Prête', scheduled: 'Programmée', active: 'Active', suspended: 'Suspendue', ended: 'Terminée', cancelled: 'Annulée' })[promotion?.status ?? 'draft']}</Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">Configurez le cadre général, puis validez la mise en ligne dans Publication. Les modifications d’une promotion publiée prennent effet immédiatement.</p>
-                    </div>
-                    <div className="flex items-center gap-2">
+                <PromotionPageHeader
+                    section="general"
+                    promotionId={promotion?.id}
+                    title={promotion?.title || 'Nouvelle promotion'}
+                    status={promotion?.status ?? 'draft'}
+                    actions={<>
                         {isDirty && <span className="text-sm text-amber-600">Modifications non enregistrées</span>}
                         <SaveButton form="promotion-general-form" type="submit" saving={processing} dirty={isDirty}>
                             <Check />{processing ? 'Enregistrement…' : 'Enregistrer'}
                         </SaveButton>
-                    </div>
-                </div></PromotionPageHeader>
+                    </>}
+                />
 
-                <div className="promotion-workspace grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-                    <PromotionWorkspaceNav promotionId={promotion?.id} active="general" />
-
+                <div className="promotion-workspace mx-auto w-full max-w-[1200px]">
                     <form id="promotion-general-form" onSubmit={submit} className="space-y-6">
                         {Object.keys(errors).length > 0 && (
                             <Alert variant="destructive">

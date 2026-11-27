@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Promotions\Enums\PromotionStatus;
 use App\Domain\Promotions\Enums\PromotionVisibility;
 use App\Models\Promotion;
 use App\Services\PromotionPageService;
@@ -21,10 +22,23 @@ class PromotionPageController extends Controller
                 'title' => $promotion->presentation_title ?: $promotion->title,
                 'summary' => Str::limit($promotion->presentation_body ?? '', 180),
                 'url' => route('offers.show', $promotion->slug),
+                'banner' => $promotion->bannerUrl(),
                 'ends_at' => $promotion->ends_at?->toIso8601String(),
             ]);
 
-        return $this->render($request, 'promotions/offers', ['offers' => $offers], (bool) $request->user());
+        // Scheduled offers are only announced: their page stays closed until they start.
+        $upcoming = $this->pages->listedQuery($request->user(), PromotionStatus::Scheduled)
+            ->orderBy('starts_at')->orderBy('id')->limit(12)->get()
+            ->map(fn (Promotion $promotion) => [
+                'id' => $promotion->id,
+                'title' => $promotion->presentation_title ?: $promotion->title,
+                'summary' => Str::limit($promotion->presentation_body ?? '', 180),
+                'banner' => $promotion->bannerUrl(),
+                'starts_at' => $promotion->starts_at?->toIso8601String(),
+                'ends_at' => $promotion->ends_at?->toIso8601String(),
+            ]);
+
+        return $this->render($request, 'promotions/offers', ['offers' => $offers, 'upcoming' => $upcoming], (bool) $request->user());
     }
 
     public function show(Request $request, Promotion $promotion): Response

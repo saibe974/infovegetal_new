@@ -59,14 +59,16 @@ final class PromotionProductCatalogService
             ->values()
             ->all();
 
-        $countryOptions = (clone $base)
-            ->tap(fn (Builder $query) => $this->applyFilters($query, $filters, ['country']))
-            ->join('db_products', 'products.db_products_id', '=', 'db_products.id')
-            ->whereNotNull('db_products.country')
-            ->select('db_products.country')
+        // Subquery rather than a join: product filters use unqualified columns (name, active...)
+        // that also exist on db_products and would become ambiguous.
+        $countryOptions = DbProducts::query()
+            ->whereIn('id', (clone $base)
+                ->tap(fn (Builder $query) => $this->applyFilters($query, $filters, ['country']))
+                ->select('db_products_id'))
+            ->whereNotNull('country')
             ->distinct()
-            ->orderBy('db_products.country')
-            ->pluck('db_products.country')
+            ->orderBy('country')
+            ->pluck('country')
             ->map(fn ($value) => (string) $value)
             ->values()
             ->all();

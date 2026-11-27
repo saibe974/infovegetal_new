@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Promotions\Enums\PromotionMailingStatus;
 use App\Domain\Promotions\Enums\PromotionStatus;
 use App\Domain\Promotions\Enums\PromotionVisibility;
 use App\Http\Requests\Promotions\StorePromotionRequest;
@@ -15,9 +16,9 @@ use App\Models\User;
 use App\Services\PromotionAuthorizationService;
 use App\Services\PromotionProductCatalogService;
 use App\Services\PromotionWorkspaceDataService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -101,6 +102,20 @@ class PromotionController extends Controller
         return redirect()
             ->route('promotions.edit.general', $promotion)
             ->with('success', 'Promotion créée en brouillon.');
+    }
+
+    public function destroy(Promotion $promotion): RedirectResponse
+    {
+        $this->authorize('delete', $promotion);
+
+        if ($promotion->mailings()->where('status', PromotionMailingStatus::Sending)->exists()) {
+            return back()->with('error', 'Un mailing de cette promotion est en cours d’envoi : mettez-le en pause ou annulez-le avant de supprimer.');
+        }
+
+        // Soft delete: orders that used one of its coupons keep their references.
+        $promotion->delete();
+
+        return redirect()->route('promotions.index')->with('success', 'Promotion supprimée.');
     }
 
     public function editGeneral(Request $request, Promotion $promotion): Response
@@ -358,7 +373,8 @@ class PromotionController extends Controller
         $slug = $base;
         $suffix = 2;
 
-        while (Promotion::query()
+        // Deleted (soft-deleted) promotions keep their slug in the unique index.
+        while (Promotion::withTrashed()
             ->when($ignoreId, fn ($query) => $query->where('id', '<>', $ignoreId))
             ->where('slug', $slug)
             ->exists()) {

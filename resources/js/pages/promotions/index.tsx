@@ -1,13 +1,14 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type PaginatedCollection, type Promotion, type PromotionStatus, type PromotionVisibility } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Edit3, Plus, Search } from 'lucide-react';
+import { Edit3, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 
 type Props = {
@@ -49,6 +50,16 @@ export default withAppLayout(
         const [q, setQ] = useState(filters.q ?? '');
         const [status, setStatus] = useState(filters.status || 'all');
         const [visibility, setVisibility] = useState(filters.visibility || 'all');
+        const [toDelete, setToDelete] = useState<Promotion | null>(null);
+        const [deleting, setDeleting] = useState(false);
+        const confirmDelete = () => {
+            if (!toDelete) return;
+            setDeleting(true);
+            router.delete(`/promotions/${toDelete.id}`, {
+                preserveScroll: true,
+                onFinish: () => { setDeleting(false); setToDelete(null); },
+            });
+        };
 
         const applyFilters = (event?: FormEvent) => {
             event?.preventDefault();
@@ -63,17 +74,14 @@ export default withAppLayout(
             <>
                 <Head title="Promotions" />
 
-                <PromotionPageHeader><div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-semibold">Promotions</h1>
-                        <p className="text-sm text-muted-foreground">Préparez les sélections, coupons et campagnes destinés à vos clients.</p>
-                    </div>
-                    {canCreate && (
+                <PromotionPageHeader
+                    title="Promotions"
+                    actions={canCreate && (
                         <Button asChild>
                             <Link href="/promotions/create"><Plus />Créer une promotion</Link>
                         </Button>
                     )}
-                </div></PromotionPageHeader>
+                />
 
                 <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-[minmax(220px,1fr)_220px_220px_auto]">
                     <div className="relative">
@@ -129,15 +137,45 @@ export default withAppLayout(
                                         {promotion.ends_at && <div className="text-xs text-muted-foreground">au {formatDate(promotion.ends_at)}</div>}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button asChild size="icon" variant="outline">
-                                            <Link aria-label={`Modifier ${promotion.title}`} href={`/promotions/${promotion.id}/edit/general`}><Edit3 /></Link>
-                                        </Button>
+                                        <div className="flex justify-end gap-2">
+                                            <Button asChild size="icon" variant="outline">
+                                                <Link aria-label={`Modifier ${promotion.title}`} href={`/promotions/${promotion.id}/edit/general`}><Edit3 /></Link>
+                                            </Button>
+                                            {canCreate && (
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="outline"
+                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                    aria-label={`Supprimer ${promotion.title}`}
+                                                    title="Supprimer la promotion"
+                                                    disabled={deleting}
+                                                    onClick={() => setToDelete(promotion)}
+                                                >
+                                                    <Trash2 />
+                                                </Button>
+                                            )}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 )}
+
+                <ConfirmationDialog
+                    open={toDelete !== null}
+                    title="Supprimer la promotion ?"
+                    description={toDelete
+                        ? `« ${toDelete.title} » sera supprimée avec sa page, ses coupons et ses mailings. ${['active', 'scheduled'].includes(toDelete.status) ? 'Elle est publiée : sa page et ses coupons cesseront immédiatement de fonctionner. ' : ''}Les commandes déjà passées ne sont pas modifiées.`
+                        : ''}
+                    confirmLabel={deleting ? 'Suppression…' : 'Supprimer'}
+                    confirmationEnabled
+                    showConfirmationPreference={false}
+                    onConfirmationEnabledChange={() => undefined}
+                    onCancel={() => setToDelete(null)}
+                    onConfirm={confirmDelete}
+                />
 
                 {(collection.links.prev || collection.links.next) && (
                     <div className="mt-4 flex justify-end gap-2">

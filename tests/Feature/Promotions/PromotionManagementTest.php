@@ -170,3 +170,40 @@ test('a manager cannot edit another managers promotion', function () {
         ])
         ->assertForbidden();
 });
+
+test('a manager can delete a promotion and its slug becomes reusable', function () {
+    $admin = promotionUserWithRole('admin');
+    $promotion = makePromotion($admin, ['title' => 'Offre supprimée', 'slug' => 'offre-supprimee']);
+
+    $this->actingAs($admin)
+        ->delete(route('promotions.destroy', $promotion, false))
+        ->assertRedirect(route('promotions.index'));
+
+    expect(Promotion::find($promotion->id))->toBeNull()
+        ->and(Promotion::withTrashed()->find($promotion->id))->not->toBeNull();
+
+    $this->actingAs($admin)
+        ->post(route('promotions.store', [], false), ['title' => 'Offre supprimée', 'slug' => '', 'visibility' => 'public', 'responsible_user_id' => $admin->id])
+        ->assertSessionHasNoErrors();
+    expect(Promotion::query()->where('title', 'Offre supprimée')->value('slug'))->toBe('offre-supprimee-2');
+});
+
+test('a manager cannot delete another managers promotion', function () {
+    $owner = promotionUserWithRole('commercial');
+    $other = promotionUserWithRole('commercial');
+    $promotion = makePromotion($owner);
+
+    $this->actingAs($other)->delete(route('promotions.destroy', $promotion, false))->assertForbidden();
+    expect(Promotion::find($promotion->id))->not->toBeNull();
+});
+
+test('a promotion cannot be deleted while one of its mailings is being sent', function () {
+    $admin = promotionUserWithRole('admin');
+    $promotion = makePromotion($admin);
+    $promotion->mailings()->create(['name' => 'Annonce', 'subject' => 'Sujet', 'body' => 'Corps', 'status' => 'sending']);
+
+    $this->actingAs($admin)
+        ->delete(route('promotions.destroy', $promotion, false))
+        ->assertSessionHas('error');
+    expect(Promotion::find($promotion->id))->not->toBeNull();
+});

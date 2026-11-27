@@ -69,33 +69,42 @@ final class PromotionCouponApplicationService
 
         $this->assertUsageAvailable($coupon, $user, $cart);
 
-        $eligibleItems = $items;
-        if ($coupon->scope === CouponScope::PromotionProducts) {
-            $productIds = $coupon->promotion->products()->pluck('products.id')->map(fn ($id) => (int) $id);
-            $eligibleItems = $eligibleItems->filter(fn ($item) => $productIds->contains((int) $item['product']->id));
-        }
+        $scope = $coupon->scope;
+        $shippingHt = max(0, $shippingHt);
+        $eligibleItems = collect();
+        if ($scope->coversProducts()) {
+            $eligibleItems = $items;
+            if ($scope !== CouponScope::Cart) {
+                $productIds = $coupon->promotion->products()->pluck('products.id')->map(fn ($id) => (int) $id);
+                $eligibleItems = $eligibleItems->filter(fn ($item) => $productIds->contains((int) $item['product']->id));
+            }
 
-        if (! $coupon->stackable_with_promo_price) {
-            $eligibleItems = $eligibleItems->filter(fn ($item) => (float) ($item['product']->price_promo ?? 0) <= 0);
-        }
+            if (! $coupon->stackable_with_promo_price) {
+                $eligibleItems = $eligibleItems->filter(fn ($item) => (float) ($item['product']->price_promo ?? 0) <= 0);
+            }
 
-        if ($eligibleItems->isEmpty()) {
-            throw ValidationException::withMessages(['coupon_code' => 'Aucun produit du panier n’est éligible à ce coupon.']);
+            if ($eligibleItems->isEmpty()) {
+                throw ValidationException::withMessages(['coupon_code' => 'Aucun produit du panier n’est éligible à ce coupon.']);
+            }
+        } elseif ($shippingHt <= 0) {
+            throw ValidationException::withMessages(['coupon_code' => 'Ce coupon porte sur le transport, mais ce panier n’a pas de frais de transport.']);
         }
 
         $itemsHt = round((float) $items->sum(fn ($item) => (float) ($item['line_total'] ?? 0)), 2);
         $eligibleHt = round((float) $eligibleItems->sum(fn ($item) => (float) ($item['line_total'] ?? 0)), 2);
-        if ($coupon->scope === CouponScope::Cart) {
-            $eligibleHt = round($eligibleHt + max(0, $shippingHt), 2);
+        if ($scope->coversShipping()) {
+            $eligibleHt = round($eligibleHt + $shippingHt, 2);
         }
 
-        $margins = $this->orders->estimateActorMargins($user, $eligibleItems->values());
+        // A shipping-only discount is funded from the margin on the whole order.
+        $marginItems = $scope->coversProducts() ? $eligibleItems : $items;
+        $margins = $this->orders->estimateActorMargins($user, $marginItems->values());
         $funderKey = $coupon->funded_by === CouponFunder::BillingUser ? 'billing_user' : 'seller';
         $result = $this->simulation->simulate(
             $coupon,
             $eligibleHt,
             $margins[$funderKey],
-            round($itemsHt + max(0, $shippingHt), 2),
+            round($itemsHt + $shippingHt, 2),
         );
 
         if (! $result['minimum_reached']) {

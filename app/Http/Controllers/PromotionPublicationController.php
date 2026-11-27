@@ -9,6 +9,7 @@ use App\Services\PromotionWorkspaceDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -33,7 +34,23 @@ class PromotionPublicationController extends Controller
             'presentation_body' => ['nullable', 'string', 'max:20000'],
             'terms' => ['nullable', 'string', 'max:10000'],
             'show_coupons' => ['required', 'boolean'],
+            'banner' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:10240'],
+            'remove_banner' => ['sometimes', 'boolean'],
         ]);
+        $banner = $data['banner'] ?? null;
+        $removeBanner = (bool) ($data['remove_banner'] ?? false);
+        unset($data['banner'], $data['remove_banner']);
+
+        if ($banner) {
+            // Stored in the responsible user's media folder ("Mes médias" in the file manager), sub-folder "offres".
+            // Replaced files are kept there: the user may reuse them or delete them from the file manager.
+            $ownerId = $promotion->responsible_user_id ?? $promotion->created_by_id ?? $request->user()->id;
+            $name = Str::slug($promotion->slug ?: $promotion->title).'-'.Str::lower(Str::random(6)).'.'.$banner->extension();
+            $data['banner_path'] = $banner->storeAs("user-meta/{$ownerId}/offres", $name, 'public');
+        } elseif ($removeBanner) {
+            $data['banner_path'] = null;
+        }
+
         $promotion->update($data);
 
         return back()->with('success', 'Présentation enregistrée.');

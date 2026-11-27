@@ -3,6 +3,7 @@
 use App\Models\Promotion;
 use App\Models\PromotionCoupon;
 use App\Models\User;
+use App\Services\PromotionCouponSimulationService;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
@@ -103,48 +104,34 @@ test('effective coupon dates must form a valid range', function (): void {
         ->assertSessionHasErrors('ends_at');
 });
 
-test('simulation caps the discount and reports insufficient funder margin', function (): void {
+test('the discount calculation caps the discount and reports insufficient funder margin', function (): void {
     $manager = couponManager();
-    $promotion = couponPromotion($manager);
-    $coupon = $promotion->coupons()->create(validCouponPayload([
+    $coupon = couponPromotion($manager)->coupons()->create(validCouponPayload([
         'code' => 'SIMULATION',
         'discount_value' => 20,
         'maximum_discount_ht' => 15,
     ]));
 
-    $this->actingAs($manager)
-        ->postJson(route('promotions.coupons.simulate', [$promotion, $coupon], false), [
-            'eligible_ht' => 100,
-            'funder_margin_ht' => 12,
-        ])
-        ->assertOk()
-        ->assertJson([
-            'eligible_ht' => 100,
-            'discount_ht' => 15,
-            'final_ht' => 85,
-            'funder_margin_after_ht' => -3,
-            'margin_sufficient' => false,
-            'minimum_reached' => true,
-        ]);
+    expect(app(PromotionCouponSimulationService::class)->simulate($coupon, 100, 12))->toMatchArray([
+        'eligible_ht' => 100.0,
+        'discount_ht' => 15.0,
+        'final_ht' => 85.0,
+        'funder_margin_after_ht' => -3.0,
+        'margin_sufficient' => false,
+        'minimum_reached' => true,
+    ]);
 });
 
-test('simulation applies no discount below the minimum order amount', function (): void {
+test('the discount calculation applies no discount below the minimum order amount', function (): void {
     $manager = couponManager();
-    $promotion = couponPromotion($manager);
-    $coupon = $promotion->coupons()->create(validCouponPayload(['code' => 'MINIMUM']));
+    $coupon = couponPromotion($manager)->coupons()->create(validCouponPayload(['code' => 'MINIMUM']));
 
-    $this->actingAs($manager)
-        ->postJson(route('promotions.coupons.simulate', [$promotion, $coupon], false), [
-            'eligible_ht' => 49.99,
-            'funder_margin_ht' => 0,
-        ])
-        ->assertOk()
-        ->assertJson([
-            'discount_ht' => 0,
-            'final_ht' => 49.99,
-            'margin_sufficient' => true,
-            'minimum_reached' => false,
-        ]);
+    expect(app(PromotionCouponSimulationService::class)->simulate($coupon, 49.99, 0))->toMatchArray([
+        'discount_ht' => 0.0,
+        'final_ht' => 49.99,
+        'margin_sufficient' => true,
+        'minimum_reached' => false,
+    ]);
 });
 
 test('a coupon cannot be changed through another promotion', function (): void {

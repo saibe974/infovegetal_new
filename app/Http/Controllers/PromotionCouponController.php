@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Promotions\SavePromotionCouponRequest;
 use App\Models\Promotion;
 use App\Models\PromotionCoupon;
-use App\Services\PromotionCouponSimulationService;
 use App\Services\PromotionWorkspaceDataService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -51,26 +49,6 @@ class PromotionCouponController extends Controller
         $coupon->delete();
 
         return back()->with('success', 'Coupon supprimé.');
-    }
-
-    public function simulate(
-        Request $request,
-        Promotion $promotion,
-        PromotionCoupon $coupon,
-        PromotionCouponSimulationService $simulation,
-    ): JsonResponse {
-        $this->authorize('update', $promotion);
-        $this->assertBelongsToPromotion($promotion, $coupon);
-        $data = $request->validate([
-            'eligible_ht' => ['required', 'numeric', 'min:0'],
-            'funder_margin_ht' => ['required', 'numeric', 'min:0'],
-        ]);
-
-        return response()->json($simulation->simulate(
-            $coupon,
-            (float) $data['eligible_ht'],
-            (float) $data['funder_margin_ht'],
-        ));
     }
 
     private function assertBelongsToPromotion(Promotion $promotion, PromotionCoupon $coupon): void

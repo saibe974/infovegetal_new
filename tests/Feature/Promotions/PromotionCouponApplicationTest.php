@@ -105,6 +105,28 @@ test('a selected-product coupon is evaluated against the seller margin', functio
         ->and($result['funder_margin_after_ht'])->toBe(1.0);
 });
 
+test('a shipping coupon discounts only the shipping and needs shipping costs', function (): void {
+    $fixture = couponApplicationFixture(['scope' => 'shipping', 'discount_type' => 'percent', 'discount_value' => 10]);
+    $service = app(PromotionCouponApplicationService::class);
+
+    $result = $service->evaluate($fixture['coupon'], $fixture['client'], pricedCouponItems($fixture['product']), 15);
+    expect($result['eligible_ht'])->toBe(15.0)
+        ->and($result['discount_ht'])->toBe(1.5)
+        ->and($result['funder_margin_ht'])->toBe(2.0);
+
+    expect(fn () => $service->evaluate($fixture['coupon'], $fixture['client'], pricedCouponItems($fixture['product']), 0))
+        ->toThrow(ValidationException::class, 'Ce coupon porte sur le transport, mais ce panier n’a pas de frais de transport.');
+});
+
+test('a products and shipping coupon covers the promotion products plus shipping', function (): void {
+    $fixture = couponApplicationFixture(['scope' => 'products_and_shipping', 'discount_type' => 'percent', 'discount_value' => 5]);
+
+    $result = app(PromotionCouponApplicationService::class)->evaluate($fixture['coupon'], $fixture['client'], pricedCouponItems($fixture['product']), 8);
+
+    expect($result['eligible_ht'])->toBe(20.0)
+        ->and($result['discount_ht'])->toBe(1.0);
+});
+
 test('a coupon is rejected when it exceeds the selected funder margin', function (): void {
     $fixture = couponApplicationFixture(['discount_value' => 3]);
 

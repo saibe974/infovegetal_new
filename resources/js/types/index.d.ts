@@ -279,6 +279,7 @@ export interface Promotion {
     presentation_body?: string | null;
     terms?: string | null;
     show_coupons?: boolean;
+    banner_url?: string | null;
     public_url?: string;
     id: number;
     title: string;
@@ -315,7 +316,7 @@ export interface PromotionProductSelection {
 }
 
 export type CouponDiscountType = 'percent' | 'fixed';
-export type CouponScope = 'cart' | 'promotion_products';
+export type CouponScope = 'cart' | 'promotion_products' | 'shipping' | 'products_and_shipping';
 export type CouponFunder = 'seller' | 'billing_user';
 
 export interface PromotionCoupon {

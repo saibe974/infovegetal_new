@@ -18,6 +18,7 @@ final class PromotionWorkspaceDataService
             'presentation_body' => $promotion->presentation_body,
             'terms' => $promotion->terms,
             'show_coupons' => (bool) $promotion->show_coupons,
+            'banner_url' => $promotion->bannerUrl(),
             'public_url' => route('offers.show', $promotion->slug),
             'visibility' => $promotion->visibility->value,
             'created_by_id' => $promotion->created_by_id,

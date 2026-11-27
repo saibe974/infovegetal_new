@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Promotion extends Model
 {
@@ -38,7 +39,16 @@ class Promotion extends Model
         'presentation_body',
         'terms',
         'show_coupons',
+        'banner_path',
     ];
+
+    /** Public URL of the banner image, or null when none is set or the file was removed from the media folder. */
+    public function bannerUrl(): ?string
+    {
+        $disk = Storage::disk('public');
+
+        return $this->banner_path && $disk->exists($this->banner_path) ? $disk->url($this->banner_path) : null;
+    }
 
     protected function casts(): array
     {
