@@ -23,11 +23,17 @@ import { useI18n } from '@/lib/i18n';
 import { hasPermission } from '@/lib/roles';
 import { formatCurrency } from '@/lib/utils';
 import { type Product, type SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import {
+    ArrowDownIcon,
+    ArrowRightIcon,
+    ArrowUpDownIcon,
+    ArrowUpIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-type CartStatus =
+export type CartStatus =
     | 'current'
     | 'processing'
     | 'delivering'
@@ -35,7 +41,7 @@ type CartStatus =
     | 'closed'
     | 'processed';
 
-const statusLabels: Record<string, string> = {
+export const statusLabels: Record<string, string> = {
     current: 'En cours',
     processing: 'En cours de traitement',
     delivering: 'En cours de livraison',
@@ -44,16 +50,16 @@ const statusLabels: Record<string, string> = {
     processed: 'Traitée (ancienne commande)',
 };
 
-type OptionalColumn =
+export type OptionalColumn =
     | 'client'
     | 'articles'
     | 'total'
     | 'date'
     | 'status'
     | 'actions';
-type ColumnVisibility = Record<OptionalColumn, boolean>;
+export type ColumnVisibility = Record<OptionalColumn, boolean>;
 
-const COLUMN_KEYS: OptionalColumn[] = [
+export const COLUMN_KEYS: OptionalColumn[] = [
     'client',
     'articles',
     'total',
@@ -62,7 +68,7 @@ const COLUMN_KEYS: OptionalColumn[] = [
     'actions',
 ];
 
-const COLUMN_LABELS: Record<OptionalColumn, string> = {
+export const COLUMN_LABELS: Record<OptionalColumn, string> = {
     client: 'Show the client',
     articles: 'Show the number of items',
     total: 'Show the total',
@@ -115,7 +121,7 @@ export const cartsWidgetSettings: WidgetSettingsSchema = {
 
 type CartProduct = Product & { pivot?: { quantity: number; comment?: string } };
 
-type CartSummary = {
+export type CartSummary = {
     id: number;
     status: CartStatus;
     comment?: string;
@@ -130,15 +136,33 @@ type CartSummary = {
     is_invoiced?: boolean;
 };
 
+/** Champ de tri côté serveur associé à chaque colonne (page Commandes). */
+const SORT_FIELDS: Partial<Record<OptionalColumn | 'id', string>> = {
+    id: 'id',
+    client: 'client',
+    total: 'total',
+    date: 'updated_at',
+    status: 'status',
+};
+
 export function CartsList({
     settings = cartsWidgetSettings.defaults,
+    carts: cartsOverride,
+    sortable = false,
+    showAllLink = false,
 }: {
     settings?: WidgetSettings;
+    /** Commandes à afficher ; par défaut celles de la page (dashboard). */
+    carts?: CartSummary[];
+    /** En-têtes de tableau triables via l'URL (sort / dir). */
+    sortable?: boolean;
+    /** Lien vers la page Commandes en pied de liste. */
+    showAllLink?: boolean;
 }) {
     const { t } = useI18n();
-    const { carts, auth, cart } = usePage<
-        SharedData & { carts: CartSummary[] }
-    >().props;
+    const page = usePage<SharedData & { carts?: CartSummary[] }>().props;
+    const { auth, cart } = page;
+    const carts = cartsOverride ?? page.carts;
     const openedCartId = cart?.id ?? null;
     const canDeleteUninvoiced = hasPermission(
         auth.user,
@@ -285,6 +309,67 @@ export function CartsList({
             />
         </div>
     );
+
+    const query = (page as { query?: { sort?: string; dir?: string } }).query;
+    const headCell = (column: OptionalColumn | 'id', label: string) => {
+        const field = sortable ? SORT_FIELDS[column] : undefined;
+        if (!field) {
+            return (
+                <th key={column} className="px-4 py-3 font-medium">
+                    {label}
+                </th>
+            );
+        }
+
+        const isActive = query?.sort === field;
+        const direction = query?.dir === 'asc' ? 'asc' : 'desc';
+        const Icon = !isActive
+            ? ArrowUpDownIcon
+            : direction === 'asc'
+              ? ArrowUpIcon
+              : ArrowDownIcon;
+
+        // 1er clic : décroissant, 2e : croissant, 3e : tri par défaut.
+        const handleSort = () => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('page');
+            if (!isActive) {
+                url.searchParams.set('sort', field);
+                url.searchParams.set('dir', 'desc');
+            } else if (direction === 'desc') {
+                url.searchParams.set('dir', 'asc');
+            } else {
+                url.searchParams.delete('sort');
+                url.searchParams.delete('dir');
+            }
+            router.visit(url.toString(), { preserveScroll: true });
+        };
+
+        return (
+            <th
+                key={column}
+                className="px-4 py-3 font-medium"
+                aria-sort={
+                    isActive
+                        ? direction === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                        : undefined
+                }
+            >
+                <button
+                    type="button"
+                    onClick={handleSort}
+                    className={`inline-flex items-center gap-1.5 hover:text-foreground ${isActive ? 'text-foreground' : ''}`}
+                >
+                    {label}
+                    <Icon
+                        className={`size-3.5 ${isActive ? '' : 'opacity-50'}`}
+                    />
+                </button>
+            </th>
+        );
+    };
 
     const emptyState = (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">
@@ -462,39 +547,18 @@ export function CartsList({
                 <table className="w-full text-left text-sm">
                     <thead className="bg-muted/40">
                         <tr>
-                            <th className="px-4 py-3 font-medium">
-                                {t('ID')}
-                            </th>
-                            {visibleColumns.client && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Client')}
-                                </th>
-                            )}
-                            {visibleColumns.articles && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Articles')}
-                                </th>
-                            )}
-                            {visibleColumns.total && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Total')}
-                                </th>
-                            )}
-                            {visibleColumns.date && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Date')}
-                                </th>
-                            )}
-                            {visibleColumns.status && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Statut')}
-                                </th>
-                            )}
-                            {visibleColumns.actions && (
-                                <th className="px-4 py-3 font-medium">
-                                    {t('Actions')}
-                                </th>
-                            )}
+                            {headCell('id', t('ID'))}
+                            {visibleColumns.client &&
+                                headCell('client', t('Client'))}
+                            {visibleColumns.articles &&
+                                headCell('articles', t('Articles'))}
+                            {visibleColumns.total &&
+                                headCell('total', t('Total'))}
+                            {visibleColumns.date && headCell('date', t('Date'))}
+                            {visibleColumns.status &&
+                                headCell('status', t('Statut'))}
+                            {visibleColumns.actions &&
+                                headCell('actions', t('Actions'))}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-sidebar-border/70 dark:divide-sidebar-border">
@@ -562,6 +626,18 @@ export function CartsList({
                     </tbody>
                 </table>
             </div>
+            )}
+
+            {showAllLink && (
+                <div className="border-t border-sidebar-border/70 px-4 py-2 text-right dark:border-sidebar-border">
+                    <Link
+                        href="/orders"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-main hover:underline"
+                    >
+                        {t('See all orders')}
+                        <ArrowRightIcon className="size-3.5" />
+                    </Link>
+                </div>
             )}
 
             <Dialog

@@ -166,14 +166,14 @@ export default function Show({
     return (
         <AppLayout
             breadcrumbs={[
-                { title: 'Commandes', href: '/dashboard' },
+                { title: 'Commandes', href: '/orders' },
                 { title: `Commande ${order.number}`, href: base },
             ]}
         >
             <Head title={`Commande ${order.number}`} />
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
                 <div>
-                    <Link href="/dashboard" className="text-sm underline">
+                    <Link href="/orders" className="text-sm underline">
                         Retour aux commandes
                     </Link>
                     <h1 className="mt-3 text-2xl font-semibold">

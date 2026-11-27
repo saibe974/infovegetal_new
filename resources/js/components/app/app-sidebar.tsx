@@ -14,7 +14,7 @@ import {
 import { contact, dashboard, documentation } from '@/routes';
 import { SharedData, NavItemExtended } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FlowerIcon, Folder, Github, FolderTreeIcon, ImageOff, LayoutGrid, MailIcon, TagIcon, User2Icon, Info, BadgeEuro, GlobeLock, BookCheck, TruckIcon, ShieldCheck, Megaphone, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { BookOpen, FlowerIcon, Folder, Github, FolderTreeIcon, ImageOff, LayoutGrid, MailIcon, TagIcon, User2Icon, Info, BadgeEuro, GlobeLock, BookCheck, TruckIcon, ShieldCheck, Megaphone, PanelLeftClose, PanelLeftOpen, ClipboardList } from 'lucide-react';
 import { DatabaseAccessIcon } from '@/lib/icons';
 import AppLogo from './app-logo';
 import products from '@/routes/products';
@@ -107,6 +107,11 @@ export function AppSidebar() {
                 icon: FlowerIcon,
                 featured: true,
                 subItems: []
+            },
+            {
+                title: t('Orders'),
+                href: '/orders',
+                icon: ClipboardList,
             },
         ];
 

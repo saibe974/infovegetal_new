@@ -569,5 +569,16 @@
     "Show the total": "Mostrar el total",
     "Show the date": "Mostrar la fecha",
     "Show the status": "Mostrar el estado",
-    "Show the actions": "Mostrar las acciones"
+    "Show the actions": "Mostrar las acciones",
+    "Orders": "Pedidos",
+    "orders": "pedidos",
+    "order": "pedido",
+    "See all orders": "Ver todos los pedidos",
+    "Search by number, client, email or comment": "Buscar por número, cliente, email o comentario",
+    "Invoicing": "Facturación",
+    "Invoiced": "Facturados",
+    "Not invoiced": "No facturados",
+    "Updated from": "Actualizados desde",
+    "to": "hasta",
+    "Reset filters": "Restablecer filtros"
 }

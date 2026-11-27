@@ -588,5 +588,16 @@
     "Show the total": "Afficher le total",
     "Show the date": "Afficher la date",
     "Show the status": "Afficher le statut",
-    "Show the actions": "Afficher les actions"
+    "Show the actions": "Afficher les actions",
+    "Orders": "Commandes",
+    "orders": "commandes",
+    "order": "commande",
+    "See all orders": "Voir toutes les commandes",
+    "Search by number, client, email or comment": "Rechercher par numéro, client, email ou commentaire",
+    "Invoicing": "Facturation",
+    "Invoiced": "Facturées",
+    "Not invoiced": "Non facturées",
+    "Updated from": "Mises à jour du",
+    "to": "au",
+    "Reset filters": "Réinitialiser les filtres"
 }

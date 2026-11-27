@@ -570,5 +570,16 @@
     "Show the total": "Show the total",
     "Show the date": "Show the date",
     "Show the status": "Show the status",
-    "Show the actions": "Show the actions"
+    "Show the actions": "Show the actions",
+    "Orders": "Orders",
+    "orders": "orders",
+    "order": "order",
+    "See all orders": "See all orders",
+    "Search by number, client, email or comment": "Search by number, client, email or comment",
+    "Invoicing": "Invoicing",
+    "Invoiced": "Invoiced",
+    "Not invoiced": "Not invoiced",
+    "Updated from": "Updated from",
+    "to": "to",
+    "Reset filters": "Reset filters"
 }

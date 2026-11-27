@@ -570,5 +570,16 @@
     "Show the total": "Gesamtbetrag anzeigen",
     "Show the date": "Datum anzeigen",
     "Show the status": "Status anzeigen",
-    "Show the actions": "Aktionen anzeigen"
+    "Show the actions": "Aktionen anzeigen",
+    "Orders": "Bestellungen",
+    "orders": "Bestellungen",
+    "order": "Bestellung",
+    "See all orders": "Alle Bestellungen anzeigen",
+    "Search by number, client, email or comment": "Nach Nummer, Kunde, E-Mail oder Kommentar suchen",
+    "Invoicing": "Rechnungsstellung",
+    "Invoiced": "Abgerechnet",
+    "Not invoiced": "Nicht abgerechnet",
+    "Updated from": "Aktualisiert vom",
+    "to": "bis",
+    "Reset filters": "Filter zurücksetzen"
 }

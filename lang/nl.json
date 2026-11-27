@@ -569,5 +569,16 @@
     "Show the total": "Totaal tonen",
     "Show the date": "Datum tonen",
     "Show the status": "Status tonen",
-    "Show the actions": "Acties tonen"
+    "Show the actions": "Acties tonen",
+    "Orders": "Bestellingen",
+    "orders": "bestellingen",
+    "order": "bestelling",
+    "See all orders": "Alle bestellingen bekijken",
+    "Search by number, client, email or comment": "Zoeken op nummer, klant, e-mail of opmerking",
+    "Invoicing": "Facturatie",
+    "Invoiced": "Gefactureerd",
+    "Not invoiced": "Niet gefactureerd",
+    "Updated from": "Bijgewerkt vanaf",
+    "to": "tot",
+    "Reset filters": "Filters resetten"
 }

@@ -35,7 +35,7 @@ const WIDGET_CATALOG: Record<string, CatalogEntry> = {
         label: 'Carts',
         defaults: { w: 12, h: 6 },
         settings: cartsWidgetSettings,
-        render: (settings) => <CartsList settings={settings} />,
+        render: (settings) => <CartsList settings={settings} showAllLink />,
     },
     'commercial-balance': {
         label: 'Commercial balance',
