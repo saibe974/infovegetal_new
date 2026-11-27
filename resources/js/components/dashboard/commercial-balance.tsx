@@ -9,6 +9,7 @@ import {
 
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { settingBool, settingString, viewField, type WidgetSettings, type WidgetSettingsSchema } from './widget-settings';
 
 const metrics = [
     {
@@ -52,13 +53,42 @@ const months = ['Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août'];
 const revenuePoints = '20,152 164,130 308,138 452,88 596,104 740,44';
 const costPoints = '20,184 164,168 308,174 452,142 596,151 740,124';
 
-export function CommercialBalance() {
+export const commercialBalanceSettings: WidgetSettingsSchema = {
+    fields: [
+        viewField([
+            { value: 'full', label: 'Full' },
+            { value: 'metrics', label: 'Indicators only' },
+        ]),
+        { key: 'showHeader', label: 'Show the introduction', type: 'boolean' },
+        {
+            key: 'showChart',
+            label: 'Show the evolution chart',
+            type: 'boolean',
+            visibleWhen: (settings) => settings.view === 'full',
+        },
+        {
+            key: 'showBreakdown',
+            label: 'Show the revenue breakdown',
+            type: 'boolean',
+            visibleWhen: (settings) => settings.view === 'full',
+        },
+    ],
+    defaults: { view: 'full', showHeader: true, showChart: true, showBreakdown: true },
+};
+
+export function CommercialBalance({ settings = commercialBalanceSettings.defaults }: { settings?: WidgetSettings }) {
+    const full = settingString(settings, 'view', 'full') === 'full';
+    const showHeader = settingBool(settings, 'showHeader', true);
+    const showChart = full && settingBool(settings, 'showChart', true);
+    const showBreakdown = full && settingBool(settings, 'showBreakdown', true);
+
     return (
         <section aria-labelledby="commercial-balance-title">
             <Card className="relative gap-0 overflow-hidden border-0 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-0 text-white shadow-xl shadow-emerald-950/10">
                 <div className="pointer-events-none absolute -top-24 right-8 size-72 rounded-full bg-emerald-400/15 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-32 left-1/3 size-80 rounded-full bg-sky-500/10 blur-3xl" />
 
+                {showHeader && (
                 <div className="relative border-b border-white/10 px-5 py-6 sm:px-7 lg:flex lg:items-center lg:justify-between">
                     <div>
                         <div className="mb-2 flex flex-wrap items-center gap-3">
@@ -96,6 +126,7 @@ export function CommercialBalance() {
                         ))}
                     </div>
                 </div>
+                )}
 
                 <div className="relative grid gap-px bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
                     {metrics.map((metric) => {
@@ -138,7 +169,14 @@ export function CommercialBalance() {
                     })}
                 </div>
 
-                <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.75fr)]">
+                {(showChart || showBreakdown) && (
+                <div
+                    className={cn(
+                        'relative grid gap-6 p-5 sm:p-7',
+                        showChart && showBreakdown && 'lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.75fr)]',
+                    )}
+                >
+                    {showChart && (
                     <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
                         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                             <div>
@@ -259,7 +297,9 @@ export function CommercialBalance() {
                             </svg>
                         </div>
                     </div>
+                    )}
 
+                    {showBreakdown && (
                     <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-5">
                         <div className="flex items-center justify-between">
                             <div>
@@ -315,7 +355,9 @@ export function CommercialBalance() {
                             </div>
                         </div>
                     </div>
+                    )}
                 </div>
+                )}
             </Card>
         </section>
     );

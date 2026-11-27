@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\PromotionsWidgetController;
 use App\Http\Controllers\PromotionAudienceController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PromotionCouponController;
@@ -16,6 +17,11 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function (): void {
     Route::get('/promotion-mailing/unsubscribe/{user}', [PromotionMailingUnsubscribeController::class, 'show'])->whereNumber('user')->name('promotions.unsubscribe');
     Route::post('/promotion-mailing/unsubscribe/{user}', [PromotionMailingUnsubscribeController::class, 'unsubscribe'])->whereNumber('user')->name('promotions.unsubscribe.confirm');
 });
+
+// Widget dashboard : promotions en cours et programmées (gestion ou offres selon les droits)
+Route::get('/api/promotions-widget', [PromotionsWidgetController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.promotions-widget.index');
 
 Route::middleware(['auth', 'verified'])
     ->prefix('promotions')

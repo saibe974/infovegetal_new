@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\UserMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class DashboardLayoutController extends Controller
 {
     public const LAYOUT_KEY = 'dashboard_layout';
 
     private const MAX_WIDGETS = 24;
+
+    private const MAX_SETTINGS = 30;
 
     public static function layoutFor(?User $user): ?array
     {
@@ -43,7 +45,7 @@ class DashboardLayoutController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'widgets' => ['required', 'array', 'max:' . self::MAX_WIDGETS],
+            'widgets' => ['required', 'array', 'max:'.self::MAX_WIDGETS],
             'widgets.*.id' => ['required', 'string', 'max:64'],
             'widgets.*.type' => ['required', 'string', 'max:64'],
             'widgets.*.title' => ['required', 'string', 'max:255'],
@@ -51,7 +53,31 @@ class DashboardLayoutController extends Controller
             'widgets.*.y' => ['required', 'integer', 'min:0'],
             'widgets.*.w' => ['required', 'integer', 'min:1', 'max:12'],
             'widgets.*.h' => ['required', 'integer', 'min:1', 'max:100'],
+            // Paramètres propres au widget (affichage, filtres…) : valeurs scalaires uniquement.
+            'widgets.*.settings' => ['sometimes', 'array', 'max:'.self::MAX_SETTINGS],
+            'widgets.*.settings.*' => [
+                'nullable',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value !== null && ! is_bool($value) && ! is_int($value) && ! is_float($value)
+                        && ! (is_string($value) && mb_strlen($value) <= 255)) {
+                        $fail('Paramètre de widget invalide.');
+                    }
+                },
+            ],
         ]);
+
+        foreach ($validated['widgets'] as $index => $widget) {
+            foreach (array_keys($widget['settings'] ?? []) as $key) {
+                if (! is_string($key) || ! preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $key)) {
+                    throw ValidationException::withMessages([
+                        "widgets.$index.settings" => 'Paramètres de widget invalides.',
+                    ]);
+                }
+            }
+            if (isset($widget['settings']) && $widget['settings'] === []) {
+                unset($validated['widgets'][$index]['settings']);
+            }
+        }
 
         /** @var \App\Models\User $user */
         $user = $request->user();

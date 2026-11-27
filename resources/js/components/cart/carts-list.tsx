@@ -11,20 +11,19 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+    VIEW_OPTIONS,
+    settingBool,
+    settingNumber,
+    settingString,
+    viewField,
+    type WidgetSettings,
+    type WidgetSettingsSchema,
+} from '@/components/dashboard/widget-settings';
 import { useI18n } from '@/lib/i18n';
 import { hasPermission } from '@/lib/roles';
 import { formatCurrency } from '@/lib/utils';
 import { type Product, type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
-import { Settings2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -54,13 +53,64 @@ type OptionalColumn =
     | 'actions';
 type ColumnVisibility = Record<OptionalColumn, boolean>;
 
-const defaultColumnVisibility: ColumnVisibility = {
-    client: true,
-    articles: true,
-    total: true,
-    date: true,
-    status: true,
-    actions: true,
+const COLUMN_KEYS: OptionalColumn[] = [
+    'client',
+    'articles',
+    'total',
+    'date',
+    'status',
+    'actions',
+];
+
+const COLUMN_LABELS: Record<OptionalColumn, string> = {
+    client: 'Show the client',
+    articles: 'Show the number of items',
+    total: 'Show the total',
+    date: 'Show the date',
+    status: 'Show the status',
+    actions: 'Show the actions',
+};
+
+const columnSettingKey = (column: OptionalColumn) =>
+    `show${column.charAt(0).toUpperCase()}${column.slice(1)}`;
+
+export const cartsWidgetSettings: WidgetSettingsSchema = {
+    fields: [
+        viewField([VIEW_OPTIONS.table, VIEW_OPTIONS.list, VIEW_OPTIONS.cards]),
+        {
+            key: 'status',
+            label: 'Orders shown',
+            type: 'select',
+            options: [
+                { value: 'all', label: 'All orders' },
+                { value: 'current', label: 'En cours' },
+                { value: 'processing', label: 'En cours de traitement' },
+                { value: 'delivering', label: 'En cours de livraison' },
+                { value: 'delivered', label: 'Livrée' },
+                { value: 'closed', label: 'Clôturée' },
+            ],
+        },
+        {
+            key: 'limit',
+            label: 'Maximum number of orders (0 = all)',
+            type: 'number',
+            min: 0,
+            max: 200,
+        },
+        ...COLUMN_KEYS.map((key) => ({
+            key: columnSettingKey(key),
+            label: COLUMN_LABELS[key],
+            type: 'boolean' as const,
+        })),
+    ],
+    defaults: {
+        view: 'table',
+        status: 'all',
+        limit: 0,
+        ...Object.fromEntries(
+            COLUMN_KEYS.map((key) => [columnSettingKey(key), true]),
+        ),
+    },
 };
 
 type CartProduct = Product & { pivot?: { quantity: number; comment?: string } };
@@ -80,7 +130,11 @@ type CartSummary = {
     is_invoiced?: boolean;
 };
 
-export function CartsList() {
+export function CartsList({
+    settings = cartsWidgetSettings.defaults,
+}: {
+    settings?: WidgetSettings;
+}) {
     const { t } = useI18n();
     const { carts, auth, cart } = usePage<
         SharedData & { carts: CartSummary[] }
@@ -107,56 +161,19 @@ export function CartsList() {
         number | null
     >(null);
 
-    const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(
-        () => {
-            if (typeof window === 'undefined') return defaultColumnVisibility;
+    const view = settingString(settings, 'view', 'table');
+    const statusFilter = settingString(settings, 'status', 'all');
+    const limit = settingNumber(settings, 'limit', 0);
+    // Les colonnes servent aussi de champs affichés en vue liste / cartes.
+    const visibleColumns = Object.fromEntries(
+        COLUMN_KEYS.map((key) => [
+            key,
+            settingBool(settings, columnSettingKey(key), true),
+        ]),
+    ) as ColumnVisibility;
 
-            try {
-                const stored = JSON.parse(
-                    localStorage.getItem('cartsListColumns') || '{}',
-                ) as Partial<ColumnVisibility>;
-
-                return {
-                    client: stored.client ?? true,
-                    articles: stored.articles ?? true,
-                    total: stored.total ?? true,
-                    date: stored.date ?? true,
-                    status: stored.status ?? true,
-                    actions: stored.actions ?? true,
-                };
-            } catch {
-                return defaultColumnVisibility;
-            }
-        },
-    );
-
-    const saveVisibleColumns = (columns: ColumnVisibility) => {
-        setVisibleColumns(columns);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('cartsListColumns', JSON.stringify(columns));
-        }
-    };
-
-    const handleColumnVisibilityChange = (
-        column: OptionalColumn,
-        visible: boolean,
-    ) => {
-        saveVisibleColumns({ ...visibleColumns, [column]: visible });
-    };
-
-    const resetColumns = () => saveVisibleColumns(defaultColumnVisibility);
-
-    const configurableColumns: Array<{ key: OptionalColumn; label: string }> = [
-        { key: 'client', label: t('Client') },
-        { key: 'articles', label: t('Articles') },
-        { key: 'total', label: t('Total') },
-        { key: 'date', label: t('Date') },
-        { key: 'status', label: t('Statut') },
-        { key: 'actions', label: t('Actions') },
-    ];
-
-    const visibleColumnsCount = configurableColumns.filter(
-        (column) => visibleColumns[column.key],
+    const visibleColumnsCount = COLUMN_KEYS.filter(
+        (key) => visibleColumns[key],
     ).length;
 
     const handleEdit = (cart: CartSummary) => {
@@ -214,6 +231,181 @@ export function CartsList() {
         });
     }, [carts]);
 
+    const shownRows = useMemo(() => {
+        const filtered =
+            statusFilter === 'all'
+                ? rows
+                : rows.filter((cart) => cart.status === statusFilter);
+        return limit > 0 ? filtered.slice(0, limit) : filtered;
+    }, [rows, statusFilter, limit]);
+
+    const formatDate = (value?: string) =>
+        value
+            ? new Intl.DateTimeFormat('fr-FR', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+              }).format(new Date(value))
+            : '-';
+
+    const statusBadge = (cart: CartSummary) => (
+        <OrderStatusBadge
+            status={cart.status}
+            label={t(statusLabels[cart.status] ?? cart.status)}
+        />
+    );
+
+    const renderActions = (cart: CartSummary) => (
+        <div className="flex items-center justify-end gap-2">
+            {cart.status !== 'current' && (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleEdit(cart)}
+                >
+                    Suivre
+                </Button>
+            )}
+            <ButtonsActions
+                className="justify-end"
+                preview={() => void handlePreview(cart)}
+                edit={
+                    cart.status === 'current' &&
+                    cart.user?.id === auth.user?.id
+                        ? () => handleEdit(cart)
+                        : undefined
+                }
+                delete={
+                    canDelete(cart)
+                        ? () => setDeleteConfirmCart(cart)
+                        : undefined
+                }
+                saving={
+                    deletingId === cart.id || previewLoadingCartId === cart.id
+                }
+            />
+        </div>
+    );
+
+    const emptyState = (
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            {t('Aucune commande')}
+        </p>
+    );
+
+    const renderList = () =>
+        shownRows.length === 0 ? (
+            emptyState
+        ) : (
+            <ul className="divide-y divide-sidebar-border/70 dark:divide-sidebar-border">
+                {shownRows.map((cart) => (
+                    <li
+                        key={cart.id}
+                        className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 ${
+                            cart.id === openedCartId
+                                ? 'bg-brand-main/15'
+                                : 'hover:bg-muted/30'
+                        }`}
+                    >
+                        <span
+                            className={`shrink-0 text-sm ${cart.id === openedCartId ? 'font-semibold text-brand-main' : 'text-muted-foreground'}`}
+                        >
+                            #{cart.id}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            {visibleColumns.client && (
+                                <span className="block truncate text-sm font-medium">
+                                    {cart.user?.name ?? t('Inconnu')}
+                                </span>
+                            )}
+                            <span className="block truncate text-xs text-muted-foreground">
+                                {[
+                                    visibleColumns.articles
+                                        ? `${cart.totalQty} ${t('Articles').toLowerCase()}`
+                                        : null,
+                                    visibleColumns.date
+                                        ? formatDate(cart.updated_at)
+                                        : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </span>
+                        </div>
+                        {visibleColumns.total && (
+                            <span className="shrink-0 text-sm font-medium">
+                                {formatCurrency(cart.total)}
+                            </span>
+                        )}
+                        {visibleColumns.status && statusBadge(cart)}
+                        {visibleColumns.actions && renderActions(cart)}
+                    </li>
+                ))}
+            </ul>
+        );
+
+    const renderCards = () =>
+        shownRows.length === 0 ? (
+            emptyState
+        ) : (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 p-3">
+                {shownRows.map((cart) => (
+                    <li
+                        key={cart.id}
+                        className={`flex flex-col gap-2 rounded-lg border p-3 ${
+                            cart.id === openedCartId
+                                ? 'border-brand-main/50 bg-brand-main/10'
+                                : 'bg-background'
+                        }`}
+                    >
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <span
+                                    className={`text-xs ${cart.id === openedCartId ? 'font-semibold text-brand-main' : 'text-muted-foreground'}`}
+                                >
+                                    #{cart.id}
+                                </span>
+                                {visibleColumns.client && (
+                                    <>
+                                        <span className="block truncate text-sm font-medium">
+                                            {cart.user?.name ?? t('Inconnu')}
+                                        </span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {cart.user?.email ?? ''}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                            {visibleColumns.status && statusBadge(cart)}
+                        </div>
+                        {(visibleColumns.total || visibleColumns.articles) && (
+                            <div className="flex items-baseline justify-between gap-2">
+                                {visibleColumns.total && (
+                                    <span className="text-lg font-semibold">
+                                        {formatCurrency(cart.total)}
+                                    </span>
+                                )}
+                                {visibleColumns.articles && (
+                                    <span className="text-xs text-muted-foreground">
+                                        {cart.totalQty}{' '}
+                                        {t('Articles').toLowerCase()}
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                        {visibleColumns.date && (
+                            <span className="text-xs text-muted-foreground">
+                                {formatDate(cart.updated_at)}
+                            </span>
+                        )}
+                        {visibleColumns.actions && (
+                            <div className="mt-auto border-t pt-2">
+                                {renderActions(cart)}
+                            </div>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        );
+
     const handleDelete = (cartId: number) => {
         setDeletingId(cartId);
         router.delete(`/cart/${cartId}`, {
@@ -263,76 +455,15 @@ export function CartsList() {
                 <h2 className="text-lg font-semibold">{t('Commandes')}</h2>
                 <p className="text-sm text-muted-foreground">{t('Gestion des commandes par fournisseur')}</p>
             </div> */}
+            {view === 'list' && renderList()}
+            {view === 'cards' && renderCards()}
+            {view === 'table' && (
             <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-muted/40">
                         <tr>
                             <th className="px-4 py-3 font-medium">
-                                <div className="flex items-center gap-2">
-                                    <span>{t('ID')}</span>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                size="icon"
-                                                variant="ghost"
-                                                className="size-7"
-                                                title={t(
-                                                    'Choisir les colonnes',
-                                                )}
-                                                aria-label={t(
-                                                    'Choisir les colonnes',
-                                                )}
-                                            >
-                                                <Settings2 className="size-4" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent
-                                            align="start"
-                                            className="w-56"
-                                        >
-                                            <DropdownMenuLabel>
-                                                {t('Colonnes affichees')}
-                                            </DropdownMenuLabel>
-                                            <DropdownMenuSeparator />
-                                            {configurableColumns.map(
-                                                (column) => (
-                                                    <DropdownMenuCheckboxItem
-                                                        key={column.key}
-                                                        checked={
-                                                            visibleColumns[
-                                                                column.key
-                                                            ]
-                                                        }
-                                                        onCheckedChange={(
-                                                            checked,
-                                                        ) =>
-                                                            handleColumnVisibilityChange(
-                                                                column.key,
-                                                                Boolean(
-                                                                    checked,
-                                                                ),
-                                                            )
-                                                        }
-                                                        onSelect={(event) =>
-                                                            event.preventDefault()
-                                                        }
-                                                    >
-                                                        {column.label}
-                                                    </DropdownMenuCheckboxItem>
-                                                ),
-                                            )}
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                onSelect={resetColumns}
-                                            >
-                                                {t(
-                                                    'Reinitialiser les colonnes',
-                                                )}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
+                                {t('ID')}
                             </th>
                             {visibleColumns.client && (
                                 <th className="px-4 py-3 font-medium">
@@ -367,7 +498,7 @@ export function CartsList() {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-sidebar-border/70 dark:divide-sidebar-border">
-                        {rows.length === 0 && (
+                        {shownRows.length === 0 && (
                             <tr>
                                 <td
                                     colSpan={1 + visibleColumnsCount}
@@ -377,7 +508,7 @@ export function CartsList() {
                                 </td>
                             </tr>
                         )}
-                        {rows.map((cart) => (
+                        {shownRows.map((cart) => (
                             <tr
                                 key={cart.id}
                                 className={
@@ -413,68 +544,17 @@ export function CartsList() {
                                 )}
                                 {visibleColumns.date && (
                                     <td className="px-4 py-3">
-                                        {cart.updated_at
-                                            ? new Intl.DateTimeFormat('fr-FR', {
-                                                  dateStyle: 'medium',
-                                                  timeStyle: 'short',
-                                              }).format(
-                                                  new Date(cart.updated_at),
-                                              )
-                                            : '-'}
+                                        {formatDate(cart.updated_at)}
                                     </td>
                                 )}
                                 {visibleColumns.status && (
                                     <td className="px-4 py-3">
-                                        <OrderStatusBadge
-                                            status={cart.status}
-                                            label={t(
-                                                statusLabels[cart.status] ??
-                                                    cart.status,
-                                            )}
-                                        />
+                                        {statusBadge(cart)}
                                     </td>
                                 )}
                                 {visibleColumns.actions && (
                                     <td className="px-4 py-3">
-                                        <div className="flex items-center justify-end gap-2">
-                                            {cart.status !== 'current' && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        handleEdit(cart)
-                                                    }
-                                                >
-                                                    Suivre
-                                                </Button>
-                                            )}
-                                            <ButtonsActions
-                                                className="justify-end"
-                                                preview={() =>
-                                                    void handlePreview(cart)
-                                                }
-                                                edit={
-                                                    cart.status === 'current' &&
-                                                    cart.user?.id ===
-                                                        auth.user?.id
-                                                        ? () => handleEdit(cart)
-                                                        : undefined
-                                                }
-                                                delete={
-                                                    canDelete(cart)
-                                                        ? () =>
-                                                              setDeleteConfirmCart(
-                                                                  cart,
-                                                              )
-                                                        : undefined
-                                                }
-                                                saving={
-                                                    deletingId === cart.id ||
-                                                    previewLoadingCartId ===
-                                                        cart.id
-                                                }
-                                            />
-                                        </div>
+                                        {renderActions(cart)}
                                     </td>
                                 )}
                             </tr>
@@ -482,6 +562,7 @@ export function CartsList() {
                     </tbody>
                 </table>
             </div>
+            )}
 
             <Dialog
                 open={deleteConfirmCart !== null}

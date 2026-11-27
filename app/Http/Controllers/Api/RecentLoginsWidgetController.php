@@ -15,7 +15,7 @@ class RecentLoginsWidgetController extends Controller
             ->with('user:id,name,email')
             ->orderByDesc('login_at')
             ->orderByDesc('id')
-            ->limit(10)
+            ->limit(min(50, max(1, (int) $request->get('limit', 10))))
             ->get();
 
         return response()->json([
