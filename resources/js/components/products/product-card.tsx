@@ -1,9 +1,11 @@
 import React, { useContext } from "react";
+import { deleteProduct as deleteProductWithConfirm } from '@/components/products/delete-product';
 import { Link, router, usePage } from "@inertiajs/react";
 import { useI18n } from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Edit as EditIcon, Trash as TrashIcon, Check as CheckIcon, X as XIcon, MoveVertical, CircleSlash2, Sprout, Zap } from "lucide-react";
+import { Check as CheckIcon, X as XIcon, MoveVertical, CircleSlash2, Sprout, Zap } from 'lucide-react';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { type Product, SharedData } from "@/types";
 import { CartContext } from "@/components/cart/cart.context";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,7 @@ type Props = {
     canEdit?: boolean;
     canDelete?: boolean;
     editProduct?: (productId: number) => void;
-    deleteProduct?: (productId: number) => void;
+    deleteProduct?: (productId: number, name?: string | null) => void;
     className?: string;
     linkClassName?: string;
     showStatusBadge?: boolean;
@@ -65,12 +67,8 @@ export function ProductCard({
     };
 
     const handleDelete = (id: number) => {
-        if (deleteProduct) return deleteProduct(id);
-        if (confirm(t('Êtes-vous sûr de vouloir supprimer ce produit ?'))) {
-            router.visit(`/admin/products/${id}/destroy`, {
-                method: 'delete',
-            });
-        }
+        if (deleteProduct) return deleteProduct(id, product.name);
+        void deleteProductWithConfirm(id, product.name);
     };
 
     const { items } = useContext(CartContext);
@@ -180,7 +178,7 @@ export function ProductCard({
                                             handleDelete(product.id);
                                         }}
                                     >
-                                        <TrashIcon className="size-3.5" />
+                                        <DeleteIcon className="size-3.5" />
                                     </Button>
                                 )}
                             </div>

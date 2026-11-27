@@ -13,7 +13,8 @@ import { withAppLayout } from '@/layouts/app-layout';
 import users from '@/routes/users';
 import type { BreadcrumbItem, User } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeftCircle, KeyRound, Mail } from 'lucide-react';
+import { KeyRound, Mail } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { FormEvent, useMemo, useState } from 'react';
 
 type Role = { id: number; name: string };
@@ -133,7 +134,7 @@ export default withAppLayout<Props>(
                         }}
                         className="transition-colors duration-200 hover:text-gray-500"
                     >
-                        <ArrowLeftCircle size={35} />
+                        <BackIcon size={35} />
                     </Link>
                     <div>
                         <h1 className="text-3xl font-bold">

@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useI18n } from '@/lib/i18n';
+import { DeleteIcon } from '@/lib/icons';
 
 type Props = {
     open: boolean;
@@ -65,6 +66,7 @@ export function ConfirmationDialog({
                         {t('Cancel')}
                     </Button>
                     <Button variant="destructive" onClick={onConfirm}>
+                        <DeleteIcon />
                         {confirmLabel}
                     </Button>
                 </DialogFooter>

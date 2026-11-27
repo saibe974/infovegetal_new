@@ -11,8 +11,8 @@ import { type NavItem, type SharedData, type User } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 import { getEffectiveUser, hasPermission, isAdmin, isDev } from '@/lib/roles';
-import { DatabaseAccessIcon } from '@/lib/icons';
-import { ArrowLeftCircle, FileSignature, InfoIcon, Menu, UserIcon } from 'lucide-react';
+import { FileSignature, InfoIcon, Menu, UserIcon } from 'lucide-react';
+import { BackIcon, DatabaseAccessIcon } from '@/lib/icons';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -142,7 +142,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             onClick={(e) => { e.preventDefault(); window.history.back(); }}
                             className='hover:text-gray-500 transition-colors duration-200'
                         >
-                            <ArrowLeftCircle size={35} />
+                            <BackIcon size={35} />
                         </Link>
                         <div className='flex flex-col'>
                             <h1 className='text-3xl font-bold capitalize'><UserIcon className='inline mx-2' />{editingUser ? editingUser.name : t('Settings')}</h1>

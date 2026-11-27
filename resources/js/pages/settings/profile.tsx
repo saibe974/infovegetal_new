@@ -1,14 +1,8 @@
 import { send } from '@/routes/verification';
 import { type BreadcrumbItem, type SharedData, type User } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import {
-    AlertCircle,
-    ImageIcon,
-    Mail,
-    Save,
-    Trash2,
-    Upload,
-} from 'lucide-react';
+import { AlertCircle, ImageIcon, Mail, Save, Upload } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -430,7 +424,7 @@ export function MetaRow({
                         onClick={remove}
                         disabled={form.processing}
                     >
-                        <Trash2 className="h-4 w-4" />
+                        <DeleteIcon className="h-4 w-4" />
                     </Button>
                 </div>
             </div>

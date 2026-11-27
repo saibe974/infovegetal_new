@@ -1,6 +1,6 @@
 import { login } from '@/routes';
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 
 import InputError from '@/components/ui/input-error';
 import TextLink from '@/components/text-link';
@@ -97,7 +97,7 @@ export default function Register() {
                                 data-test="register-user-button"
                             >
                                 {processing && (
-                                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    <LoadingIcon className="h-4 w-4 animate-spin" />
                                 )}
                                 {t('Create account')}
                             </Button>

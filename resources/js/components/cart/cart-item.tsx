@@ -1,7 +1,8 @@
 import React, { ComponentType, useContext, useState } from 'react';
 import { type Product } from '@/types';
 import { CartContext } from './cart.context';
-import { CircleSlash2, Minus, MoveVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CircleSlash2, Minus, MoveVertical, Plus } from 'lucide-react';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -85,7 +86,7 @@ export function CartItem({ product, quantity, comment = '', pricingOverride, isH
                                 title={t(hasComment ? 'Modifier le commentaire' : 'Ajouter un commentaire')}
                                 onClick={() => setIsCommentOpen((open) => !open)}
                             >
-                                <Pencil className="size-3.5" />
+                                <EditIcon className="size-3.5" />
                             </Button>
                             <Button
                                 variant="ghost"
@@ -95,7 +96,7 @@ export function CartItem({ product, quantity, comment = '', pricingOverride, isH
                                 title={t('Retirer du panier')}
                                 onClick={() => removeFromCart(product.id)}
                             >
-                                <Trash2 className="size-3.5" />
+                                <DeleteIcon className="size-3.5" />
                             </Button>
                         </div>
                     </div>
@@ -173,7 +174,7 @@ export function CartItem({ product, quantity, comment = '', pricingOverride, isH
                     onClick={() => setIsCommentOpen(true)}
                     title={t('Modifier le commentaire')}
                 >
-                    <Pencil className="mt-0.5 size-3 shrink-0" />
+                    <EditIcon className="mt-0.5 size-3 shrink-0" />
                     <span className="whitespace-pre-wrap">{comment}</span>
                 </button>
             ) : null}

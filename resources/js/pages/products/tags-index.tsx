@@ -6,8 +6,8 @@ import { Table, TableBody, TableHead, TableHeader, TableRow, TableCell } from '@
 import { Link, InfiniteScroll, usePage, router, Head, useForm } from '@inertiajs/react';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { Button } from '@/components/ui/button';
-import { EditIcon, TrashIcon } from 'lucide-react';
-import { StickyBar } from '@/components/ui/sticky-bar';
+import { ListToolbar } from '@/components/list-toolbar';
+import { RowActions } from '@/components/row-actions';
 import SearchSelect from '@/components/app/search-select';
 import tagsProducts from '@/routes/tags-products';
 import { useI18n } from '@/lib/i18n';
@@ -103,8 +103,8 @@ export default withAppLayout(
         return (
             <>
                 <Head title={t('Tags')} />
-                <StickyBar className='mb-4'>
-                    <div className="w-200 flex-1">
+                <ListToolbar
+                    search={
                         <SearchSelect
                             value={search}
                             onChange={handleSearch}
@@ -114,24 +114,17 @@ export default withAppLayout(
                             count={collection.meta.total}
                             query={q ?? ''}
                         />
-                    </div>
-
-                    {/* <div className="ml-auto flex items-center gap-2">
-                        <Button asChild size="sm">
-                            <Link href={tagsProducts.create().url}>
-                                <PlusIcon size={16} className="mr-2" />
-                                {t('Add Tag')}
-                            </Link>
-                        </Button>
-                    </div> */}
+                    }
+                >
                     <ButtonsActions
+                        addLabel={t('Add Tag')}
                         add={() => {
                             tagForm.reset();
                             tagForm.clearErrors();
                             setCreateOpen(true);
                         }}
                     />
-                </StickyBar>
+                </ListToolbar>
 
                 <Dialog open={createOpen} onOpenChange={(open) => { if (!tagForm.processing) setCreateOpen(open); }}>
                     <DialogContent>
@@ -185,22 +178,11 @@ export default withAppLayout(
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="flex gap-2 justify-end">
-                                            <Button asChild size="icon" variant="outline">
-                                                <Link href={tagsProducts.edit(item.id)}>
-                                                    <EditIcon size={16} />
-                                                </Link>
-                                            </Button>
-                                            <Button asChild size="icon" variant="destructive-outline">
-                                                <Link
-                                                    href={tagsProducts.destroy(item.id)}
-                                                    method="delete"
-                                                    onBefore={() => confirm(t('Are you sure you want to delete this tag?'))}
-                                                >
-                                                    <TrashIcon size={16} />
-                                                </Link>
-                                            </Button>
-                                        </div>
+                                        <RowActions
+                                            edit={tagsProducts.edit(item.id).url}
+                                            delete={tagsProducts.destroy(item.id).url}
+                                            name={item.name}
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}

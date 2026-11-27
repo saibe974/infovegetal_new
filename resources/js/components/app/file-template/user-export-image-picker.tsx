@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { ImageIcon, Loader2, Upload } from 'lucide-react';
+import { ImageIcon, Upload } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useEffect, useRef, useState } from 'react';
 
 export type UserExportImage = {
@@ -101,7 +102,7 @@ export function UserExportImagePicker({
                 onClick={() => inputRef.current?.click()}
             >
                 {loading ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <LoadingIcon className="size-4 animate-spin" />
                 ) : (
                     <Upload className="size-4" />
                 )}

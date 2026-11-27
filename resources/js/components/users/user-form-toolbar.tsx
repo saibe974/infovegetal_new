@@ -1,20 +1,11 @@
 import SearchSelect from '@/components/app/search-select';
+import { confirmDelete } from '@/components/confirm-delete';
+import { ViewIcon } from '@/lib/icons';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import users from '@/routes/users';
 import { Link, router } from '@inertiajs/react';
-import { Eye, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 export type UserParent = { id: number; name: string };
@@ -165,63 +156,24 @@ export function UserFormToolbar({
                             size="icon"
                             asChild
                             title="Voir"
+                            aria-label="Voir"
                         >
                             <Link href={users.show({ user: user.id }).url}>
-                                <Eye />
+                                <ViewIcon />
                             </Link>
                         </Button>
                     )}
-                    {user && canDelete && (
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="destructive-outline"
-                                    size="icon"
-                                    title="Supprimer"
-                                >
-                                    <TriangleAlert />
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>
-                                        Supprimer {user.name} ?
-                                    </DialogTitle>
-                                    <DialogDescription>
-                                        Cette action supprimera le compte
-                                        utilisateur. Cette opération est
-                                        irréversible.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                        >
-                                            Annuler
-                                        </Button>
-                                    </DialogClose>
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        onClick={() =>
-                                            router.delete(
-                                                users.destroy({ user: user.id })
-                                                    .url,
-                                            )
-                                        }
-                                    >
-                                        <TriangleAlert />
-                                        Supprimer
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    )}
                     <ButtonsActions
                         save={onSave}
+                        delete={
+                            user && canDelete
+                                ? async () => {
+                                      if (await confirmDelete({ name: user.name })) {
+                                          router.delete(users.destroy({ user: user.id }).url);
+                                      }
+                                  }
+                                : undefined
+                        }
                         saving={saving}
                         dirty={dirty}
                     />

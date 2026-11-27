@@ -599,5 +599,10 @@
     "Not invoiced": "Non facturées",
     "Updated from": "Mises à jour du",
     "to": "au",
-    "Reset filters": "Réinitialiser les filtres"
+    "Reset filters": "Réinitialiser les filtres",
+    "Delete this item?": "Supprimer cet élément ?",
+    "« :name » will be permanently deleted.": "« :name » sera supprimé définitivement.",
+    "This action cannot be undone.": "Cette action est irréversible.",
+    "Import": "Importer",
+    "Back": "Retour"
 }

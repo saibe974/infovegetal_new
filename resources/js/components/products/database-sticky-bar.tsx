@@ -5,7 +5,8 @@ import { StickyBar } from '@/components/ui/sticky-bar';
 import { useI18n } from '@/lib/i18n';
 import dbProducts from '@/routes/db-products';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftCircle, InfoIcon, RowsIcon, ShellIcon } from 'lucide-react';
+import { InfoIcon, RowsIcon, ShellIcon } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { ReactNode } from 'react';
 
 export type DatabaseSection = 'info' | 'mapping' | 'billing';
@@ -89,7 +90,7 @@ export function DatabaseStickyBar({
                     className="shrink-0 transition-colors duration-200 hover:text-gray-500"
                     aria-label={t('Back')}
                 >
-                    <ArrowLeftCircle size={35} />
+                    <BackIcon size={35} />
                 </Link>
                 <CountryFlag
                     countryCode={country ?? ''}

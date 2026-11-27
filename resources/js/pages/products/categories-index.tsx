@@ -6,9 +6,9 @@ import { PaginatedCollection, ProductCategory } from '@/types';
 import { Table, TableBody, TableHead, TableHeader, TableRow, TableCell } from '@/components/ui/table';
 import { Link, InfiniteScroll, usePage, router, Head } from '@inertiajs/react';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { Button } from '@/components/ui/button';
-import { EditIcon, Loader2Icon, TrashIcon } from 'lucide-react';
-import { StickyBar } from '@/components/ui/sticky-bar';
+import { LoadingIcon } from '@/lib/icons';
+import { ListToolbar } from '@/components/list-toolbar';
+import { RowActions } from '@/components/row-actions';
 import SearchSelect from '@/components/app/search-select';
 import { useI18n } from '@/lib/i18n';
 import SortableTree, { RenderItemProps } from '@/components/sortable-tree';
@@ -289,34 +289,27 @@ export default withAppLayout(
         return (
             <>
                 <Head title={t('Categories')} />
-                <StickyBar className="mb-4">
-                    {/* <ViewModeToggle
-                        viewMode={viewMode}
-                        onViewModeChange={setViewMode}
-                        pageKey="categories"
-                        modes={['table', 'tree']}
-                    /> */}
-                    <SearchSelect
-                        className="w-auto flex-1"
-                        value={search}
-                        onChange={handleSearch}
-                        onSubmit={onSelect}
-                        propositions={searchPropositionsState}
-                        loading={fetching}
-                        // count={collection.meta.total}
-                        count={allItems.length}
-                        compactMobile
-                        query={q ?? ''}
-                    />
-
+                <ListToolbar
+                    search={
+                        <SearchSelect
+                            value={search}
+                            onChange={handleSearch}
+                            onSubmit={onSelect}
+                            propositions={searchPropositionsState}
+                            loading={fetching}
+                            count={allItems.length}
+                            compactMobile
+                            query={q ?? ''}
+                        />
+                    }
+                >
                     <ButtonsActions
                         cancel={hasChanges ? cancel : undefined}
                         save={save}
                         dirty={hasChanges}
                         saving={saving}
-                        add={() => { }}
                     />
-                </StickyBar>
+                </ListToolbar>
 
                 {q ? (
                     <>
@@ -325,8 +318,8 @@ export default withAppLayout(
                                 <TableHeader>
                                     <TableRow>
                                         <SortableTableHead field="id">ID</SortableTableHead>
-                                        <SortableTableHead field="name">Name</SortableTableHead>
-                                        <TableHead className="text-end">Actions</TableHead>
+                                        <SortableTableHead field="name">{t('Name')}</SortableTableHead>
+                                        <TableHead className="text-end">{t('Actions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -342,18 +335,8 @@ export default withAppLayout(
                                                 </Link>
                                             </TableCell>
                                             <TableCell>
-                                                <div className="flex gap-2 justify-end">
-                                                    <Button asChild size="icon" variant="outline">
-                                                        <Link href={categoryProducts.edit(item.id)}>
-                                                            <EditIcon size={16} />
-                                                        </Link>
-                                                    </Button>
-                                                    <Button asChild size="icon" variant="destructive-outline">
-                                                        <Link href={categoryProducts.destroy(item.id)} onBefore={() => confirm('Are you sure?')}>
-                                                            <TrashIcon size={16} />
-                                                        </Link>
-                                                    </Button>
-                                                </div>
+                                                {/* Suppression non implémentée côté serveur (CategoryProductsController::destroy). */}
+                                                <RowActions edit={categoryProducts.edit(item.id).url} />
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -363,7 +346,7 @@ export default withAppLayout(
 
                         {collection.meta.current_page < collection.meta.last_page && (
                             <div className="w-full h-50 flex items-center justify-center mt-4">
-                                <Loader2Icon size={50} className="animate-spin text-brand-main" />
+                                <LoadingIcon size={50} className="animate-spin text-brand-main" />
                             </div>
                         )}
                     </>

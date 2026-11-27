@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useImportProgress, type ImportProgressPayload } from '@/hooks/use-import-progress';
 
 
@@ -72,7 +72,7 @@ export function UsersImportTreatment(inputProps: Record<string, unknown>) {
                     <p className="text-sm text-muted-foreground">
                         {importStatus === 'cancelling' || progressInfo?.status === 'cancelling'
                             ? 'Annulation en cours…'
-                            : <>Import en cours <Loader2 className="inline-block ml-2 animate-spin" size={16} /></>}
+                            : <>Import en cours <LoadingIcon className="inline-block ml-2 animate-spin" size={16} /></>}
                     </p>
                     <div className="w-full h-2 rounded bg-muted">
                         <div

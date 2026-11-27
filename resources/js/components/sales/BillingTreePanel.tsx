@@ -15,7 +15,8 @@ import { FormField } from '@/components/ui/form-field';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { BillingFileTemplate } from '@/types';
-import { ChevronDown, Share2Icon, TrashIcon, ZapIcon } from 'lucide-react';
+import { ChevronDown, Share2Icon, ZapIcon } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useState } from 'react';
 import { ButtonsActions } from '../buttons-actions';
 import { formatSalesConditionsSummary } from './billing-utils';
@@ -164,7 +165,7 @@ export default function BillingTreePanel({
                                                         )
                                                     }
                                                 >
-                                                    <TrashIcon className="h-4 w-4" />
+                                                    <DeleteIcon className="h-4 w-4" />
                                                 </Button>
                                             ) : null}
                                         </div>
@@ -456,7 +457,7 @@ export default function BillingTreePanel({
                                                         onDeleteFile(file.id)
                                                     }
                                                 >
-                                                    <TrashIcon className="h-4 w-4" />
+                                                    <DeleteIcon className="h-4 w-4" />
                                                 </Button>
                                             ) : null}
                                         </div>

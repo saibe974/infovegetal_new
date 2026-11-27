@@ -7,41 +7,17 @@ import SortableTree, {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import {
     HEADER_SLIDE_TRANSITION,
     useHeaderHiddenShift,
 } from '@/hooks/use-scroll-header-visibility';
 import { useI18n } from '@/lib/i18n';
-import { DatabaseAccessIcon } from '@/lib/icons';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
 import { type User } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    ArrowDownIcon,
-    ArrowUpDownIcon,
-    ArrowUpIcon,
-    ChevronDown,
-    ChevronRight,
-    EditIcon,
-    ExternalLink,
-    GripVertical,
-    Loader2Icon,
-    Mail,
-    MapPin,
-    Phone,
-    Settings2,
-    TrashIcon,
-    UserCheck,
-} from 'lucide-react';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronDown, ChevronRight, ExternalLink, GripVertical, Mail, MapPin, Phone, UserCheck } from 'lucide-react';
+import { DatabaseAccessIcon, DeleteIcon, EditIcon, LoadingIcon } from '@/lib/icons';
 import {
     useEffect,
     useRef,
@@ -50,10 +26,22 @@ import {
     type RefObject,
 } from 'react';
 
-type OptionalColumn = 'email' | 'roles' | 'created_at' | 'actions';
+export type UsersAccordionColumn = 'email' | 'roles' | 'created_at' | 'actions';
+type OptionalColumn = UsersAccordionColumn;
 type ColumnVisibility = Record<OptionalColumn, boolean>;
 
-const defaultColumnVisibility: ColumnVisibility = {
+export const USERS_ACCORDION_COLUMNS_KEY = 'usersAccordionColumns';
+
+export const usersAccordionColumnLabels = (
+    t: (key: string) => string,
+): { key: UsersAccordionColumn; label: string }[] => [
+    { key: 'email', label: t('Email') },
+    { key: 'roles', label: t('Current roles') },
+    { key: 'created_at', label: t('Joined') },
+    { key: 'actions', label: t('Actions') },
+];
+
+export const defaultColumnVisibility: ColumnVisibility = {
     email: true,
     roles: true,
     created_at: true,
@@ -121,7 +109,7 @@ interface UsersAccordionProps {
     canImpersonate?: boolean;
     effectiveUserId?: number;
     onEdit?: (userId: number) => void;
-    onDelete?: (userId: number) => void;
+    onDelete?: (userId: number, name?: string | null) => void;
     onImpersonate?: (userId: number) => void;
 }
 
@@ -148,17 +136,10 @@ function UsersAccordionHeader({
     showActions,
     headerRef,
     visibleColumns,
-    onColumnVisibilityChange,
-    onResetColumns,
 }: {
     showActions: boolean;
     headerRef: RefObject<HTMLDivElement | null>;
     visibleColumns: ColumnVisibility;
-    onColumnVisibilityChange: (
-        column: OptionalColumn,
-        visible: boolean,
-    ) => void;
-    onResetColumns: () => void;
 }) {
     const { t } = useI18n();
     const page = usePage<{
@@ -167,12 +148,6 @@ function UsersAccordionHeader({
     }>();
     const currentSort = page.props.query?.sort;
     const currentDirection = page.props.query?.dir ?? 'desc';
-    const configurableColumns: Array<{ key: OptionalColumn; label: string }> = [
-        { key: 'email', label: t('Email') },
-        { key: 'roles', label: t('Current roles') },
-        { key: 'created_at', label: t('Joined') },
-        { key: 'actions', label: t('Actions') },
-    ];
 
     const sortBy = (field: string) => {
         const url = new URL(window.location.href);
@@ -236,49 +211,7 @@ function UsersAccordionHeader({
                     className={`${accordionGridClass} px-3 py-3`}
                     style={getAccordionGridStyle(visibleColumns)}
                 >
-                    <div className="flex justify-start">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    className="size-8"
-                                    title={t('Choose columns')}
-                                    aria-label={t('Choose columns')}
-                                >
-                                    <Settings2 className="size-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="w-56">
-                                <DropdownMenuLabel>
-                                    {t('Displayed columns')}
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {configurableColumns.map((column) => (
-                                    <DropdownMenuCheckboxItem
-                                        key={column.key}
-                                        checked={visibleColumns[column.key]}
-                                        onCheckedChange={(checked) =>
-                                            onColumnVisibilityChange(
-                                                column.key,
-                                                Boolean(checked),
-                                            )
-                                        }
-                                        onSelect={(event) =>
-                                            event.preventDefault()
-                                        }
-                                    >
-                                        {column.label}
-                                    </DropdownMenuCheckboxItem>
-                                ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={onResetColumns}>
-                                    {t('Reset columns')}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
+                    <div aria-hidden="true" />
                     <SortButton field="name">{t('Name')}</SortButton>
                     {visibleColumns.email && (
                         <SortButton field="email">{t('Email')}</SortButton>
@@ -322,7 +255,7 @@ function UserAccordionItem({
     effectiveUserId?: number;
     visibleColumns: ColumnVisibility;
     onEdit?: (userId: number) => void;
-    onDelete?: (userId: number) => void;
+    onDelete?: (userId: number, name?: string | null) => void;
     onImpersonate?: (userId: number) => void;
 }) {
     const { t } = useI18n();
@@ -417,7 +350,7 @@ function UserAccordionItem({
                                         }
                                     >
                                         {props.isLoading ? (
-                                            <Loader2Icon className="size-4 animate-spin" />
+                                            <LoadingIcon className="size-4 animate-spin" />
                                         ) : props.isExpanded ? (
                                             <ChevronDown className="size-4" />
                                         ) : (
@@ -533,10 +466,10 @@ function UserAccordionItem({
                                     <Button
                                         size="icon"
                                         variant="destructive-outline"
-                                        onClick={() => onDelete(item.id)}
+                                        onClick={() => onDelete(item.id, item.name)}
                                         title={t('Delete')}
                                     >
-                                        <TrashIcon className="size-4" />
+                                        <DeleteIcon className="size-4" />
                                     </Button>
                                 )}
                             </div>
@@ -713,9 +646,9 @@ function UserAccordionItem({
                                                 ? 'sm:hidden'
                                                 : undefined
                                         }
-                                        onClick={() => onDelete(item.id)}
+                                        onClick={() => onDelete(item.id, item.name)}
                                     >
-                                        <TrashIcon className="size-4" />
+                                        <DeleteIcon className="size-4" />
                                         {t('Delete')}
                                     </Button>
                                 )}
@@ -856,25 +789,9 @@ export default function UsersAccordion({
     onImpersonate,
 }: UsersAccordionProps) {
     const showActions = canEdit || canDelete || canImpersonate;
-    const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(
-        () => {
-            if (typeof window === 'undefined') return defaultColumnVisibility;
-
-            try {
-                const stored = JSON.parse(
-                    localStorage.getItem('usersAccordionColumns') || '{}',
-                ) as Partial<ColumnVisibility>;
-
-                return {
-                    email: stored.email ?? true,
-                    roles: stored.roles ?? true,
-                    created_at: stored.created_at ?? true,
-                    actions: stored.actions ?? true,
-                };
-            } catch {
-                return defaultColumnVisibility;
-            }
-        },
+    const { columns: visibleColumns } = useStoredColumns<OptionalColumn>(
+        USERS_ACCORDION_COLUMNS_KEY,
+        defaultColumnVisibility,
     );
     const headerRef = useRef<HTMLDivElement | null>(null);
     const treeRef = useRef<HTMLDivElement | null>(null);
@@ -888,32 +805,16 @@ export default function UsersAccordion({
     });
     const headerShift = useHeaderHiddenShift();
 
-    const saveVisibleColumns = (columns: ColumnVisibility) => {
-        setVisibleColumns(columns);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(
-                'usersAccordionColumns',
-                JSON.stringify(columns),
-            );
+    // Une colonne masquée ne peut plus servir de tri.
+    useEffect(() => {
+        const url = new URL(window.location.href);
+        const sort = url.searchParams.get('sort') as OptionalColumn | null;
+        if (sort && sort in visibleColumns && !visibleColumns[sort]) {
+            url.searchParams.delete('sort');
+            url.searchParams.delete('dir');
+            router.visit(url.toString(), { preserveScroll: true });
         }
-    };
-
-    const handleColumnVisibilityChange = (
-        column: OptionalColumn,
-        visible: boolean,
-    ) => {
-        const next = { ...visibleColumns, [column]: visible };
-        saveVisibleColumns(next);
-
-        if (!visible && window.location.search) {
-            const url = new URL(window.location.href);
-            if (url.searchParams.get('sort') === column) {
-                url.searchParams.delete('sort');
-                url.searchParams.delete('dir');
-                router.visit(url.toString(), { preserveScroll: true });
-            }
-        }
-    };
+    }, [visibleColumns]);
 
     useEffect(() => {
         let animationFrame: number | null = null;
@@ -1037,10 +938,6 @@ export default function UsersAccordion({
                 showActions={showActions}
                 headerRef={headerRef}
                 visibleColumns={visibleColumns}
-                onColumnVisibilityChange={handleColumnVisibilityChange}
-                onResetColumns={() =>
-                    saveVisibleColumns(defaultColumnVisibility)
-                }
             />
             {stickyFrame.width > 0 &&
                 stickyParents.map((stickyParent, index) => (

@@ -15,7 +15,8 @@ import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, Check, GripVertical, ImageOff, ListPlus, ListX, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Check, GripVertical, ImageOff, ListPlus, ListX, Plus } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
@@ -122,7 +123,7 @@ function SortableSelectedProduct({
                         </div>
                         <div className="flex items-center gap-2">
                             <AvailabilityBadge product={product} />
-                            <Button type="button" size="icon" variant="ghost" onClick={onRemove} aria-label={`Retirer ${product.name}`}><Trash2 /></Button>
+                            <Button type="button" size="icon" variant="ghost" onClick={onRemove} aria-label={`Retirer ${product.name}`}><DeleteIcon /></Button>
                         </div>
                     </div>
 

@@ -1,4 +1,5 @@
 import { CartContext } from '@/components/cart/cart.context';
+import { deleteProduct as deleteProductWithConfirm } from '@/components/products/delete-product';
 import { ProductOrderButtons } from '@/components/products/product-order-buttons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -8,16 +9,8 @@ import { resolveProductPrices } from '@/lib/resolve-product-prices';
 import { cn } from '@/lib/utils';
 import { Product, SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    Check,
-    CircleSlash2,
-    Edit,
-    MoveVertical,
-    Sprout,
-    Trash2,
-    X,
-    Zap,
-} from 'lucide-react';
+import { Check, CircleSlash2, MoveVertical, Sprout, X, Zap } from 'lucide-react';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { useContext } from 'react';
 import './products-small-cards.css';
 
@@ -55,13 +48,8 @@ export function ProductsSmallCardsList({
             : `/products/${id}`;
     };
 
-    const deleteProduct = (productId: number) => {
-        if (confirm(t('Êtes-vous sûr de vouloir supprimer ce produit ?'))) {
-            router.visit(`/admin/products/${productId}/destroy`, {
-                method: 'delete',
-            });
-        }
-    };
+    const deleteProduct = (productId: number, name?: string | null) =>
+        void deleteProductWithConfirm(productId, name);
 
     return (
         <div className="products-small-cards-list flex w-full flex-wrap justify-center gap-4">
@@ -143,7 +131,7 @@ export function ProductsSmallCardsList({
                                                         );
                                                     }}
                                                 >
-                                                    <Edit className="size-3.5" />
+                                                    <EditIcon className="size-3.5" />
                                                 </Button>
                                             )}
                                             {canDelete && (
@@ -157,10 +145,11 @@ export function ProductsSmallCardsList({
                                                         event.stopPropagation();
                                                         deleteProduct(
                                                             product.id,
+                                                            product.name,
                                                         );
                                                     }}
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    <DeleteIcon className="size-3.5" />
                                                 </Button>
                                             )}
                                         </div>

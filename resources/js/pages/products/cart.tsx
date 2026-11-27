@@ -68,17 +68,8 @@ import { cn, formatCurrency } from '@/lib/utils';
 import products from '@/routes/products';
 import { SharedData, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import {
-    ArrowLeftCircle,
-    FlowerIcon,
-    Info,
-    Minus,
-    Pencil,
-    Plus,
-    TicketPercent,
-    Trash2,
-    TruckIcon,
-} from 'lucide-react';
+import { FlowerIcon, Info, Minus, Plus, TicketPercent, TruckIcon } from 'lucide-react';
+import { BackIcon, DeleteIcon, EditIcon } from '@/lib/icons';
 import {
     useCallback,
     useContext,
@@ -1184,7 +1175,7 @@ export default withAppLayout<Props>(
                                 }}
                                 className="transition-colors duration-200 hover:text-gray-500"
                             >
-                                <ArrowLeftCircle size={32} />
+                                <BackIcon size={32} />
                             </Link>
                             <h1 className="text-3xl font-bold">
                                 {t('Order')}
@@ -1657,7 +1648,7 @@ export default withAppLayout<Props>(
                                                                                     : 'Ajouter un commentaire',
                                                                             )}
                                                                         >
-                                                                            <Pencil className="h-4 w-4" />
+                                                                            <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                         <Button
                                                                             variant="ghost"
@@ -1675,7 +1666,7 @@ export default withAppLayout<Props>(
                                                                                 'Retirer du panier',
                                                                             )}
                                                                         >
-                                                                            <Trash2 className="h-4 w-4" />
+                                                                            <DeleteIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </div>
                                                                 </div>
@@ -1876,7 +1867,7 @@ export default withAppLayout<Props>(
                                                                                 : 'Ajouter un commentaire',
                                                                         )}
                                                                     >
-                                                                        <Pencil className="h-4 w-4" />
+                                                                        <EditIcon className="h-4 w-4" />
                                                                     </Button>
                                                                     <Button
                                                                         variant="ghost"
@@ -1894,7 +1885,7 @@ export default withAppLayout<Props>(
                                                                             'Retirer du panier',
                                                                         )}
                                                                     >
-                                                                        <Trash2 className="h-4 w-4" />
+                                                                        <DeleteIcon className="h-4 w-4" />
                                                                     </Button>
                                                                 </div>
                                                             </div>
@@ -1946,7 +1937,7 @@ export default withAppLayout<Props>(
                                                                                 'Modifier le commentaire',
                                                                             )}
                                                                         >
-                                                                            <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                                                            <EditIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                                                             <span className="whitespace-pre-wrap">
                                                                                 {
                                                                                     comment

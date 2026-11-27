@@ -2,7 +2,8 @@ import { Table, TableBody, TableHead, TableHeader, TableRow, TableCell } from '@
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { EditIcon, TrashIcon, UserCheck } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { type User, SharedData } from '@/types';
 import { useI18n } from '@/lib/i18n';
 import { router } from '@inertiajs/react';
@@ -179,7 +180,7 @@ export default function UsersTable({ users, roles, auth, canEdit = false, canDel
                                                     handleDelete(user.id);
                                                 }}
                                             >
-                                                <TrashIcon size={16} />
+                                                <DeleteIcon size={16} />
                                             </Button>
                                         )}
                                     </div>

@@ -1,4 +1,5 @@
 import { AppFooter } from '@/components/app/app-footer';
+import { ConfirmDeleteHost } from '@/components/confirm-delete';
 import ScrollToTopButton from '@/components/ui/scroll-to-top-btn';
 import { Toaster } from '@/components/ui/sonner';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
@@ -43,6 +44,7 @@ const AppLayout = ({
             <AppFooter hideOnInfiniteScroll={hideFooterOnInfiniteScroll} />
 
             <Toaster position="top-center" richColors />
+            <ConfirmDeleteHost />
         </AppLayoutTemplate>
     );
 };

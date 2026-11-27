@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useI18n } from '@/lib/i18n';
 import { type BillingDefaults } from '@/types';
-import { TrashIcon } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { type ReactNode } from 'react';
 import { ButtonsActions } from '../buttons-actions';
 
@@ -79,7 +79,7 @@ export default function SellerProfilesPanel({
                                                 )
                                             }
                                         >
-                                            <TrashIcon className="h-4 w-4" />
+                                            <DeleteIcon className="h-4 w-4" />
                                         </Button>
                                     ) : null}
                                 </div>

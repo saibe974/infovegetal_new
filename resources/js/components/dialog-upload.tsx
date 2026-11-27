@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
-import { DownloadIcon } from 'lucide-react';
+import { ImportIcon } from '@/lib/icons';
 import {
     Dialog,
     DialogContent,
@@ -852,9 +852,11 @@ export function DialogUpload<TPostTreatmentProps extends PostTreatmentBaseProps 
                     //     'clickable inline-flex items-center border px-3 py-1 rounded text-sm'
                     // }
                     variant={'outline'}
+                    size={buttonLabel ? 'default' : 'icon'}
                     title={title}
+                    aria-label={title}
                 >
-                    <DownloadIcon />
+                    <ImportIcon />
                     {buttonLabel ?? ''}
                 </Button>
             </DialogTrigger>

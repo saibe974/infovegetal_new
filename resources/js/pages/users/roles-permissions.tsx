@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { confirmDelete } from '@/components/confirm-delete';
 import { useMemo, useState } from 'react';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import PermissionsChecklistCard from '@/components/users/permissions-checklist-card';
-import { TrashIcon } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 
 type RoleItem = { id: number; name: string; permissions?: Array<{ id: number; name: string }> };
 type PermissionItem = { id: number; name: string };
@@ -155,8 +156,8 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
         });
     };
 
-    const deleteRole = (role: RoleItem) => {
-        if (!confirm(t('Are you sure?'))) {
+    const deleteRole = async (role: RoleItem) => {
+        if (!(await confirmDelete({ name: role.name }))) {
             return;
         }
 
@@ -165,8 +166,8 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
         });
     };
 
-    const deletePermission = (permission: PermissionItem) => {
-        if (!confirm(t('Are you sure?'))) {
+    const deletePermission = async (permission: PermissionItem) => {
+        if (!(await confirmDelete({ name: permission.name }))) {
             return;
         }
 
@@ -248,7 +249,7 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
                                             onClick={() => deleteRole(role)}
                                             aria-label={t('Delete')}
                                         >
-                                            <TrashIcon className='h-4 w-4' />
+                                            <DeleteIcon className='h-4 w-4' />
                                         </Button>
                                     )}
                                 </div>

@@ -4,7 +4,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useI18n } from '@/lib/i18n';
-import { Plus, Settings2, Trash2 } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
+import { AddIcon, DeleteIcon } from '@/lib/icons';
 import { WidgetSettingsDialog, type WidgetSettingsDraft } from './widget-settings-dialog';
 import type { WidgetSettings, WidgetSettingsSchema } from './widget-settings';
 import type { ResizeHandleAxis } from 'react-grid-layout';
@@ -211,7 +212,7 @@ export function WidgetGrid({
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="outline" size="sm">
-                                <Plus data-slot="icon" />
+                                <AddIcon data-slot="icon" />
                                 {t('Add a widget')}
                             </Button>
                         </DropdownMenuTrigger>
@@ -308,7 +309,7 @@ export function WidgetHandle({ title, onEdit, onRemove }: WidgetHandleProps) {
                 aria-label={t('Remove the widget')}
                 onClick={onRemove}
             >
-                <Trash2 className="size-3.5" />
+                <DeleteIcon className="size-3.5" />
             </Button>
         </div>
     );

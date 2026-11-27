@@ -1,11 +1,10 @@
 import SearchSelect from '@/components/app/search-select';
 import { ButtonsActions } from '@/components/buttons-actions';
+import { ListToolbar } from '@/components/list-toolbar';
 import { DbProductActions } from '@/components/products/db-product-actions';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CountryFlag } from '@/components/ui/country-flag';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import {
     Table,
     TableBody,
@@ -167,8 +166,22 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
     return (
         <>
             <Head title={t('Database')} />
-            <StickyBar className="header-search z-25 mb-4">
-                <div className="hidden sm:block">
+            <ListToolbar
+                className="header-search"
+                search={
+                    <SearchSelect
+                        value={search}
+                        onChange={handleSearch}
+                        onSubmit={onSelect}
+                        propositions={searchPropositions}
+                        loading={fetching}
+                        count={collection.meta.total}
+                        compactMobile
+                        query={q ?? ''}
+                    />
+                }
+            >
+                <div className="hidden gap-2 sm:flex">
                     <ViewModeToggle
                         viewMode={viewMode}
                         onViewModeChange={setViewMode}
@@ -177,21 +190,10 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
                         mobileMenuModes={['list']}
                     />
                 </div>
-                <SearchSelect
-                    className="w-auto flex-1"
-                    value={search}
-                    onChange={handleSearch}
-                    onSubmit={onSelect}
-                    propositions={searchPropositions}
-                    loading={fetching}
-                    count={collection.meta.total}
-                    compactMobile
-                    query={q ?? ''}
-                />
                 <ButtonsActions
                     add={() => router.visit(dbProducts.create().url)}
                 />
-            </StickyBar>
+            </ListToolbar>
 
             <InfiniteScroll data="collection">
                 {viewMode === 'table' ? (

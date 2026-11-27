@@ -7,7 +7,8 @@ import { useI18n } from '@/lib/i18n';
 import dbProducts from '@/routes/db-products';
 import api from '@/routes/api';
 import { Link } from '@inertiajs/react';
-import { CalendarClockIcon, DatabaseIcon, Loader2, SearchIcon } from 'lucide-react';
+import { CalendarClockIcon, DatabaseIcon, SearchIcon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import {
     VIEW_OPTIONS,
     settingBool,
@@ -204,7 +205,7 @@ export function DbProductsWidget({ settings = dbProductsWidgetSettings.defaults 
                 ) : (
                     <span className="flex-1 text-xs text-muted-foreground">{t('Total')}</span>
                 )}
-                {loading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+                {loading && <LoadingIcon className="size-4 animate-spin text-muted-foreground" />}
                 <span className="shrink-0 text-xs text-muted-foreground">{total}</span>
             </div>
             <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">

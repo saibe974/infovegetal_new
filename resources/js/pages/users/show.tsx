@@ -12,22 +12,8 @@ import { withAppLayout } from '@/layouts/app-layout';
 import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItem, User } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Building2,
-    CalendarDays,
-    FileText,
-    ImageIcon,
-    Info,
-    Link2,
-    Mail,
-    MapPin,
-    Pencil,
-    Phone,
-    ShieldCheck,
-    Smartphone,
-    UserRound,
-} from 'lucide-react';
+import { ArrowLeft, Building2, CalendarDays, FileText, ImageIcon, Info, Link2, Mail, MapPin, Phone, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { EditIcon } from '@/lib/icons';
 import { useState } from 'react';
 
 type UserMeta = {
@@ -256,7 +242,7 @@ export default withAppLayout<Props>(
                     {user.abilities?.update && (
                         <Button asChild>
                             <Link href={`/admin/users/${user.id}/edit`}>
-                                <Pencil className="size-4" />
+                                <EditIcon className="size-4" />
                                 {t('Edit')}
                             </Link>
                         </Button>

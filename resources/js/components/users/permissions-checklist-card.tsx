@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrashIcon } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 
 export type PermissionItem = { id: number; name: string };
 
@@ -174,7 +174,7 @@ export default function PermissionsChecklistCard({
                                                     size='sm'
                                                     onClick={() => onDeletePermission(permission)}
                                                 >
-                                                    <TrashIcon size={16} />
+                                                    <DeleteIcon size={16} />
                                                 </Button>
                                             )}
                                         </div>

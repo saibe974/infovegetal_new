@@ -580,5 +580,10 @@
     "Not invoiced": "Niet gefactureerd",
     "Updated from": "Bijgewerkt vanaf",
     "to": "tot",
-    "Reset filters": "Filters resetten"
+    "Reset filters": "Filters resetten",
+    "Delete this item?": "Dit item verwijderen?",
+    "« :name » will be permanently deleted.": "„:name” wordt definitief verwijderd.",
+    "This action cannot be undone.": "Deze actie kan niet ongedaan worden gemaakt.",
+    "Import": "Importeren",
+    "Back": "Terug"
 }

@@ -17,7 +17,8 @@ import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, Loader2, ScanLine } from 'lucide-react';
+import { Check, Copy, ScanLine } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AlertError from './ui/alert-error';
 
@@ -79,7 +80,7 @@ function TwoFactorSetupStep({
                                         }}
                                     />
                                 ) : (
-                                    <Loader2 className="flex size-4 animate-spin" />
+                                    <LoadingIcon className="flex size-4 animate-spin" />
                                 )}
                             </div>
                         </div>
@@ -102,7 +103,7 @@ function TwoFactorSetupStep({
                         <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-border">
                             {!manualSetupKey ? (
                                 <div className="flex h-full w-full items-center justify-center bg-muted p-3">
-                                    <Loader2 className="size-4 animate-spin" />
+                                    <LoadingIcon className="size-4 animate-spin" />
                                 </div>
                             ) : (
                                 <>

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Loader2Icon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import type { ComponentProps } from 'react';
 
 /** Classes du surlignage « sauvegarde à faire » (réutilisables sur un autre bouton). */
@@ -50,10 +50,10 @@ export function SaveButton({
             {...props}
         >
             {saving && props.size === 'icon' ? (
-                <Loader2Icon className="animate-spin" />
+                <LoadingIcon className="animate-spin" />
             ) : (
                 <>
-                    {saving ? <Loader2Icon className="animate-spin" /> : null}
+                    {saving ? <LoadingIcon className="animate-spin" /> : null}
                     {children}
                 </>
             )}

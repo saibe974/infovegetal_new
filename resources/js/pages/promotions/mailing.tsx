@@ -1,4 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { confirmDelete } from '@/components/confirm-delete';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type Promotion, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { AddIcon, DeleteIcon, EditIcon } from '@/lib/icons';
 import { useEffect, useRef, useState } from 'react';
 
 type Content = { name: string; subject: string; preheader: string; heading: string; body: string; cta_label: string; cta_url: string };
@@ -104,7 +105,7 @@ function MailingCard({ promotionId, mailing, onEdit }: { promotionId: number; ma
     return <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{mailing.name}</CardTitle><span className="text-sm text-muted-foreground">{labels[progress.status]}</span></div></CardHeader><CardContent className="space-y-4">
         <p className="font-medium">{mailing.subject}</p>
         {progress.status === 'draft' ? <>
-            <div className="flex gap-2"><Button variant="outline" onClick={onEdit}>Modifier</Button><Button variant="ghost" onClick={() => { if (window.confirm('Supprimer ce brouillon ?')) router.delete(base, { preserveScroll: true }); }}>Supprimer</Button></div>
+            <div className="flex gap-2"><Button variant="outline" onClick={onEdit}><EditIcon />Modifier</Button><Button variant="destructive-outline" onClick={async () => { if (await confirmDelete({ name: mailing.subject, title: 'Supprimer ce brouillon ?' })) router.delete(base, { preserveScroll: true }); }}><DeleteIcon />Supprimer</Button></div>
             <form className="space-y-2 border-t pt-4" onSubmit={(event) => {
                 event.preventDefault();
                 if (!window.confirm('Figer le contenu et les destinataires actuels ? Le mailing ne sera plus modifiable. Aucun email ne sera envoyé avant votre lancement manuel.')) return;
@@ -140,7 +141,7 @@ export default withAppLayout<Props>(
         const [editing, setEditing] = useState<Mailing | null | undefined>(undefined);
         return <>
             <Head title={`Mailing — ${promotion.title}`} />
-            <PromotionPageHeader section="mailing" promotionId={promotion.id} title={promotion.title} status={promotion.status} actions={<Button onClick={() => setEditing(null)}><Plus />Nouveau mailing</Button>} />
+            <PromotionPageHeader section="mailing" promotionId={promotion.id} title={promotion.title} status={promotion.status} actions={<Button onClick={() => setEditing(null)}><AddIcon />Nouveau mailing</Button>} />
             <div className="promotion-workspace mx-auto w-full max-w-[1200px]"><div className="space-y-6">
                 <div className="rounded-lg border bg-muted/30 p-4 text-sm">L’envoi se fait depuis cette page, sans jobs ni cron. Préparez l’audience, puis lancez l’envoi manuellement. Une fermeture arrête les requêtes suivantes ; la progression reste enregistrée. Les clients inactifs ou désinscrits sont ignorés au moment de l’envoi.</div>
                 {['log', 'array'].includes(mailTransport) && <p className="rounded-lg border border-amber-500 p-4 text-sm">Mode de test ({mailTransport}) : aucun email ne sera livré. Configurez le transport email de l’hébergeur avant de lancer un mailing réel.</p>}

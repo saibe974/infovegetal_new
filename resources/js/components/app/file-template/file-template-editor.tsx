@@ -43,16 +43,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
-import {
-    BracesIcon,
-    ChevronDownIcon,
-    ChevronUpIcon,
-    GripVerticalIcon,
-    PlusIcon,
-    Settings2Icon,
-    TrashIcon,
-    XIcon,
-} from 'lucide-react';
+import { BracesIcon, ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, Settings2Icon, XIcon } from 'lucide-react';
+import { AddIcon, DeleteIcon } from '@/lib/icons';
 import {
     createContext,
     useCallback,
@@ -366,7 +358,7 @@ function CalculationEditor({
                             title={t('Supprimer cette donnée')}
                             onClick={() => removeOperand(index)}
                         >
-                            <TrashIcon className="h-4 w-4" />
+                            <DeleteIcon className="h-4 w-4" />
                         </Button>
                     </div>
                 );
@@ -380,7 +372,7 @@ function CalculationEditor({
                     className="text-green-600 hover:bg-green-500/10 hover:text-green-700 dark:text-green-400"
                     onClick={addOperand}
                 >
-                    <PlusIcon className="h-4 w-4" />
+                    <AddIcon className="h-4 w-4" />
                     {t('Ajouter une donnée')}
                 </Button>
                 <Select
@@ -613,7 +605,7 @@ function SortableRuleSegment({
                 title={t('Supprimer cet élément')}
                 onClick={onDelete}
             >
-                <TrashIcon className="h-4 w-4" />
+                <DeleteIcon className="h-4 w-4" />
             </Button>
         </div>
     );
@@ -1283,7 +1275,7 @@ export function BlockEditor({ block, canManage, onChange }: BlockEditorProps) {
                                     removeRowRef.current(row.original.id)
                                 }
                             >
-                                <TrashIcon className="h-4 w-4" />
+                                <DeleteIcon className="h-4 w-4" />
                             </Button>
                         </div>
                     ) : null,
@@ -1311,7 +1303,7 @@ export function BlockEditor({ block, canManage, onChange }: BlockEditorProps) {
                                         insertRowRef.current(null, 'after')
                                     }
                                 >
-                                    <PlusIcon className="mr-2 h-4 w-4" />
+                                    <AddIcon className="mr-2 h-4 w-4" />
                                     {t('Ajouter la première ligne')}
                                 </Button>
                             ) : (
@@ -1515,7 +1507,7 @@ export function CompactBlock({
                     aria-label={t('Supprimer le bloc')}
                     onClick={onDelete}
                 >
-                    <TrashIcon className="h-4 w-4" />
+                    <DeleteIcon className="h-4 w-4" />
                 </Button>
             ) : null}
         </div>
@@ -1697,7 +1689,7 @@ export function AddBlockButton({
                 ]);
             }}
         >
-            <PlusIcon className="size-4" />
+            <AddIcon className="size-4" />
             {t('Ajouter un bloc')}
         </Button>
     );

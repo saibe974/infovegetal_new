@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, GripVertical, EditIcon, TrashIcon, Loader2Icon } from 'lucide-react';
+import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
+import { DeleteIcon, EditIcon, LoadingIcon } from '@/lib/icons';
 import { RenderItemProps } from '@/components/sortable-tree';
 import { ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
@@ -139,12 +140,12 @@ export function SortableTreeItem<T extends { id: number; name?: string }>({
             ) : resolvedHref ? (
                 <Link href={resolvedHref} className="truncate font-medium flex-1 flex items-center gap-2 hover:underline">
                     {name}
-                    {effectiveLoading && <Loader2Icon size={15} className="animate-spin" />}
+                    {effectiveLoading && <LoadingIcon size={15} className="animate-spin" />}
                 </Link>
             ) : (
                 <span className="truncate font-medium flex-1 flex items-center gap-2">
                     {name}
-                    {effectiveLoading && <Loader2Icon size={15} className="animate-spin" />}
+                    {effectiveLoading && <LoadingIcon size={15} className="animate-spin" />}
                 </span>
             )}
 
@@ -176,7 +177,7 @@ export function SortableTreeItem<T extends { id: number; name?: string }>({
                                     onDelete(item);
                                 }}
                             >
-                                <TrashIcon size={16} />
+                                <DeleteIcon size={16} />
                             </Button>
                         )}
                     </>

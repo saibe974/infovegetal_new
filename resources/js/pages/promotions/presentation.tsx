@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type Promotion } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
-import { Check, ImageUp, Trash2 } from 'lucide-react';
+import { Check, ImageUp } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useEffect, useMemo, useRef } from 'react';
 
 export default withAppLayout<{ promotion: Promotion }>(
@@ -49,7 +50,7 @@ export default withAppLayout<{ promotion: Promotion }>(
                         <input ref={fileInput} id="banner" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.target.files?.[0] ?? null; form.setData((data) => ({ ...data, banner: file, remove_banner: false })); }} />
                         <div className="flex flex-wrap gap-2">
                             <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}><ImageUp className="size-4" />{bannerPreview ? 'Remplacer l’image' : 'Choisir une image'}</Button>
-                            {bannerPreview && <Button type="button" variant="outline" size="sm" onClick={() => { form.setData((data) => ({ ...data, banner: null, remove_banner: Boolean(promotion.banner_url) })); if (fileInput.current) fileInput.current.value = ''; }}><Trash2 className="size-4" />Retirer</Button>}
+                            {bannerPreview && <Button type="button" variant="outline" size="sm" onClick={() => { form.setData((data) => ({ ...data, banner: null, remove_banner: Boolean(promotion.banner_url) })); if (fileInput.current) fileInput.current.value = ''; }}><DeleteIcon className="size-4" />Retirer</Button>}
                         </div>
                         <p className="text-xs text-muted-foreground">JPEG, PNG ou WebP, 10 Mo maximum, format large conseillé (ex. 1600 × 400). L’image est enregistrée dans le dossier « offres » des médias du responsable de la promotion.</p>
                     </div>

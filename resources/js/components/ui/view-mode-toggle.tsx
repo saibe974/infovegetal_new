@@ -124,8 +124,10 @@ export function ViewModeToggle({
                         aria-pressed={viewMode === mode}
                         onClick={() => onViewModeChange(mode)}
                         variant="outline"
+                        size="icon"
+                        aria-label={t(title)}
                         className={`
-                            p-2 rounded-md transition border ${viewMode === mode
+                            transition ${viewMode === mode
                                 ? 'bg-accent'
                                 : 'hover:bg-accent hover:text-inherit text-black/40 dark:text-white/40 dark:hover:text-inherit'
                             }

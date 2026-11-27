@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { ChevronDown, Loader2, Trash2 } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { DeleteIcon, LoadingIcon } from '@/lib/icons';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -61,9 +62,9 @@ export function MissingImagesFailuresDetails({
                             }
                         >
                             {isBulkRemoving ? (
-                                <Loader2 className={compact ? 'h-3.5 w-3.5 animate-spin' : 'h-4 w-4 animate-spin'} />
+                                <LoadingIcon className={compact ? 'h-3.5 w-3.5 animate-spin' : 'h-4 w-4 animate-spin'} />
                             ) : (
-                                <Trash2 className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+                                <DeleteIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
                             )}
                             {removeAllLabel}
                         </Button>

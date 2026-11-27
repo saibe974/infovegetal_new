@@ -581,5 +581,10 @@
     "Not invoiced": "Non fatturati",
     "Updated from": "Aggiornati dal",
     "to": "al",
-    "Reset filters": "Reimposta filtri"
+    "Reset filters": "Reimposta filtri",
+    "Delete this item?": "Eliminare questo elemento?",
+    "« :name » will be permanently deleted.": "« :name » verrà eliminato definitivamente.",
+    "This action cannot be undone.": "Questa azione è irreversibile.",
+    "Import": "Importa",
+    "Back": "Indietro"
 }

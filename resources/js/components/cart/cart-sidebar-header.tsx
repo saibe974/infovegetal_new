@@ -6,15 +6,8 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    CheckCircleIcon,
-    EyeIcon,
-    FlowerIcon,
-    PanelRightClose,
-    SaveIcon,
-    Trash2Icon,
-    Truck,
-} from 'lucide-react';
+import { CheckCircleIcon, EyeIcon, FlowerIcon, PanelRightClose, SaveIcon, Truck } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import HeadingSmall from '../heading-small';
 import { Badge } from '../ui/badge';
@@ -462,7 +455,7 @@ export function CartSidebarHeader() {
                                                 className="rounded p-2 hover:bg-muted"
                                                 onClick={() => clearCart()}
                                             >
-                                                <Trash2Icon className="size-5 text-destructive" />
+                                                <DeleteIcon className="size-5 text-destructive" />
                                             </button>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>

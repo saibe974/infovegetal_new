@@ -32,16 +32,8 @@ import carrierZones from '@/routes/carriers/zones';
 import type { BreadcrumbItem, Carrier, CarrierZone } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
-import {
-    ArrowLeftCircle,
-    ChevronDownIcon,
-    ChevronUpIcon,
-    DownloadIcon,
-    Loader2Icon,
-    PlusIcon,
-    SaveIcon,
-    TrashIcon,
-} from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, DownloadIcon, SaveIcon } from 'lucide-react';
+import { AddIcon, BackIcon, DeleteIcon, LoadingIcon } from '@/lib/icons';
 import { FormEvent, useCallback, useMemo, useRef, useState } from 'react';
 
 interface ZoneTier {
@@ -758,7 +750,7 @@ export default withAppLayout<Props>(
                                 aria-label={t('Delete zone')}
                                 onClick={() => removeZone(row.original.__index)}
                             >
-                                <TrashIcon className="h-4 w-4" />
+                                <DeleteIcon className="h-4 w-4" />
                             </Button>
                         </div>
                     ),
@@ -805,7 +797,7 @@ export default withAppLayout<Props>(
                                 }}
                                 className="transition-colors duration-200 hover:text-gray-500"
                             >
-                                <ArrowLeftCircle size={35} />
+                                <BackIcon size={35} />
                             </Link>
                             <h2 className="text-xl font-semibold">
                                 {isNew
@@ -1147,7 +1139,7 @@ export default withAppLayout<Props>(
                                 >
                                     {importingZones ? (
                                         <>
-                                            <Loader2Icon className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                            <LoadingIcon className="mr-2 h-3.5 w-3.5 animate-spin" />
                                             {t('Importing...')}
                                         </>
                                     ) : (
@@ -1168,7 +1160,7 @@ export default withAppLayout<Props>(
                                         variant="outline"
                                         onClick={() => insertZone(null, 'after')}
                                     >
-                                        <PlusIcon className="mr-2 h-4 w-4" />{' '}
+                                        <AddIcon className="mr-2 h-4 w-4" />{' '}
                                         {t('Add first zone')}
                                     </Button>
                                 }

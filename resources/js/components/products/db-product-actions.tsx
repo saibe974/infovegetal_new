@@ -1,11 +1,12 @@
 import { DialogUpload } from '@/components/dialog-upload';
 import ProductsImportTreatment from '@/components/products/import';
+import { RowActions } from '@/components/row-actions';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import dbProducts from '@/routes/db-products';
 import products from '@/routes/products';
 import { Link } from '@inertiajs/react';
-import { EditIcon, ShellIcon, TrashIcon } from 'lucide-react';
+import { ShellIcon } from 'lucide-react';
 
 export type DbProductActionsItem = {
     id: number;
@@ -22,7 +23,11 @@ export function DbProductActions({ item }: { item: DbProductActionsItem }) {
     const { t } = useI18n();
 
     return (
-        <div className="flex justify-end gap-2">
+        <RowActions
+            edit={item.abilities?.update ? dbProducts.edit(item.id).url : undefined}
+            delete={item.abilities?.delete ? dbProducts.destroy(item.id).url : undefined}
+            name={item.name}
+        >
             {item.abilities?.manage ? (
                 <DialogUpload
                     title={`${t('Update database')} ${item.name}`}
@@ -42,41 +47,21 @@ export function DbProductActions({ item }: { item: DbProductActionsItem }) {
                     buttonLabel=""
                 />
             ) : null}
-            {item.abilities?.update ? (
-                <Button asChild size="icon" variant="outline">
-                    <Link href={dbProducts.edit(item.id).url} title={t('Edit')}>
-                        <EditIcon size={16} />
-                    </Link>
-                </Button>
-            ) : null}
             {item.abilities?.billing ? (
-                <Button asChild size="icon" variant="outline">
+                <Button
+                    asChild
+                    size="icon"
+                    variant="outline"
+                    title={t('Billing')}
+                >
                     <Link
                         href={dbProducts.billing(item.id).url}
-                        title={t('Billing')}
+                        aria-label={t('Billing')}
                     >
-                        <ShellIcon size={16} />
+                        <ShellIcon />
                     </Link>
                 </Button>
             ) : null}
-            {item.abilities?.delete ? (
-                <Button asChild size="icon" variant="destructive-outline">
-                    <Link
-                        href={dbProducts.destroy(item.id).url}
-                        method="delete"
-                        title={t('Delete')}
-                        onBefore={() =>
-                            confirm(
-                                t(
-                                    'Are you sure you want to delete this database?',
-                                ),
-                            )
-                        }
-                    >
-                        <TrashIcon size={16} />
-                    </Link>
-                </Button>
-            ) : null}
-        </div>
+        </RowActions>
     );
 }

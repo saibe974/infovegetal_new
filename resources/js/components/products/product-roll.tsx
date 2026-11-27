@@ -7,7 +7,8 @@ import { type Product } from '@/types';
 import { CountryFlag } from '@/components/ui/country-flag';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 
 type BinpackItem = {
     x: number;
@@ -929,7 +930,7 @@ export function ProductRoll({
                                                                                         aria-label={`Supprimer complètement ${product.name}`}
                                                                                         onClick={() => removeProduct(product)}
                                                                                     >
-                                                                                        <Trash2 className="h-4 w-4" />
+                                                                                        <DeleteIcon className="h-4 w-4" />
                                                                                     </Button>
                                                                                 )}
                                                                             </>

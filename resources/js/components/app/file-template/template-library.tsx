@@ -5,7 +5,8 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { Copy, Save, Trash2 } from 'lucide-react';
+import { Copy, Save } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { FileFormatField } from './export-controls';
 import { FileBlocksEditor, FilenameRuleField } from './file-template-editor';
@@ -395,7 +396,7 @@ export function TemplateLibrary({
                     disabled={disabled || busy || !selected}
                     onClick={() => void remove()}
                 >
-                    <Trash2 className="size-4" />
+                    <DeleteIcon className="size-4" />
                 </Button>
             </div>
             {(missing.length > 0 || unsupportedFormat) && (

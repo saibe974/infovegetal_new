@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { store } from '@/routes/password/confirm';
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useI18n } from '@/lib/i18n';
 
 export default function ConfirmPassword() {
@@ -41,7 +41,7 @@ export default function ConfirmPassword() {
                                 data-test="confirm-password-button"
                             >
                                 {processing && (
-                                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    <LoadingIcon className="h-4 w-4 animate-spin" />
                                 )}
                                 {t('Confirm password')}
                             </Button>

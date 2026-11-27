@@ -7,7 +7,8 @@ import { useI18n } from '@/lib/i18n';
 import { home } from '@/routes';
 import { store } from '@/routes/login';
 import { Form, Head, Link } from '@inertiajs/react';
-import { LoaderCircle, ShieldXIcon } from 'lucide-react';
+import { ShieldXIcon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 
 export default function Error403() {
     const { t } = useI18n();
@@ -82,7 +83,7 @@ export default function Error403() {
                                     </div>
 
                                     <Button type="submit" className="w-full" disabled={processing}>
-                                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                        {processing && <LoadingIcon className="h-4 w-4 animate-spin" />}
                                         {t('Log in')}
                                     </Button>
                                 </>

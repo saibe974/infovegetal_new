@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { type PromotionStatus } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftCircle } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { type ReactNode } from 'react';
 
 const statusLabels: Record<PromotionStatus, string> = {
@@ -31,7 +31,7 @@ export function PromotionPageHeader({ title, status, section, promotionId, actio
                 <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
                     {section && (
                         <Link href="/promotions" className="shrink-0 rounded-full text-muted-foreground hover:text-foreground" title="Retour à la liste" aria-label="Retour à la liste">
-                            <ArrowLeftCircle className="size-7" />
+                            <BackIcon className="size-7" />
                         </Link>
                     )}
                     <div className="min-w-0 shrink">

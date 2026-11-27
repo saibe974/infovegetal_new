@@ -4,16 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import { SharedData, type BreadcrumbItem, Product, PaginatedCollection, type ProductCategory } from '@/types';
 import { InfiniteScroll, usePage, router, Head } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Loader2Icon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
 import { DialogUpload } from '@/components/dialog-upload';
 import { getEffectiveUser, isAdmin, hasPermission, canViewProducerNames } from '@/lib/roles';
-import ProductsTable from '@/components/products/products-table';
+import ProductsTable, {
+    PRODUCTS_TABLE_COLUMNS_KEY,
+    defaultProductsTableColumns,
+    productsTableColumnLabels,
+} from '@/components/products/products-table';
+import { ColumnsMenu } from '@/components/columns-menu';
+import { ListToolbar } from '@/components/list-toolbar';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
 import { ProductsCardsList } from '@/components/products/products-cards-list';
 import { ProductsSmallCardsList } from '@/components/products/products-small-cards-list';
 import ProductsImportTreatment from '@/components/products/import';
 import { useI18n } from '@/lib/i18n';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import BasicSticky from 'react-sticky-el';
 import { ViewModeToggle, type ViewMode } from '@/components/ui/view-mode-toggle';
 import { ProductsFilters } from '@/components/products/products-filters';
@@ -241,6 +247,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
         const views = JSON.parse(localStorage.getItem('views') || '{}');
         return (views.products || 'table') as ViewMode;
     });
+    const productsColumns = useStoredColumns(PRODUCTS_TABLE_COLUMNS_KEY, defaultProductsTableColumns);
 
     // 'docked' : filtres épinglés en colonne à gauche de la liste ; sinon panneau du SearchSelect
     const [filtersLayout, setFiltersLayout] = useState<'popover' | 'docked'>(() => {
@@ -581,8 +588,31 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
     return (
         <>
             <Head title={t('Products')} />
-            <StickyBar
-                className='header-search z-25 mb-4'
+            <ListToolbar
+                className="header-search z-25"
+                search={
+                    <SearchSelect
+                        value={search}
+                        onChange={handleSearch}
+                        onSubmit={onSelect}
+                        onSelectOption={handleSelectOption}
+                        propositions={searchPropositionsState}
+                        loading={fetching}
+                        count={collection.meta.total}
+                        compactMobile
+                        query={q ?? ''}
+                        fixedFilters={singleFilters}
+                        filters={dockedFilters || !hasAvailableFilters ? undefined : (
+                            <ProductsFilters
+                                {...productsFiltersProps}
+                                pin={{ docked: filtersLayout === 'docked', onToggle: toggleFiltersPin }}
+                            />
+                        )}
+                        filtersActive={filtersActive}
+                        removeFilter={(key: string) => removeFilter(key as 'active' | 'category' | 'country' | 'pot' | 'height' | 'producer' | 'image' | 'promo' | 'letter' | 'cart')}
+                        clearAll={clearAllFilters}
+                    />
+                }
             >
                 {!exportView && (
                     <ViewModeToggle
@@ -594,31 +624,15 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
                         mobileMenuModes={['list', 'grid']}
                     />
                 )}
-                {/* <div className="w-200 flex-1"> */}
-                <SearchSelect
-                    className='w-auto flex-1'
-                    value={search}
-                    onChange={handleSearch}
-                    onSubmit={onSelect}
-                    onSelectOption={handleSelectOption}
-                    propositions={searchPropositionsState}
-                    loading={fetching}
-                    count={collection.meta.total}
-                    compactMobile
-                    query={q ?? ''}
-                    fixedFilters={singleFilters}
-                    filters={dockedFilters || !hasAvailableFilters ? undefined : (
-                        <ProductsFilters
-                            {...productsFiltersProps}
-                            pin={{ docked: filtersLayout === 'docked', onToggle: toggleFiltersPin }}
-                        />
-                    )}
-                    filtersActive={filtersActive}
-                    removeFilter={(key: string) => removeFilter(key as 'active' | 'category' | 'country' | 'pot' | 'height' | 'producer' | 'image' | 'promo' | 'letter' | 'cart')}
-                    clearAll={clearAllFilters}
-                />
-                {/* </div> */}
-
+                {viewMode === 'table' && !exportView && (
+                    <ColumnsMenu
+                        className="hidden sm:inline-flex"
+                        columns={productsTableColumnLabels(t)}
+                        visible={productsColumns.columns}
+                        onChange={productsColumns.setColumn}
+                        onReset={productsColumns.reset}
+                    />
+                )}
                 {(canImportExport || canBulkEdit) && !exportView && (
                     <ButtonsActions
                         className='hidden md:flex'
@@ -642,7 +656,6 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
                         export={canExport ? () => setExportView(true) : undefined}
                         exportLabel={t('Export')}
                         edit={canBulkEdit ? openBulkEdit : undefined}
-                        add={() => { }}
                     />
                 )}
                 {(canExport || canBulkEdit) && !exportView && (
@@ -653,7 +666,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
                         edit={canBulkEdit ? openBulkEdit : undefined}
                     />
                 )}
-            </StickyBar>
+            </ListToolbar>
 
             {canExport && exportView ? (
                 <ProductsExportPanel
@@ -735,7 +748,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
 
                         {singleProduct === null && uniqueCount < collection.meta.total &&
                             <div className='w-full h-50 flex items-center justify-center mt-4'>
-                                <Loader2Icon size={50} className='animate-spin text-brand-main' />
+                                <LoadingIcon size={50} className='animate-spin text-brand-main' />
                             </div>
                         }
                     </div>

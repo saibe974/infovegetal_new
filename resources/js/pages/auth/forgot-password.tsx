@@ -1,7 +1,7 @@
 // Components
 import { login } from '@/routes';
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 
 import InputError from '@/components/ui/input-error';
 import TextLink from '@/components/text-link';
@@ -51,7 +51,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     data-test="email-password-reset-link-button"
                                 >
                                     {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                                        <LoadingIcon className="h-4 w-4 animate-spin" />
                                     )}
                                     {t('Email password reset link')}
                                 </Button>

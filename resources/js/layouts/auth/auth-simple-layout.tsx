@@ -1,7 +1,7 @@
 import AppLogoIcon from '@/components/app/app-logo-icon';
 import { home } from '@/routes';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftCircle } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { type PropsWithChildren } from 'react';
 
 interface AuthLayoutProps {
@@ -21,7 +21,7 @@ export default function AuthSimpleLayout({
                 onClick={(e) => { e.preventDefault(); window.history.back(); }}
                 className='hover:text-gray-500 transition-colors duration-200 absolute top-6 left-6 md:top-10 md:left-10'
             >
-                <ArrowLeftCircle size={35} />
+                <BackIcon size={35} />
             </Link>
             <div className="w-full max-w-sm">
                 <div className="flex flex-col gap-8">

@@ -22,7 +22,6 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { normalizeBillingDefaultsToProfiles } from '@/lib/billing-defaults';
 import { useI18n } from '@/lib/i18n';
-import { DatabaseAccessIcon } from '@/lib/icons';
 import {
     BreadcrumbItem,
     type ClientSalesCondition,
@@ -32,7 +31,7 @@ import {
     type dbProduct,
 } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { TrashIcon } from 'lucide-react';
+import { DatabaseAccessIcon, DeleteIcon } from '@/lib/icons';
 import { useEffect, useMemo, useState } from 'react';
 
 type CarrierOption = {
@@ -1025,7 +1024,7 @@ export default function UserDbPage() {
                                                         setActiveIndex(0);
                                                     }}
                                                 >
-                                                    <TrashIcon className="h-4 w-4" />
+                                                    <DeleteIcon className="h-4 w-4" />
                                                 </Button>
                                             </div>
                                         );
@@ -1700,7 +1699,7 @@ export default function UserDbPage() {
                                                                                 );
                                                                             }}
                                                                         >
-                                                                            <TrashIcon className="h-4 w-4" />
+                                                                            <DeleteIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </div>
                                                                 );

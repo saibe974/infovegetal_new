@@ -7,7 +7,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import SettingsLayout from '@/layouts/settings/layout';
 import { useI18n } from '@/lib/i18n';
 import AppLayout, { withAppLayout } from '@/layouts/app-layout';
-import { Loader2Icon, UserCheck } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { Badge } from '@/components/ui/badge';
 import { Link } from '@inertiajs/react';
 import SearchSelect from '@/components/app/search-select';
@@ -16,9 +17,12 @@ import { canAccessUsers, canCreateUsers, getEffectiveUser, isDev, isAdmin, hasPe
 import usersRoutes from '@/routes/users';
 import UsersTable from '@/components/users/users-table';
 import UsersCardsList from '@/components/users/users-cards-list';
-import UsersAccordion from '@/components/users/users-accordion';
+import UsersAccordion, {
+    USERS_ACCORDION_COLUMNS_KEY,
+    defaultColumnVisibility,
+    usersAccordionColumnLabels,
+} from '@/components/users/users-accordion';
 import UsersImportTreatment from '@/components/users/import';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { ViewModeToggle, type ViewMode } from '@/components/ui/view-mode-toggle';
 import SortableTree, {
     invalidateSortableTreeMemoryCache,
@@ -28,7 +32,10 @@ import { SortableTreeItem } from '@/components/sortable-tree-item';
 import { toast } from 'sonner';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { take as impersonateTake } from '@/actions/App/Http/Controllers/ImpersonationController';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { ColumnsMenu } from '@/components/columns-menu';
+import { confirmDelete } from '@/components/confirm-delete';
+import { ListToolbar } from '@/components/list-toolbar';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
 
 type UsersImportTreatmentProps = ComponentProps<typeof UsersImportTreatment>;
 
@@ -143,7 +150,7 @@ export default withAppLayout<UsersPageProps>(
         const [search, setSearch] = useState(q || '');
         const [fetching, setFetching] = useState(false);
         const [searchPropositionsState, setSearchPropositions] = useState<string[]>(searchPropositions ?? []);
-        const [pendingDeleteUserId, setPendingDeleteUserId] = useState<number | null>(null);
+        const accordionColumns = useStoredColumns(USERS_ACCORDION_COLUMNS_KEY, defaultColumnVisibility);
 
         useEffect(() => {
             const nextUsers = dedupeUsersById(collection?.data || []);
@@ -267,15 +274,10 @@ export default withAppLayout<UsersPageProps>(
             router.visit(`/admin/users/${userId}/edit`);
         };
 
-        const handleDelete = (userId: number) => {
-            setPendingDeleteUserId(userId);
-        };
+        const handleDelete = async (userId: number, name?: string | null) => {
+            const userName = name ?? allUsers.find((user) => user.id === userId)?.name;
+            if (!(await confirmDelete({ name: userName }))) return;
 
-        const confirmDelete = () => {
-            if (pendingDeleteUserId === null) return;
-
-            const userId = pendingDeleteUserId;
-            setPendingDeleteUserId(null);
             router.delete(`/admin/users/${userId}`, {
                 preserveScroll: true,
                 preserveState: false,
@@ -566,7 +568,7 @@ export default withAppLayout<UsersPageProps>(
                                     {t(role.name)}
                                 </Badge>
                             ))}
-                            {loading && <Loader2Icon size={15} className="animate-spin" />}
+                            {loading && <LoadingIcon size={15} className="animate-spin" />}
                         </Link>
                     );
                 }}
@@ -595,19 +597,11 @@ export default withAppLayout<UsersPageProps>(
         return (
             <div>
                 <Head title="Users" />
-                <StickyBar
+                <ListToolbar
                     zIndex={20}
                     borderBottom={false}
-                    className='mb-4 users-search-sticky'
-                >
-                    <ViewModeToggle
-                        viewMode={viewMode}
-                        onViewModeChange={setViewMode}
-                        pageKey="users"
-                        modes={[/*'table', 'tree',*/ 'accordion', 'grid']}
-                        mobileMenuModes={['accordion', 'grid']}
-                    />
-                    <div className="w-200 left-0 top-1 mr-2 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+                    className="users-search-sticky"
+                    search={
                         <SearchSelect
                             value={search}
                             onChange={handleSearch}
@@ -619,8 +613,24 @@ export default withAppLayout<UsersPageProps>(
                             minQueryLength={2}
                             compactMobile
                         />
-                    </div>
-
+                    }
+                >
+                    <ViewModeToggle
+                        viewMode={viewMode}
+                        onViewModeChange={setViewMode}
+                        pageKey="users"
+                        modes={[/*'table', 'tree',*/ 'accordion', 'grid']}
+                        mobileMenuModes={['accordion', 'grid']}
+                    />
+                    {viewMode === 'accordion' && (
+                        <ColumnsMenu
+                            className="hidden sm:inline-flex"
+                            columns={usersAccordionColumnLabels(t)}
+                            visible={accordionColumns.columns}
+                            onChange={accordionColumns.setColumn}
+                            onReset={accordionColumns.reset}
+                        />
+                    )}
                     {(canImportExport || canAddUsers || canSaveOrder) && (
                         <ButtonsActions
                             cancel={hasChanges ? cancel : undefined}
@@ -649,9 +659,8 @@ export default withAppLayout<UsersPageProps>(
                                 router.visit('/admin/users/create');
                             } : undefined}
                         />
-
                     )}
-                </StickyBar>
+                </ListToolbar>
 
                 {viewMode === 'table' ? (
                     <InfiniteScroll data="collection" className=''>
@@ -733,21 +742,10 @@ export default withAppLayout<UsersPageProps>(
 
                 {uniqueCount < collection.meta.total && (viewMode === 'table' || viewMode === 'grid') &&
                     <div className='w-full h-50 flex items-center justify-center mt-4'>
-                        <Loader2Icon size={50} className='animate-spin text-brand-main' />
+                        <LoadingIcon size={50} className='animate-spin text-brand-main' />
                     </div>
                 }
 
-                <ConfirmationDialog
-                    open={pendingDeleteUserId !== null}
-                    title={t('Are you sure you want to delete this user?')}
-                    description={t('Please proceed with caution, this cannot be undone.')}
-                    confirmLabel={t('Delete')}
-                    confirmationEnabled={true}
-                    showConfirmationPreference={false}
-                    onConfirmationEnabledChange={() => {}}
-                    onCancel={() => setPendingDeleteUserId(null)}
-                    onConfirm={confirmDelete}
-                />
             </div>
 
         );

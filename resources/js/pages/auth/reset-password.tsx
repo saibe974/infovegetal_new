@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 
 import InputError from '@/components/ui/input-error';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             data-test="reset-password-button"
                         >
                             {processing && (
-                                <LoaderCircle className="h-4 w-4 animate-spin" />
+                                <LoadingIcon className="h-4 w-4 animate-spin" />
                             )}
                             {t('Reset password')}
                         </Button>

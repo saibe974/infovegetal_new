@@ -29,7 +29,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ProductsExportQuickFields } from './products-export-quick-fields';
 
@@ -789,7 +790,7 @@ export function ProductsExportPanel({
                             onClick={download}
                         >
                             {busy ? (
-                                <Loader2 className="size-4 animate-spin" />
+                                <LoadingIcon className="size-4 animate-spin" />
                             ) : (
                                 <Download className="size-4" />
                             )}

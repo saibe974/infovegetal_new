@@ -1,9 +1,11 @@
 import React from "react";
+import { confirmDelete } from '@/components/confirm-delete';
 import { Link, router } from "@inertiajs/react";
 import { useI18n } from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Edit as EditIcon, Trash as TrashIcon, UserCheck } from "lucide-react";
+import { UserCheck } from 'lucide-react';
+import { DeleteIcon, EditIcon } from '@/lib/icons';
 import { Badge } from "@/components/ui/badge";
 import { User } from "@/types";
 
@@ -44,11 +46,9 @@ export function UserCard({
 
     const handleDelete = (id: number) => {
         if (deleteUser) return deleteUser(id);
-        if (confirm(t('Êtes-vous sûr de vouloir supprimer cet utilisateur ?'))) {
-            router.visit(`/admin/users/${id}/destroy`, {
-                method: 'delete',
-            });
-        }
+        void confirmDelete({ name: user.name }).then((ok) => {
+            if (ok) router.delete(`/admin/users/${id}`, { preserveScroll: true });
+        });
     };
 
     return (
@@ -182,7 +182,7 @@ export function UserCard({
                                 }}
                                 title={t('Delete')}
                             >
-                                <TrashIcon size={16} />
+                                <DeleteIcon size={16} />
                             </Button>
                         )}
                     </div>

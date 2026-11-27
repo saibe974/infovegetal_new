@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/i18n';
 import type { SalesConditions } from '@/types';
-import { CirclePlus, TrashIcon } from 'lucide-react';
+import { AddIcon, DeleteIcon } from '@/lib/icons';
 import { useState } from 'react';
 
 type CarrierOption = {
@@ -157,7 +157,7 @@ export default function SalesConditionsForm({
                     title={t('Add condition')}
                     onClick={addCondition}
                 >
-                    <CirclePlus />
+                    <AddIcon />
                 </Button>
             )}
         </>
@@ -245,7 +245,7 @@ export default function SalesConditionsForm({
                             title={t('Delete condition')}
                             onClick={() => removeCondition(key)}
                         >
-                            <TrashIcon />
+                            <DeleteIcon />
                         </Button>
                     </div>
                 );

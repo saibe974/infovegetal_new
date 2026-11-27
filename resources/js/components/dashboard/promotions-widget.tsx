@@ -7,7 +7,8 @@ import api from '@/routes/api';
 import { index as offersIndex } from '@/routes/offers';
 import { index as promotionsIndex } from '@/routes/promotions';
 import { Link } from '@inertiajs/react';
-import { Loader2, TagIcon } from 'lucide-react';
+import { TagIcon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import {
     VIEW_OPTIONS,
     settingBool,
@@ -199,7 +200,7 @@ export function PromotionsWidget({ settings = promotionsWidgetSettings.defaults 
         <div className="flex h-full min-h-0 flex-col">
             <div className="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground">
                 <span>{loading ? '' : t(':count promotion(s)').replace(':count', String(total))}</span>
-                {loading && <Loader2 className="size-4 animate-spin" />}
+                {loading && <LoadingIcon className="size-4 animate-spin" />}
             </div>
             <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">
                 {!loading && items.length === 0 ? (

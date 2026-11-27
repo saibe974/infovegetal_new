@@ -1,7 +1,7 @@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Form, Head } from '@inertiajs/react';
-import { ArrowLeftCircle } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Link } from "@inertiajs/react"
 import { FormField } from '@/components/ui/form-field';
@@ -33,7 +33,7 @@ export default withAppLayout(breadcrumbs, false, () => {
                             onClick={(e) => { e.preventDefault(); window.history.back(); }}
                             className='hover:text-gray-500 transition-colors duration-200'
                         >
-                            <ArrowLeftCircle size={35} />
+                            <BackIcon size={35} />
                         </Link>
                     </div>
                 </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useI18n } from '@/lib/i18n';
@@ -209,7 +209,7 @@ export function ProductImportConfigurator({ dbProductId, uploadId, importError }
 
             {(loading || !analysis) && (
                 <div className="flex items-center gap-2 rounded border p-3 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <LoadingIcon className="h-4 w-4 animate-spin" />
                     {t('Analyzing sample file...')}
                 </div>
             )}
@@ -331,7 +331,7 @@ export function ProductImportConfigurator({ dbProductId, uploadId, importError }
                             {t('Reanalyze')}
                         </Button>
                         <Button type="button" onClick={saveConfiguration} disabled={saving || loading || missingRequiredFields.length > 0}>
-                            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {saving && <LoadingIcon className="mr-2 h-4 w-4 animate-spin" />}
                             {t('Save mapping')}
                         </Button>
                     </div>

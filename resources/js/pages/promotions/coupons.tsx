@@ -1,4 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { confirmDelete } from '@/components/confirm-delete';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { SaveButton } from '@/components/save-button';
@@ -10,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type CouponDiscountType, type CouponFunder, type CouponScope, type Promotion, type PromotionCoupon } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, Check, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
+import { AddIcon, DeleteIcon } from '@/lib/icons';
 import { FormEvent, useState } from 'react';
 
 type Props = { promotion: Promotion; coupons: PromotionCoupon[] };
@@ -135,12 +137,12 @@ function CouponFields({ data, setData, errors, responsibleName }: {
 function ExistingCoupon({ promotion, coupon }: { promotion: Promotion; coupon: PromotionCoupon }) {
     const { data, setData, put, processing, errors, isDirty } = useForm<CouponFormData>(couponFormData(coupon));
     const submit = (event: FormEvent) => { event.preventDefault(); put(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
-    const remove = () => { if (window.confirm(`Supprimer le coupon ${coupon.code} ?`)) router.delete(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
+    const remove = async () => { if (await confirmDelete({ name: coupon.code })) router.delete(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
 
     return <Card>
         <CardHeader className="flex-row items-start justify-between gap-4">
             <div><div className="flex items-center gap-2"><CardTitle>{coupon.code}</CardTitle><Badge variant={coupon.active ? 'outline' : 'secondary'}>{coupon.active ? 'Actif' : 'Inactif'}</Badge></div><CardDescription>Dates vides : héritage automatique de la promotion.</CardDescription></div>
-            <Button type="button" variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={remove} aria-label={`Supprimer ${coupon.code}`} title="Supprimer le coupon"><Trash2 /></Button>
+            <Button type="button" variant="destructive-outline" size="icon" onClick={remove} aria-label={`Supprimer ${coupon.code}`} title="Supprimer le coupon"><DeleteIcon /></Button>
         </CardHeader>
         <CardContent>
             <form onSubmit={submit} className="space-y-4"><CouponFields data={data} setData={setData} errors={errors} responsibleName={promotion.responsible?.name} /><div className="flex justify-end"><SaveButton saving={processing} dirty={isDirty}><Check />Enregistrer</SaveButton></div></form>
@@ -164,13 +166,13 @@ export default withAppLayout<Props>(
                 promotionId={promotion.id}
                 title={promotion.title}
                 status={promotion.status}
-                actions={<Button type="button" onClick={() => setCreating(true)} disabled={creating}><Plus />Ajouter un coupon</Button>}
+                actions={<Button type="button" onClick={() => setCreating(true)} disabled={creating}><AddIcon />Ajouter un coupon</Button>}
             />
             <div className="promotion-workspace">
                 <div className="space-y-6">
                     {creating && Object.keys(errors).length > 0 && <Alert variant="destructive"><AlertCircle /><AlertTitle>Coupon non enregistré</AlertTitle><AlertDescription>Vérifiez les champs signalés.</AlertDescription></Alert>}
                     <div className="grid items-start gap-6 xl:grid-cols-2">
-                    {creating && <Card><CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-5" />Nouveau coupon</CardTitle><CardDescription>Le code est commun à tous les clients pour cette première version.</CardDescription></CardHeader><CardContent><form onSubmit={submit} className="space-y-5"><CouponFields data={data} setData={setData} errors={errors} responsibleName={promotion.responsible?.name} /><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeCreation} disabled={processing}>Annuler</Button><Button disabled={processing}><Plus />Créer le coupon</Button></div></form></CardContent></Card>}
+                    {creating && <Card><CardHeader><CardTitle className="flex items-center gap-2"><AddIcon className="size-5" />Nouveau coupon</CardTitle><CardDescription>Le code est commun à tous les clients pour cette première version.</CardDescription></CardHeader><CardContent><form onSubmit={submit} className="space-y-5"><CouponFields data={data} setData={setData} errors={errors} responsibleName={promotion.responsible?.name} /><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeCreation} disabled={processing}>Annuler</Button><Button disabled={processing}><AddIcon />Créer le coupon</Button></div></form></CardContent></Card>}
                     {coupons.length === 0 ? (!creating && <div className="rounded-lg border border-dashed p-10 text-center xl:col-span-2 text-sm text-muted-foreground"><p className="font-medium text-foreground">Pas de coupon</p><p className="mt-1">La promotion peut rester une simple sélection de produits. Utilisez « Ajouter un coupon » pour en créer un.</p></div>) : coupons.map((coupon) => <ExistingCoupon key={coupon.id} promotion={promotion} coupon={coupon} />)}
                     </div>
                 </div>

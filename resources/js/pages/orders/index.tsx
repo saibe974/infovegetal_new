@@ -7,16 +7,10 @@ import {
     type CartSummary,
     type ColumnVisibility,
 } from '@/components/cart/carts-list';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { ColumnsMenu } from '@/components/columns-menu';
+import { ListToolbar } from '@/components/list-toolbar';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -25,7 +19,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import {
     ViewModeToggle,
     type ViewMode,
@@ -35,7 +28,8 @@ import { useI18n } from '@/lib/i18n';
 import { formatCurrency } from '@/lib/utils';
 import { type BreadcrumbItem, type PaginatedCollection } from '@/types';
 import { Head, InfiniteScroll, router } from '@inertiajs/react';
-import { DownloadIcon, Settings2, XIcon } from 'lucide-react';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
+import { RemoveIcon } from '@/lib/icons';
 import { useMemo, useState } from 'react';
 
 type Filters = {
@@ -73,18 +67,6 @@ const defaultColumns = Object.fromEntries(
     COLUMN_KEYS.map((key) => [key, true]),
 ) as ColumnVisibility;
 
-const readStoredColumns = (): ColumnVisibility => {
-    if (typeof window === 'undefined') return defaultColumns;
-    try {
-        const stored = JSON.parse(
-            localStorage.getItem(COLUMNS_STORAGE_KEY) || '{}',
-        ) as Partial<ColumnVisibility>;
-        return { ...defaultColumns, ...stored };
-    } catch {
-        return defaultColumns;
-    }
-};
-
 const readStoredView = (): OrdersView => {
     if (typeof window === 'undefined') return 'table';
     try {
@@ -110,13 +92,14 @@ export default withAppLayout<Props>(
         const { t } = useI18n();
         const [search, setSearch] = useState('');
         const [view, setView] = useState<OrdersView>(readStoredView);
-        const [columns, setColumns] =
-            useState<ColumnVisibility>(readStoredColumns);
-
-        const saveColumns = (next: ColumnVisibility) => {
-            setColumns(next);
-            localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(next));
-        };
+        const {
+            columns,
+            setColumn,
+            reset: resetColumns,
+        } = useStoredColumns<keyof ColumnVisibility>(
+            COLUMNS_STORAGE_KEY,
+            defaultColumns,
+        );
 
         // Les mêmes réglages que le widget, pilotés ici par la page.
         const settings = useMemo(
@@ -225,8 +208,8 @@ export default withAppLayout<Props>(
         return (
             <>
                 <Head title={t('Orders')} />
-                <StickyBar className="mb-4">
-                    <div className="w-200 flex-1">
+                <ListToolbar
+                    search={
                         <SearchSelect
                             value={search}
                             onChange={setSearch}
@@ -238,7 +221,8 @@ export default withAppLayout<Props>(
                                 'Search by number, client, email or comment',
                             )}
                         />
-                    </div>
+                    }
+                >
                     <ViewModeToggle
                         viewMode={view}
                         onViewModeChange={(mode: ViewMode) =>
@@ -248,57 +232,17 @@ export default withAppLayout<Props>(
                         modes={['table', 'list', 'grid']}
                         mobileMenuModes={['list', 'grid']}
                     />
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="p-2"
-                                title={t('Choisir les colonnes')}
-                                aria-label={t('Choisir les colonnes')}
-                            >
-                                <Settings2 />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60">
-                            <DropdownMenuLabel>
-                                {t('Colonnes affichees')}
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            {COLUMN_KEYS.map((key) => (
-                                <DropdownMenuCheckboxItem
-                                    key={key}
-                                    checked={columns[key]}
-                                    onCheckedChange={(checked) =>
-                                        saveColumns({
-                                            ...columns,
-                                            [key]: Boolean(checked),
-                                        })
-                                    }
-                                    onSelect={(event) => event.preventDefault()}
-                                >
-                                    {t(COLUMN_LABELS[key])}
-                                </DropdownMenuCheckboxItem>
-                            ))}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onSelect={() => saveColumns(defaultColumns)}
-                            >
-                                {t('Reinitialiser les colonnes')}
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="p-2"
-                        title={t('Export CSV')}
-                    >
-                        <a href={exportUrl()} aria-label={t('Export CSV')}>
-                            <DownloadIcon />
-                        </a>
-                    </Button>
-                </StickyBar>
+                    <ColumnsMenu
+                        columns={COLUMN_KEYS.map((key) => ({
+                            key,
+                            label: t(COLUMN_LABELS[key]),
+                        }))}
+                        visible={columns}
+                        onChange={setColumn}
+                        onReset={resetColumns}
+                    />
+                    <ButtonsActions export={exportUrl()} />
+                </ListToolbar>
 
                 <div className="mb-4 flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -390,7 +334,7 @@ export default withAppLayout<Props>(
                                 className="h-9"
                                 onClick={resetFilters}
                             >
-                                <XIcon className="size-4" />
+                                <RemoveIcon className="size-4" />
                                 {t('Reset filters')}
                             </Button>
                         )}

@@ -8,7 +8,8 @@ import AuthLayout from '@/layouts/auth-layout';
 import { register } from '@/routes';
 import { request } from '@/routes/password';
 import { Form, Head } from '@inertiajs/react';
-import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 
@@ -110,7 +111,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 data-test="login-button"
                             >
                                 {processing && (
-                                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    <LoadingIcon className="h-4 w-4 animate-spin" />
                                 )}
                                 {t('Log in')}
                             </Button>

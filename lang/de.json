@@ -581,5 +581,10 @@
     "Not invoiced": "Nicht abgerechnet",
     "Updated from": "Aktualisiert vom",
     "to": "bis",
-    "Reset filters": "Filter zurücksetzen"
+    "Reset filters": "Filter zurücksetzen",
+    "Delete this item?": "Dieses Element löschen?",
+    "« :name » will be permanently deleted.": "„:name“ wird endgültig gelöscht.",
+    "This action cannot be undone.": "Diese Aktion kann nicht rückgängig gemacht werden.",
+    "Import": "Importieren",
+    "Back": "Zurück"
 }

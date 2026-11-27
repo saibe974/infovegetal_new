@@ -24,7 +24,8 @@ import {
     type SalesConditionProfile,
     type SalesConditions,
 } from '@/types';
-import { ChevronUp, TrashIcon, UserIcon } from 'lucide-react';
+import { ChevronUp, UserIcon } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useEffect, useMemo } from 'react';
 import { ButtonsActions } from '../buttons-actions';
 import { formatSalesConditionsSummary } from './billing-utils';
@@ -374,7 +375,7 @@ export default function BillingConditionsEditor({
                                                             )
                                                         }
                                                     >
-                                                        <TrashIcon className="h-4 w-4" />
+                                                        <DeleteIcon className="h-4 w-4" />
                                                     </Button>
                                                 ) : null}
                                             </div>

@@ -4,7 +4,8 @@ import { useI18n } from '@/lib/i18n';
 import api from '@/routes/api';
 import { index as usersIndex, show as usersShow } from '@/routes/users';
 import { Link } from '@inertiajs/react';
-import { Loader2, LogInIcon } from 'lucide-react';
+import { LogInIcon } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import {
     VIEW_OPTIONS,
     settingBool,
@@ -171,7 +172,7 @@ export function RecentLoginsWidget({ settings = recentLoginsWidgetSettings.defau
         <div className="flex h-full min-h-0 flex-col">
             {loading && (
                 <div className="flex items-center justify-end px-3 py-2">
-                    <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    <LoadingIcon className="size-4 animate-spin text-muted-foreground" />
                 </div>
             )}
             <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">

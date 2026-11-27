@@ -1,15 +1,16 @@
-import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import SearchSelect from '@/components/app/search-select';
+import { ButtonsActions } from '@/components/buttons-actions';
+import { ListToolbar } from '@/components/list-toolbar';
+import { RowActions } from '@/components/row-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { withAppLayout } from '@/layouts/app-layout';
+import { RemoveIcon } from '@/lib/icons';
 import { type PaginatedCollection, type Promotion, type PromotionStatus, type PromotionVisibility } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Edit3, Plus, Search, Trash2 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 
 type Props = {
     collection: PaginatedCollection<Promotion>;
@@ -47,63 +48,82 @@ export default withAppLayout(
     [{ title: 'Promotions', href: '/promotions' }],
     false,
     ({ collection, filters, canCreate }: Props) => {
-        const [q, setQ] = useState(filters.q ?? '');
-        const [status, setStatus] = useState(filters.status || 'all');
-        const [visibility, setVisibility] = useState(filters.visibility || 'all');
-        const [toDelete, setToDelete] = useState<Promotion | null>(null);
-        const [deleting, setDeleting] = useState(false);
-        const confirmDelete = () => {
-            if (!toDelete) return;
-            setDeleting(true);
-            router.delete(`/promotions/${toDelete.id}`, {
-                preserveScroll: true,
-                onFinish: () => { setDeleting(false); setToDelete(null); },
-            });
+        const [search, setSearch] = useState('');
+
+        const visit = (next: Partial<Props['filters']>) => {
+            const merged = { ...filters, ...next };
+            router.get('/promotions', {
+                q: merged.q?.trim() || undefined,
+                status: merged.status && merged.status !== 'all' ? merged.status : undefined,
+                visibility: merged.visibility && merged.visibility !== 'all' ? merged.visibility : undefined,
+            }, { preserveState: false, preserveScroll: true, replace: true });
         };
 
-        const applyFilters = (event?: FormEvent) => {
-            event?.preventDefault();
-            router.get('/promotions', {
-                q: q.trim() || undefined,
-                status: status === 'all' ? undefined : status,
-                visibility: visibility === 'all' ? undefined : visibility,
-            }, { preserveState: true, replace: true });
+        const onSearchSubmit = (value: string, options?: { force?: boolean }) => {
+            const trimmed = (value ?? '').trim();
+            if (!options?.force && trimmed.length === 0) return;
+            setSearch('');
+            visit({ q: trimmed });
         };
+
+        const hasFilters = !!filters.q || !!filters.status || !!filters.visibility;
+
+        const deleteDescription = (promotion: Promotion) =>
+            `« ${promotion.title} » sera supprimée avec sa page, ses coupons et ses mailings. ${['active', 'scheduled'].includes(promotion.status) ? 'Elle est publiée : sa page et ses coupons cesseront immédiatement de fonctionner. ' : ''}Les commandes déjà passées ne sont pas modifiées.`;
 
         return (
             <>
                 <Head title="Promotions" />
 
-                <PromotionPageHeader
-                    title="Promotions"
-                    actions={canCreate && (
-                        <Button asChild>
-                            <Link href="/promotions/create"><Plus />Créer une promotion</Link>
+                <ListToolbar
+                    search={
+                        <SearchSelect
+                            value={search}
+                            onChange={setSearch}
+                            onSubmit={onSearchSubmit}
+                            propositions={[]}
+                            count={collection.meta?.total ?? collection.data.length}
+                            query={filters.q ?? ''}
+                            placeholder="Titre, URL ou responsable"
+                        />
+                    }
+                >
+                    {canCreate && (
+                        <ButtonsActions
+                            addLabel="Créer une promotion"
+                            add={() => router.visit('/promotions/create')}
+                        />
+                    )}
+                </ListToolbar>
+
+                <div className="mb-4 flex flex-wrap items-end gap-3">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        Statut
+                        <Select value={filters.status || 'all'} onValueChange={(status) => visit({ status })}>
+                            <SelectTrigger className="h-9 w-52"><SelectValue placeholder="Tous les statuts" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Tous les statuts</SelectItem>
+                                {Object.entries(statusLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        Visibilité
+                        <Select value={filters.visibility || 'all'} onValueChange={(visibility) => visit({ visibility })}>
+                            <SelectTrigger className="h-9 w-52"><SelectValue placeholder="Toutes les visibilités" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Toutes les visibilités</SelectItem>
+                                {Object.entries(visibilityLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                    {hasFilters && (
+                        <Button type="button" variant="ghost" size="sm" className="h-9" onClick={() => visit({ q: '', status: '', visibility: '' })}>
+                            <RemoveIcon className="size-4" />
+                            Réinitialiser les filtres
                         </Button>
                     )}
-                />
-
-                <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-[minmax(220px,1fr)_220px_220px_auto]">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-                        <Input value={q} onChange={(event) => setQ(event.target.value)} className="pl-9" placeholder="Titre, URL ou responsable" />
-                    </div>
-                    <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger><SelectValue placeholder="Tous les statuts" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tous les statuts</SelectItem>
-                            {Object.entries(statusLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    <Select value={visibility} onValueChange={setVisibility}>
-                        <SelectTrigger><SelectValue placeholder="Toutes les visibilités" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Toutes les visibilités</SelectItem>
-                            {Object.entries(visibilityLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    <Button type="submit" variant="outline">Filtrer</Button>
-                </form>
+                </div>
 
                 {collection.data.length === 0 ? (
                     <div className="rounded-lg border border-dashed p-12 text-center">
@@ -137,25 +157,12 @@ export default withAppLayout(
                                         {promotion.ends_at && <div className="text-xs text-muted-foreground">au {formatDate(promotion.ends_at)}</div>}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button asChild size="icon" variant="outline">
-                                                <Link aria-label={`Modifier ${promotion.title}`} href={`/promotions/${promotion.id}/edit/general`}><Edit3 /></Link>
-                                            </Button>
-                                            {canCreate && (
-                                                <Button
-                                                    type="button"
-                                                    size="icon"
-                                                    variant="outline"
-                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                                    aria-label={`Supprimer ${promotion.title}`}
-                                                    title="Supprimer la promotion"
-                                                    disabled={deleting}
-                                                    onClick={() => setToDelete(promotion)}
-                                                >
-                                                    <Trash2 />
-                                                </Button>
-                                            )}
-                                        </div>
+                                        <RowActions
+                                            edit={`/promotions/${promotion.id}/edit/general`}
+                                            delete={canCreate ? `/promotions/${promotion.id}` : undefined}
+                                            name={promotion.title}
+                                            confirm={{ title: 'Supprimer la promotion ?', description: deleteDescription(promotion) }}
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -163,19 +170,6 @@ export default withAppLayout(
                     </Table>
                 )}
 
-                <ConfirmationDialog
-                    open={toDelete !== null}
-                    title="Supprimer la promotion ?"
-                    description={toDelete
-                        ? `« ${toDelete.title} » sera supprimée avec sa page, ses coupons et ses mailings. ${['active', 'scheduled'].includes(toDelete.status) ? 'Elle est publiée : sa page et ses coupons cesseront immédiatement de fonctionner. ' : ''}Les commandes déjà passées ne sont pas modifiées.`
-                        : ''}
-                    confirmLabel={deleting ? 'Suppression…' : 'Supprimer'}
-                    confirmationEnabled
-                    showConfirmationPreference={false}
-                    onConfirmationEnabledChange={() => undefined}
-                    onCancel={() => setToDelete(null)}
-                    onConfirm={confirmDelete}
-                />
 
                 {(collection.links.prev || collection.links.next) && (
                     <div className="mt-4 flex justify-end gap-2">

@@ -1,20 +1,8 @@
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import * as Flags from 'country-flag-icons/react/3x2';
-import {
-    Camera,
-    CameraOff,
-    Diameter,
-    EyeOff,
-    FolderTree,
-    Loader2,
-    MoveVertical,
-    SearchIcon,
-    ShoppingCart,
-    SlidersHorizontalIcon,
-    X,
-    Zap,
-} from 'lucide-react';
+import { Camera, CameraOff, Diameter, EyeOff, FolderTree, MoveVertical, SearchIcon, ShoppingCart, SlidersHorizontalIcon, X, Zap } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import {
     ReactElement,
     ReactNode,
@@ -637,7 +625,7 @@ export default function SearchSelect({
                                 {/* <Heading title={t('Propositions')} /> */}
                                 {loading ? (
                                     <div className="flex items-center justify-center py-2 text-muted-foreground">
-                                        <Loader2
+                                        <LoadingIcon
                                             className="mr-2 animate-spin"
                                             size={16}
                                         />{' '}

@@ -1,22 +1,23 @@
-import { useI18n } from '@/lib/i18n';
 import {
-    CirclePlus,
-    EyeIcon,
-    Loader2Icon,
-    PencilIcon,
-    RefreshCw,
-    RotateCcw,
+    AddIcon,
+    CancelIcon,
+    DeleteIcon,
+    EditIcon,
+    ExportIcon,
+    LoadingIcon,
+    RefreshIcon,
     SaveIcon,
-    TrashIcon,
-    UploadIcon,
-    UserRound,
-} from 'lucide-react';
+    ViewIcon,
+} from '@/lib/icons';
+import { useI18n } from '@/lib/i18n';
+import { UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SaveButton } from './save-button';
 import { Button } from './ui/button';
 
 type Props = {
     import?: ReactNode;
+    /** URL de téléchargement (lien) ou action (ex. ouvrir un panneau d'export). */
     export?: string | (() => void);
     exportLabel?: string;
     preview?: () => void;
@@ -26,6 +27,7 @@ type Props = {
     reset?: () => void;
     edit?: () => void;
     add?: () => void;
+    addLabel?: string;
     delete?: () => void;
     impersonate?: () => void;
     saving?: boolean;
@@ -36,6 +38,10 @@ type Props = {
     className?: string;
 };
 
+/**
+ * Boutons d'action standard des barres d'outils : icône seule + infobulle,
+ * toujours dans le même ordre et avec les mêmes icônes (voir lib/action-icons).
+ */
 export function ButtonsActions({
     import: onImport,
     export: onExport,
@@ -47,6 +53,7 @@ export function ButtonsActions({
     reset: onReset,
     edit: onEdit,
     add: onAdd,
+    addLabel,
     delete: onDelete,
     impersonate: onImpersonate,
     saving,
@@ -56,6 +63,8 @@ export function ButtonsActions({
     className,
 }: Props) {
     const { t } = useI18n();
+    const exportText = exportLabel ?? t('Export CSV');
+    const addText = addLabel ?? t('Add');
 
     return (
         <div
@@ -67,10 +76,11 @@ export function ButtonsActions({
                     onClick={onCancel}
                     variant={'destructive-outline'}
                     title={t('Cancel')}
+                    aria-label={t('Cancel')}
                     disabled={saving}
                     size={'icon'}
                 >
-                    <RotateCcw size={10} />
+                    <CancelIcon />
                 </Button>
             )}
 
@@ -80,35 +90,47 @@ export function ButtonsActions({
                     onClick={onReset}
                     variant={'destructive-outline'}
                     title={t('Reset to defaults')}
+                    aria-label={t('Reset to defaults')}
                     disabled={saving}
                     size={'icon'}
                 >
-                    <RotateCcw />
+                    <CancelIcon />
                 </Button>
             )}
 
             {onImport && onImport}
 
-            {onExport && (
+            {typeof onExport === 'string' && (
+                <Button
+                    asChild
+                    variant={'outline'}
+                    title={exportText}
+                    size={'icon'}
+                >
+                    <a
+                        href={onExport}
+                        aria-label={exportText}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <ExportIcon />
+                    </a>
+                </Button>
+            )}
+
+            {typeof onExport === 'function' && (
                 <Button
                     type="button"
                     onClick={(e) => {
                         e.stopPropagation();
-                        if (typeof onExport === 'function') onExport();
+                        onExport();
                     }}
                     variant={'outline'}
-                    title={exportLabel ?? t('Export CSV')}
-                    aria-label={exportLabel ?? t('Export CSV')}
+                    title={exportText}
+                    aria-label={exportText}
                     disabled={saving}
                     size={'icon'}
                 >
-                    <a
-                        href={
-                            typeof onExport === 'string' ? onExport : undefined
-                        }
-                    >
-                        <UploadIcon />
-                    </a>
+                    <ExportIcon />
                 </Button>
             )}
 
@@ -121,10 +143,11 @@ export function ButtonsActions({
                     }}
                     variant={'outline'}
                     title={t('Preview')}
+                    aria-label={t('Preview')}
                     disabled={saving}
                     size={'icon'}
                 >
-                    <EyeIcon />
+                    <ViewIcon />
                 </Button>
             )}
 
@@ -137,13 +160,14 @@ export function ButtonsActions({
                     }}
                     variant={'outline'}
                     title={t('Refresh')}
+                    aria-label={t('Refresh')}
                     disabled={saving || refreshing}
                     size={'icon'}
                 >
                     {refreshing ? (
-                        <Loader2Icon className="animate-spin" />
+                        <LoadingIcon className="animate-spin" />
                     ) : (
-                        <RefreshCw />
+                        <RefreshIcon />
                     )}
                 </Button>
             )}
@@ -161,7 +185,7 @@ export function ButtonsActions({
                     disabled={saving}
                     size={'icon'}
                 >
-                    <PencilIcon />
+                    <EditIcon />
                 </Button>
             )}
 
@@ -173,11 +197,12 @@ export function ButtonsActions({
                         onSave();
                     }}
                     title={t('Save')}
+                    aria-label={t('Save')}
                     dirty={dirty}
                     saving={saving}
                     disabled={saveDisabled}
                     size={'icon'}
-                    className="bg-green-700 text-white hover:bg-green-800"
+                    className={saveButtonClass}
                 >
                     <SaveIcon />
                 </SaveButton>
@@ -190,13 +215,14 @@ export function ButtonsActions({
                         e.stopPropagation();
                         onAdd();
                     }}
-                    title={t('Add')}
+                    title={addText}
+                    aria-label={addText}
                     disabled={saving}
                     size={'icon'}
                     variant={'outline'}
-                    className="border-green-500 text-green-500 hover:bg-green-500/30 hover:text-green-500"
+                    className={addButtonClass}
                 >
-                    <CirclePlus />
+                    <AddIcon />
                 </Button>
             )}
 
@@ -209,10 +235,11 @@ export function ButtonsActions({
                     }}
                     variant={'destructive-outline'}
                     title={t('Delete')}
+                    aria-label={t('Delete')}
                     disabled={saving}
                     size={'icon'}
                 >
-                    <TrashIcon />
+                    <DeleteIcon />
                 </Button>
             )}
 
@@ -225,6 +252,7 @@ export function ButtonsActions({
                     }}
                     variant={'outline'}
                     title={t('Impersonate')}
+                    aria-label={t('Impersonate')}
                     disabled={saving}
                     size={'icon'}
                 >
@@ -234,3 +262,10 @@ export function ButtonsActions({
         </div>
     );
 }
+
+/** Style du bouton « Ajouter » (réutilisable sur un lien `Button asChild`). */
+export const addButtonClass =
+    'border-green-500 text-green-500 hover:bg-green-500/30 hover:text-green-500';
+
+/** Style du bouton « Enregistrer » icône. */
+export const saveButtonClass = 'bg-green-700 text-white hover:bg-green-800';

@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type PaginatedCollection, type Promotion, type PromotionAudienceMode, type PromotionAudienceUser } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, Check, Mail, MailX, Plus, Trash2, Users } from 'lucide-react';
+import { AlertCircle, Check, Mail, MailX, Plus, Users } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { FormEvent, useEffect, useState } from 'react';
 
 type Props = {
@@ -191,10 +192,10 @@ export default withAppLayout<Props>(
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2"><h2 className="font-semibold">Utilisateurs sélectionnés</h2><Badge variant="outline">{data.user_ids.length}</Badge></div>
                                 <Button type="button" variant="outline" size="sm" disabled={processing || data.user_ids.length === 0} onClick={() => requestRemoval({ type: 'all' })}>
-                                    <Trash2 />Vider la sélection
+                                    <DeleteIcon />Vider la sélection
                                 </Button>
                             </div>
-                            {selectedDetails.length === 0 ? <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">Ajoutez des utilisateurs depuis la liste.</div> : <div className="space-y-2">{selectedDetails.map((user) => <div key={user.id} className="flex items-center gap-3 rounded-lg border bg-card p-3"><div className={`rounded-full p-2 ${user.mailing ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{user.mailing ? <Mail className="size-4" /> : <MailX className="size-4" />}</div><ClientSummary user={user} /><Button type="button" variant="ghost" size="icon" disabled={processing} aria-label={`Retirer ${user.name} de la sélection`} onClick={() => requestRemoval({ type: 'single', user })}><Trash2 /></Button></div>)}</div>}
+                            {selectedDetails.length === 0 ? <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">Ajoutez des utilisateurs depuis la liste.</div> : <div className="space-y-2">{selectedDetails.map((user) => <div key={user.id} className="flex items-center gap-3 rounded-lg border bg-card p-3"><div className={`rounded-full p-2 ${user.mailing ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{user.mailing ? <Mail className="size-4" /> : <MailX className="size-4" />}</div><ClientSummary user={user} /><Button type="button" variant="ghost" size="icon" disabled={processing} aria-label={`Retirer ${user.name} de la sélection`} onClick={() => requestRemoval({ type: 'single', user })}><DeleteIcon /></Button></div>)}</div>}
                         </div>
                     </div>}
                 </div>

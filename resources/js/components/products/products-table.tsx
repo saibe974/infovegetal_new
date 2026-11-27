@@ -1,19 +1,12 @@
-import React, { useContext, useState } from "react";
+import React, { useContext } from "react";
 import { Table, TableBody, TableHeader, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { router, usePage } from '@inertiajs/react';
-import { Button } from "@/components/ui/button";
 import { Badge } from '@/components/ui/badge';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { CircleSlash2, EditIcon, MoveVertical, Settings2, Sprout, TrashIcon, Zap } from 'lucide-react';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
+import { CircleSlash2, MoveVertical, Sprout, Zap } from 'lucide-react';
+import { RowActions } from '@/components/row-actions';
+import products from '@/routes/products';
 import { type Product, PaginatedCollection, SharedData } from '@/types';
 import { useI18n } from "@/lib/i18n";
 import { CartContext } from "../cart/cart.context";
@@ -23,10 +16,12 @@ import { formatCurrency } from '@/lib/utils';
 import { CountryFlag } from '@/components/ui/country-flag';
 import { useCartAutoOpen } from '@/components/cart/use-cart-auto-open';
 
-type OptionalColumn = 'ref' | 'image' | 'name' | 'producer' | 'potHeight' | 'price' | 'actions';
-type ColumnVisibility = Record<OptionalColumn, boolean>;
+export type ProductsTableColumn = 'ref' | 'image' | 'name' | 'producer' | 'potHeight' | 'price' | 'actions';
+type OptionalColumn = ProductsTableColumn;
 
-const defaultColumnVisibility: ColumnVisibility = {
+export const PRODUCTS_TABLE_COLUMNS_KEY = 'productsTableColumns';
+
+export const defaultProductsTableColumns: Record<ProductsTableColumn, boolean> = {
     ref: true,
     image: true,
     name: true,
@@ -62,65 +57,14 @@ export default function ProductsTable({ collection, canEdit = false, canDelete =
         window.location.href = buildShowUrl(id);
     }
 
-    const handleEditClick = (e: React.MouseEvent, id: number) => {
-        e.stopPropagation();
-        window.location.href = `/admin/products/${id}/edit`;
-    }
-
-    const handleDeleteClick = (e: React.MouseEvent, id: number) => {
-        e.stopPropagation();
-        if (confirm('Are you sure?')) {
-            window.location.href = `/admin/products/${id}/destroy`;
-        }
-    }
 
     const { addToCart, items } = useContext(CartContext);
     const openCartAfterAdd = useCartAutoOpen();
 
-    const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
-        if (typeof window === 'undefined') return defaultColumnVisibility;
-
-        try {
-            const stored = JSON.parse(
-                localStorage.getItem('productsTableColumns') || '{}',
-            ) as Partial<ColumnVisibility>;
-
-            return {
-                ref: stored.ref ?? true,
-                image: stored.image ?? true,
-                name: stored.name ?? true,
-                producer: stored.producer ?? true,
-                potHeight: stored.potHeight ?? true,
-                price: stored.price ?? true,
-                actions: stored.actions ?? true,
-            };
-        } catch {
-            return defaultColumnVisibility;
-        }
-    });
-
-    const saveVisibleColumns = (columns: ColumnVisibility) => {
-        setVisibleColumns(columns);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('productsTableColumns', JSON.stringify(columns));
-        }
-    };
-
-    const handleColumnVisibilityChange = (column: OptionalColumn, visible: boolean) => {
-        saveVisibleColumns({ ...visibleColumns, [column]: visible });
-    };
-
-    const resetColumns = () => saveVisibleColumns(defaultColumnVisibility);
-
-    const configurableColumns: Array<{ key: OptionalColumn; label: string }> = [
-        { key: 'ref', label: t('Ref') },
-        { key: 'image', label: t('Image') },
-        { key: 'name', label: t('Name') },
-        { key: 'producer', label: t('Producer') },
-        { key: 'potHeight', label: `${t('Pot')} / ${t('Height')}` },
-        { key: 'price', label: t('Price') },
-        { key: 'actions', label: t('Actions') },
-    ];
+    const { columns: visibleColumns } = useStoredColumns<OptionalColumn>(
+        PRODUCTS_TABLE_COLUMNS_KEY,
+        defaultProductsTableColumns,
+    );
 
     const filterByProducer = (e: React.MouseEvent, producerId: number) => {
         e.stopPropagation();
@@ -138,48 +82,7 @@ export default function ProductsTable({ collection, canEdit = false, canDelete =
             <TableHeader>
                 <TableRow>
                     <SortableTableHead field='ref'>
-                        <div className="flex items-center gap-1">
-                            <span>Ref</span>
-                            <span
-                                onPointerDown={(e) => e.stopPropagation()}
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            size="icon"
-                                            variant="ghost"
-                                            className="size-7"
-                                            title={t('Choisir les colonnes')}
-                                            aria-label={t('Choisir les colonnes')}
-                                        >
-                                            <Settings2 className="size-4" />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="start" className="w-56">
-                                        <DropdownMenuLabel>{t('Colonnes affichees')}</DropdownMenuLabel>
-                                        <DropdownMenuSeparator />
-                                        {configurableColumns.map((column) => (
-                                            <DropdownMenuCheckboxItem
-                                                key={column.key}
-                                                checked={visibleColumns[column.key]}
-                                                onCheckedChange={(checked) =>
-                                                    handleColumnVisibilityChange(column.key, Boolean(checked))
-                                                }
-                                                onSelect={(event) => event.preventDefault()}
-                                            >
-                                                {column.label}
-                                            </DropdownMenuCheckboxItem>
-                                        ))}
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem onSelect={resetColumns}>
-                                            {t('Reinitialiser les colonnes')}
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </span>
-                        </div>
+                        Ref
                     </SortableTableHead>
                     {visibleColumns.image && <TableHead></TableHead>}
                     {visibleColumns.name && <SortableTableHead field='name'>{t('Name')}</SortableTableHead>}
@@ -382,26 +285,11 @@ export default function ProductsTable({ collection, canEdit = false, canDelete =
                             )}
                             {(canEdit || canDelete) && visibleColumns.actions && (
                                 <TableCell>
-                                    <div className="flex gap-2 justify-end" onClick={e => e.stopPropagation()}>
-                                        {canEdit && (
-                                            <Button
-                                                size="icon"
-                                                variant="outline"
-                                                onClick={(e) => handleEditClick(e, item.id)}
-                                            >
-                                                <EditIcon size={16} />
-                                            </Button>
-                                        )}
-                                        {canDelete && (
-                                            <Button
-                                                size="icon"
-                                                variant="destructive-outline"
-                                                onClick={(e) => handleDeleteClick(e, item.id)}
-                                            >
-                                                <TrashIcon size={16} />
-                                            </Button>
-                                        )}
-                                    </div>
+                                    <RowActions
+                                        edit={canEdit ? products.admin.edit.url(item.id) : undefined}
+                                        delete={canDelete ? products.admin.destroy.url(item.id) : undefined}
+                                        name={item.name}
+                                    />
                                 </TableCell>
                             )}
 
@@ -413,3 +301,16 @@ export default function ProductsTable({ collection, canEdit = false, canDelete =
         </Table >
     );
 }
+
+/** Colonnes configurables du tableau produits (pour le ColumnsMenu de la barre d'outils). */
+export const productsTableColumnLabels = (
+    t: (key: string) => string,
+): { key: ProductsTableColumn; label: string }[] => [
+    { key: 'ref', label: t('Ref') },
+    { key: 'image', label: t('Image') },
+    { key: 'name', label: t('Name') },
+    { key: 'producer', label: t('Producer') },
+    { key: 'potHeight', label: `${t('Pot')} / ${t('Height')}` },
+    { key: 'price', label: t('Price') },
+    { key: 'actions', label: t('Actions') },
+];

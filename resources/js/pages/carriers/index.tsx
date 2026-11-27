@@ -1,13 +1,3 @@
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import {
@@ -31,9 +21,11 @@ import { useRef, useState } from 'react';
 import SearchSelect from '@/components/app/search-select';
 import { ButtonsActions } from '@/components/buttons-actions';
 import { CountryFlag } from '@/components/ui/country-flag';
-import { StickyBar } from '@/components/ui/sticky-bar';
 import { useI18n } from '@/lib/i18n';
-import { EditIcon, Settings2, TrashIcon } from 'lucide-react';
+import { ColumnsMenu } from '@/components/columns-menu';
+import { ListToolbar } from '@/components/list-toolbar';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
+import { RowActions } from '@/components/row-actions';
 
 type OptionalColumn = 'name' | 'bases' | 'days' | 'taxgo' | 'zones' | 'actions';
 type ColumnVisibility = Record<OptionalColumn, boolean>;
@@ -178,39 +170,14 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
     const [fetching, setFetching] = useState(false);
     const [search, setSearch] = useState('');
 
-    const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
-        if (typeof window === 'undefined') return defaultColumnVisibility;
-
-        try {
-            const stored = JSON.parse(
-                localStorage.getItem('carriersListColumns') || '{}',
-            ) as Partial<ColumnVisibility>;
-
-            return {
-                name: stored.name ?? true,
-                bases: stored.bases ?? true,
-                days: stored.days ?? true,
-                taxgo: stored.taxgo ?? true,
-                zones: stored.zones ?? true,
-                actions: stored.actions ?? true,
-            };
-        } catch {
-            return defaultColumnVisibility;
-        }
-    });
-
-    const saveVisibleColumns = (columns: ColumnVisibility) => {
-        setVisibleColumns(columns);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('carriersListColumns', JSON.stringify(columns));
-        }
-    };
-
-    const handleColumnVisibilityChange = (column: OptionalColumn, visible: boolean) => {
-        saveVisibleColumns({ ...visibleColumns, [column]: visible });
-    };
-
-    const resetColumns = () => saveVisibleColumns(defaultColumnVisibility);
+    const {
+        columns: visibleColumns,
+        setColumn,
+        reset: resetColumns,
+    } = useStoredColumns<OptionalColumn>(
+        'carriersListColumns',
+        defaultColumnVisibility,
+    );
 
     const configurableColumns: Array<{ key: OptionalColumn; label: string }> = [
         { key: 'name', label: t('Name') },
@@ -260,8 +227,8 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
     return (
         <>
             <Head title={t('Carriers')} />
-            <StickyBar className="mb-4">
-                <div className="w-200 flex-1">
+            <ListToolbar
+                search={
                     <SearchSelect
                         value={search}
                         onChange={handleSearch}
@@ -272,59 +239,25 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
                         query={q ?? ''}
                         placeholder={t('Search carriers')}
                     />
-                </div>
+                }
+            >
+                <ColumnsMenu
+                    columns={configurableColumns}
+                    visible={visibleColumns}
+                    onChange={setColumn}
+                    onReset={resetColumns}
+                />
                 <ButtonsActions
                     add={() => router.visit(carriers.create().url)}
                 />
-            </StickyBar>
+            </ListToolbar>
 
             <InfiniteScroll data="collection">
                 <Table>
                     <TableHeader>
                         <TableRow>
                             <SortableTableHead field="id">
-                                <div className="flex items-center gap-1">
-                                    <span>ID</span>
-                                    <span
-                                        onPointerDown={(event) => event.stopPropagation()}
-                                        onClick={(event) => event.stopPropagation()}
-                                    >
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="size-7"
-                                                    title={t('Choisir les colonnes')}
-                                                    aria-label={t('Choisir les colonnes')}
-                                                >
-                                                    <Settings2 className="size-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="start" className="w-56">
-                                                <DropdownMenuLabel>{t('Colonnes affichees')}</DropdownMenuLabel>
-                                                <DropdownMenuSeparator />
-                                                {configurableColumns.map((column) => (
-                                                    <DropdownMenuCheckboxItem
-                                                        key={column.key}
-                                                        checked={visibleColumns[column.key]}
-                                                        onCheckedChange={(checked) =>
-                                                            handleColumnVisibilityChange(column.key, Boolean(checked))
-                                                        }
-                                                        onSelect={(event) => event.preventDefault()}
-                                                    >
-                                                        {column.label}
-                                                    </DropdownMenuCheckboxItem>
-                                                ))}
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem onSelect={resetColumns}>
-                                                    {t('Reinitialiser les colonnes')}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </span>
-                                </div>
+                                ID
                             </SortableTableHead>
                             {visibleColumns.name && (
                                 <SortableTableHead field="name">
@@ -418,42 +351,11 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
                                 )}
                                 {visibleColumns.actions && (
                                     <TableCell>
-                                    <div className="flex justify-end gap-2">
-                                        <Button
-                                            asChild
-                                            size="icon"
-                                            variant="outline"
-                                        >
-                                            <Link
-                                                href={carriers.edit(
-                                                    item.id as number,
-                                                )}
-                                            >
-                                                <EditIcon size={16} />
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            size="icon"
-                                            variant="destructive-outline"
-                                        >
-                                            <Link
-                                                href={carriers.destroy(
-                                                    item.id as number,
-                                                )}
-                                                method="delete"
-                                                onBefore={() =>
-                                                    confirm(
-                                                        t(
-                                                            'Are you sure you want to delete this carrier?',
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                <TrashIcon size={16} />
-                                            </Link>
-                                        </Button>
-                                    </div>
+                                    <RowActions
+                                        edit={carriers.edit(item.id as number).url}
+                                        delete={carriers.destroy(item.id as number).url}
+                                        name={item.name}
+                                    />
                                 </TableCell>
                                 )}
                             </TableRow>

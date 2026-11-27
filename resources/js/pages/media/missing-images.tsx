@@ -21,21 +21,8 @@ import {
 import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItem, SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
-import {
-    AlertCircle,
-    CheckCircle2,
-    Download,
-    ExternalLink,
-    GitCompareArrows,
-    ImageOff,
-    Loader2,
-    Pause,
-    Play,
-    RefreshCw,
-    Search,
-    Square,
-    Trash2,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, ExternalLink, GitCompareArrows, ImageOff, Pause, Play, RefreshCw, Search, Square } from 'lucide-react';
+import { DeleteIcon, LoadingIcon } from '@/lib/icons';
 import {
     type FormEvent,
     useCallback,
@@ -1599,7 +1586,7 @@ export default withAppLayout<MissingImagesPageProps>(
                                     className="gap-2"
                                 >
                                     {action === 'retry' ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <LoadingIcon className="h-4 w-4 animate-spin" />
                                     ) : (
                                         <RefreshCw className="h-4 w-4" />
                                     )}
@@ -1627,9 +1614,9 @@ export default withAppLayout<MissingImagesPageProps>(
                                     className="gap-2"
                                 >
                                     {action === 'remove' ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <LoadingIcon className="h-4 w-4 animate-spin" />
                                     ) : (
-                                        <Trash2 className="h-4 w-4" />
+                                        <DeleteIcon className="h-4 w-4" />
                                     )}
                                     Supprimer img_link
                                 </Button>
@@ -2206,7 +2193,7 @@ export default withAppLayout<MissingImagesPageProps>(
                                             className="gap-2"
                                         >
                                             {isBulkDownloadingDiff ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                <LoadingIcon className="h-4 w-4 animate-spin" />
                                             ) : (
                                                 <Download className="h-4 w-4" />
                                             )}
@@ -2229,7 +2216,7 @@ export default withAppLayout<MissingImagesPageProps>(
                                             className="gap-2"
                                         >
                                             {isBulkDownloadingDiff ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                <LoadingIcon className="h-4 w-4 animate-spin" />
                                             ) : (
                                                 <Download className="h-4 w-4" />
                                             )}
@@ -2254,9 +2241,9 @@ export default withAppLayout<MissingImagesPageProps>(
                                             className="gap-2"
                                         >
                                             {isBulkRemovingLinks ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                <LoadingIcon className="h-4 w-4 animate-spin" />
                                             ) : (
-                                                <Trash2 className="h-4 w-4" />
+                                                <DeleteIcon className="h-4 w-4" />
                                             )}
                                             Supprimer tous les img_link (
                                             {compareRemoveCount})
@@ -2403,7 +2390,7 @@ export default withAppLayout<MissingImagesPageProps>(
                                                         compareRowStates[
                                                             result.id
                                                         ] === 'remove' ? (
-                                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                                            <LoadingIcon className="h-4 w-4 animate-spin" />
                                                         ) : (
                                                             <Download className="h-4 w-4" />
                                                         )}
@@ -2554,7 +2541,7 @@ export default withAppLayout<MissingImagesPageProps>(
                                                 >
                                                     {actionState ===
                                                     'download' ? (
-                                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                                        <LoadingIcon className="h-4 w-4 animate-spin" />
                                                     ) : (
                                                         <Download className="h-4 w-4" />
                                                     )}
@@ -2575,9 +2562,9 @@ export default withAppLayout<MissingImagesPageProps>(
                                                 >
                                                     {actionState ===
                                                     'remove' ? (
-                                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                                        <LoadingIcon className="h-4 w-4 animate-spin" />
                                                     ) : (
-                                                        <Trash2 className="h-4 w-4" />
+                                                        <DeleteIcon className="h-4 w-4" />
                                                     )}
                                                     Retirer le lien invalide
                                                 </Button>
@@ -2612,7 +2599,7 @@ export default withAppLayout<MissingImagesPageProps>(
                     )}
                 {!compareActive && loading && items.length === 0 && (
                     <div className="flex justify-center py-16">
-                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                        <LoadingIcon className="h-8 w-8 animate-spin text-muted-foreground" />
                     </div>
                 )}
                 {!compareActive && hasMore && (
@@ -2623,7 +2610,7 @@ export default withAppLayout<MissingImagesPageProps>(
                             disabled={loading}
                         >
                             {loading && (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <LoadingIcon className="mr-2 h-4 w-4 animate-spin" />
                             )}{' '}
                             Charger la suite
                         </Button>

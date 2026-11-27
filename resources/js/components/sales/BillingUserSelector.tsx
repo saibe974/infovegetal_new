@@ -3,7 +3,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import InputError from '@/components/ui/input-error';
 import SearchSelect from '@/components/app/search-select';
-import { TrashIcon, UserRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
+import { DeleteIcon } from '@/lib/icons';
 import { useI18n } from '@/lib/i18n';
 import { useState } from 'react';
 import { ButtonsActions } from '@/components/buttons-actions';
@@ -115,7 +116,7 @@ export default function BillingUserSelector({
                                     size="icon"
                                     onClick={() => onDeleteBillingUser(id)}
                                 >
-                                    <TrashIcon className="h-4 w-4" />
+                                    <DeleteIcon className="h-4 w-4" />
                                 </Button>
                             ) : null}
                         </div>

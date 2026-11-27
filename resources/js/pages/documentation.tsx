@@ -1,7 +1,7 @@
 import { withAppLayout } from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { ArrowLeftCircle } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { Link } from "@inertiajs/react"
 import Heading from '@/components/heading';
 
@@ -22,7 +22,7 @@ export default withAppLayout(breadcrumbs, false, () => {
                         onClick={(e) => { e.preventDefault(); window.history.back(); }}
                         className='hover:text-gray-500 transition-colors duration-200'
                     >
-                        <ArrowLeftCircle size={35} />
+                        <BackIcon size={35} />
                     </Link>
                     <Heading title={'Documentation'} />
                 </div>

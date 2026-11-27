@@ -581,5 +581,10 @@
     "Not invoiced": "Not invoiced",
     "Updated from": "Updated from",
     "to": "to",
-    "Reset filters": "Reset filters"
+    "Reset filters": "Reset filters",
+    "Delete this item?": "Delete this item?",
+    "« :name » will be permanently deleted.": "« :name » will be permanently deleted.",
+    "This action cannot be undone.": "This action cannot be undone.",
+    "Import": "Import",
+    "Back": "Back"
 }

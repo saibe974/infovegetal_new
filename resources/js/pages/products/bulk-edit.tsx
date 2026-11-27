@@ -15,25 +15,8 @@ import { withAppLayout } from '@/layouts/app-layout';
 import products from '@/routes/products';
 import type { BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
-import {
-    ArrowLeftCircle,
-    Camera,
-    CameraOff,
-    Diameter,
-    Eye,
-    EyeOff,
-    FolderTree,
-    Globe,
-    Info,
-    MoveVertical,
-    SaveIcon,
-    SearchIcon,
-    ShoppingCart,
-    Sprout,
-    TriangleAlert,
-    Zap,
-    type LucideIcon,
-} from 'lucide-react';
+import { Camera, CameraOff, Diameter, Eye, EyeOff, FolderTree, Globe, Info, MoveVertical, SaveIcon, SearchIcon, ShoppingCart, Sprout, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { useState, type FormEvent } from 'react';
 
 type Props = {
@@ -363,7 +346,7 @@ export default withAppLayout<Props>(
                                 aria-label="Retour aux produits"
                                 className="transition-colors duration-200 hover:text-gray-500"
                             >
-                                <ArrowLeftCircle size={35} />
+                                <BackIcon size={35} />
                             </Link>
                             <h1 className="text-xl font-semibold">
                                 Modifier les produits filtrés

@@ -18,7 +18,8 @@ import type { BreadcrumbItem, ProductDetailed } from '@/types';
 import { SelectWithItems } from '@/components/ui/select-with-items';
 import { BadgeMultiSelect } from '@/components/ui/badge-multi-select';
 import { useForm, Link } from '@inertiajs/react';
-import { ArrowLeftCircle, SaveIcon } from 'lucide-react';
+import { SaveIcon } from 'lucide-react';
+import { BackIcon } from '@/lib/icons';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useState, FormEvent } from 'react';
@@ -214,7 +215,7 @@ export default withAppLayout<Props>(breadcrumbs, false, ({ product, categories =
                                         onClick={(e) => { e.preventDefault(); window.history.back(); }}
                                         className='hover:text-gray-500 transition-colors duration-200'
                                     >
-                                        <ArrowLeftCircle size={35} />
+                                        <BackIcon size={35} />
                                     </Link>
                                     <h2 className="text-xl font-semibold">{t('Edit a product')}</h2>
                                 </div>

@@ -1,7 +1,9 @@
 import { Badge } from '@/components/ui/badge';
+import { deleteProduct as deleteProductWithConfirm } from '@/components/products/delete-product';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeftCircle, MoveVertical, CircleSlash2, Sprout, Pencil, Trash2 } from 'lucide-react';
+import { MoveVertical, CircleSlash2, Sprout } from 'lucide-react';
+import { BackIcon, DeleteIcon, EditIcon } from '@/lib/icons';
 import { useI18n } from '@/lib/i18n';
 import { CartContext } from '@/components/cart/cart.context';
 import { useContext } from 'react';
@@ -34,11 +36,7 @@ export default function ProductDetails({ product, showBackLink = true }: Props) 
     const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'delete products');
     const countryCode = product.dbProduct?.country?.trim().toUpperCase();
 
-    const deleteProduct = () => {
-        if (confirm(t('Êtes-vous sûr de vouloir supprimer ce produit ?'))) {
-            router.delete(products.admin.destroy.url(product.id));
-        }
-    };
+    const deleteProduct = () => void deleteProductWithConfirm(product.id, product.name);
 
     const filterByProducer = (producerId: number) => {
         if (typeof window === 'undefined') return;
@@ -64,7 +62,7 @@ export default function ProductDetails({ product, showBackLink = true }: Props) 
                             }}
                             className="hover:text-gray-500 transition-colors duration-200"
                         >
-                            <ArrowLeftCircle size={35} />
+                            <BackIcon size={35} />
                         </Link>
                     )}
                     <div className="flex min-w-0 items-center gap-3">
@@ -81,14 +79,14 @@ export default function ProductDetails({ product, showBackLink = true }: Props) 
                     {canEdit && (
                         <Button asChild variant="outline" size="sm">
                             <Link href={products.admin.edit.url(product.id)}>
-                                <Pencil className="size-4" />
+                                <EditIcon className="size-4" />
                                 {t('Edit')}
                             </Link>
                         </Button>
                     )}
                     {canDelete && (
                         <Button variant="destructive" size="sm" onClick={deleteProduct}>
-                            <Trash2 className="size-4" />
+                            <DeleteIcon className="size-4" />
                             {t('Delete')}
                         </Button>
                     )}

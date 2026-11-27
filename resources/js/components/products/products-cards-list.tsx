@@ -1,4 +1,4 @@
-import { useI18n } from '@/lib/i18n';
+import { deleteProduct as deleteProductWithConfirm } from '@/components/products/delete-product';
 import { type Product } from '@/types';
 import { router } from '@inertiajs/react';
 import { ProductCard } from './product-card';
@@ -19,7 +19,6 @@ export function ProductsCardsList({
     canDelete = false,
     showStatusBadge = false,
 }: Props) {
-    const { t } = useI18n();
 
     const productsToShow = limit ? products.slice(0, limit) : products;
 
@@ -27,13 +26,8 @@ export function ProductsCardsList({
         router.visit(`/admin/products/${productId}/edit`);
     };
 
-    const deleteProduct = (productId: number) => {
-        if (confirm(t('Êtes-vous sûr de vouloir supprimer ce produit ?'))) {
-            router.visit(`/admin/products/${productId}/destroy`, {
-                method: 'delete',
-            });
-        }
-    };
+    const deleteProduct = (productId: number, name?: string | null) =>
+        void deleteProductWithConfirm(productId, name);
 
     return (
         <div className="products-cards-list flex max-w-full flex-wrap justify-center gap-10">

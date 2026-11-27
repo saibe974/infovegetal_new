@@ -1,7 +1,7 @@
 // Components
 import { logout } from '@/routes';
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <>
                         <Button disabled={processing} variant="secondary">
                             {processing && (
-                                <LoaderCircle className="h-4 w-4 animate-spin" />
+                                <LoadingIcon className="h-4 w-4 animate-spin" />
                             )}
                             {t('Resend verification email')}
                         </Button>

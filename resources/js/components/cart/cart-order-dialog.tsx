@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn, formatCurrency } from '@/lib/utils';
 import { router } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { LoadingIcon } from '@/lib/icons';
 import { useCartOrder } from './cart-order.context';
 
 const pdfGenerationPhases = [
@@ -43,7 +43,7 @@ export function CartOrderDialog() {
                         {isPdfGenerating ? (
                             <>
                                 <DialogTitle className="flex items-center gap-3 text-xl">
-                                    <Loader2 className="h-5 w-5 animate-spin text-brand-main" />
+                                    <LoadingIcon className="h-5 w-5 animate-spin text-brand-main" />
                                     Generation du PDF en cours
                                 </DialogTitle>
                                 <DialogDescription className="text-sm leading-6">
@@ -116,7 +116,7 @@ export function CartOrderDialog() {
                                                 )}
                                             >
                                                 {isActive ? (
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                    <LoadingIcon className="h-3.5 w-3.5 animate-spin" />
                                                 ) : (
                                                     index + 1
                                                 )}
