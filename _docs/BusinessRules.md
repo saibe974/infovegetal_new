@@ -1,14 +1,19 @@
 ﻿# BusinessRules
 
-Date de reference: 2026-07-12
+Date de reference: 2026-07-12 — mis a jour le 2026-11-27
 Portee: contrat fonctionnel officiel du moteur de calcul Infovegetal.
+Statut: en vigueur. Les precisions posterieures a juillet sont dans
+[Precisions en vigueur](#precisions-en-vigueur-ajoutees-apres-juillet) en fin de fichier :
+elles priment sur la fiche BR qu elles completent.
 
 ## Convention
 - Identifiant stable: BR-XXX.
-- Confidence: ✅ Confirmee, ⚠ A valider, ❓ Hypothese.
+- Confidence: ✅ Confirmee, ⚠ A valider, ❓ Hypothese, 🔎 Constatee dans le code (regle en place, jamais validee metier).
 - Core Rule: Oui/Non.
-- Une Business Rule est la plus petite unite de travail.
-- Une PR ne doit implementer qu une ou deux Business Rules.
+- Une Business Rule est la plus petite unite de description du calcul.
+- Une evolution du calcul met a jour la fiche BR concernee (ou la section Precisions) dans le meme changement.
+- "Migre" (implemente dans le nouveau moteur) ne vaut pas validation metier : une BR ⚠ reste ⚠ tant que le metier ne l a pas confirmee.
+- Ancienne regle abandonnee : "une PR = une ou deux BR" et la matrice de migration (archivee dans [archive/](archive/LegacyMigrationMatrix.md)).
 
 ## Prix
 
@@ -1522,3 +1527,64 @@ Une Business Rule est terminee uniquement si:
 - ses tests sont ecrits et passent,
 - elle est utilisee en runtime,
 - la partie legacy correspondante est supprimable.
+
+## Precisions en vigueur (ajoutees apres juillet)
+
+Regles en place dans le code, decidees apres la redaction des fiches (sources : journal
+[archive/AVANCEMENT.md](archive/AVANCEMENT.md) du 2026-07-28, commits et tests). Elles priment
+sur la fiche qu elles completent. Confidence 🔎 sauf mention contraire.
+
+### Marges (BR-014, BR-015)
+- Marge totale client = marge facturant + marge commerciale active, pour `m`, `mc`, `me`, `mr`.
+- Marge commerciale active = marge client specifique si elle existe, sinon marge standard du commercial.
+- Code : `SalesConditionSnapshotResolver`.
+
+### TVA transport (BR-028)
+- En mode transporteur, la majoration TVA du transport vient uniquement de `carrier.taxgo` ;
+  les champs `tva` / `tvat` des options et conditions ne la remplacent pas.
+- En mode custom (sans transporteur ni zone valides), c est `tvat` qui s applique.
+- Code : `TransportDeparturePricingService`, `CartController::buildPdfPayload`.
+
+### Transport custom (BR-029, BR-030)
+- S applique seulement sans transporteur/zone valides.
+- Prix depart : transport HT = `max(l × nb_rolls, lm)`, puis `tvat`.
+- Prix rendu : transport HT = part residuelle via le taux de remplissage, plancher `lm`, puis `tvat`.
+
+### Minimum transporteur commun (BR-034) — depuis le 2026-09-08
+- Le minimum (`mini`) s applique une seule fois par depart commun (meme transporteur + zone),
+  meme si plusieurs bases produits le partagent : transport reel = `max(mini, tarif × rolls)`.
+- Ce montant est reparti entre les bases au prorata de leurs rolls ; la part incorporee
+  (prix rendu) est deduite ensuite, puis les supplements et `taxgo` s ajoutent.
+- Identique cote serveur et cote front (`cart-shipping.ts`).
+- Test : `CartControllerTransportPricingTest` « applies one common carrier minimum across two databases… ».
+
+### Palier tarifaire (BR-035)
+- Si aucun palier ne contient le nombre de rolls ni ne lui est inferieur
+  (ex. 1 roll, premiere tranche `roll:4-6`), on prend le palier superieur le plus proche, pas 0.
+- Code : `TransportZoneTariffResolver`, et le meme comportement en front.
+
+### Choix du transport a la commande (BR-037)
+- Le champ `t` peut etre un entier (ancien format) ou une liste JSON d options `carrier_id`/`zone_id`
+  (`tva` optionnelle). Option retenue : celle de `z` si present, sinon la premiere valide.
+- La commande peut porter `transport_selection` (par `db_product_id`) : il prime sur les options
+  disponibles pour cette commande, sans modifier les conditions enregistrees.
+
+### Recalcul serveur (BR-045, BR-046)
+- Le PDF et l instantane de commande recalculent les prix cote serveur ; les prix envoyes par le navigateur ne font pas foi.
+
+### Coupons de promotion (lies a BR-022, BR-023, BR-025) — depuis le 2026-11-27
+- Remise en % (≤ 100) ou en €, portee : produits de la promotion, transport, ou produits et transport
+  (la portee historique « panier entier » reste lue mais n est plus proposee).
+- Financeur : facturant ou commercial ; la remise est refusee si elle depasse la marge disponible du financeur.
+  Un coupon transport seul est finance sur la marge de toute la commande.
+- Refuse si : inactif, promotion non en cours, hors audience ciblee, hors dates, minimum HT non atteint,
+  limite globale ou par client atteinte, aucun produit eligible, ou pas de frais de transport (coupon transport).
+- Non cumulable avec un prix promo sauf `stackable_with_promo_price`. Un seul coupon par commande, consomme
+  dans la meme transaction que la soumission (voir [ORDER_WORKFLOW.md](ORDER_WORKFLOW.md)).
+- Code : `PromotionCouponApplicationService`, `SavePromotionCouponRequest`.
+
+### Etat d implementation (repris de la matrice archivee, verifie le 2026-11-27)
+- Nouveau moteur : BR-001 a BR-003, BR-005 a BR-009, BR-011 a BR-039, BR-041 a BR-049.
+- Calcul en parallele seulement (shadow, sans effet visible) : BR-010, BR-050 a BR-053
+  (`ExpectedSettlementBuilder`, appele par `OrderSalesChainCalculator`, utilise par les outils shadow).
+- Non commencees, en attente de definition metier : BR-004 (prix demi-etage), BR-040 (demi-etages logistiques).

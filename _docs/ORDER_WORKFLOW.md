@@ -11,7 +11,14 @@
 
 Un brouillon devient la commande : son identifiant et son numéro restent identiques. Les deux points d'entrée de commande utilisent cette règle. L'ajout à une commande déjà transmise et son retour au panier sont interdits. Le client peut préparer une nouvelle commande pendant le traitement de la précédente.
 
-La soumission, l'instantané commercial et la consommation du coupon sont transactionnels. Une clé de soumission évite de créer deux commandes lors d'une nouvelle tentative du navigateur. Le panier est vidé après la réponse de succès ; les autres onglets reçoivent l'événement de soumission. Une erreur conserve le panier.
+La soumission, l'instantané commercial et la consommation du coupon sont transactionnels (règles des coupons : [BusinessRules.md](BusinessRules.md#coupons-de-promotion-lies-a-br-022-br-023-br-025--depuis-le-2026-11-27)). Une clé de soumission évite de créer deux commandes lors d'une nouvelle tentative du navigateur. Le panier est vidé après la réponse de succès ; les autres onglets reçoivent l'événement de soumission. Une erreur conserve le panier.
+
+## Suppression
+
+- Un panier non transmis (`current`) peut être supprimé par son propriétaire ou un administrateur.
+- Une commande transmise ne peut être supprimée qu'avec la permission `orders.delete.uninvoiced` (rôles admin et dev), et seulement si **aucun document** (`order_documents` : facture, avoir…) n'a été émis : ce sont des pièces légales. Ajouté le 2026-11-26.
+- La suppression retire aussi les en-têtes et lignes de commande ainsi que les fichiers stockés de la commande. Les fichiers sont effacés seulement après la validation de la transaction.
+- Test : `tests/Feature/CartDeleteUninvoicedTest.php`.
 
 ## Préparation et livraison
 
