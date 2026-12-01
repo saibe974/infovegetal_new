@@ -24,6 +24,8 @@ class SavePromotionMailingRequest extends FormRequest
             'body' => ['required', 'string', 'max:20000'],
             'cta_label' => ['nullable', 'required_with:cta_url', 'string', 'max:255'],
             'cta_url' => ['nullable', 'required_with:cta_label', 'url:http,https', 'max:2048'],
+            'include_banner' => ['sometimes', 'boolean'],
+            'products_layout' => ['nullable', 'in:grid,flex'],
         ];
     }
 }

@@ -13,6 +13,7 @@ export {
     Upload as ImportIcon,
     Loader2 as LoadingIcon,
     EllipsisVertical as MenuIcon,
+    Send as SendIcon,
     Pencil as EditIcon,
     CirclePlus as AddIcon,
     RefreshCw as RefreshIcon,

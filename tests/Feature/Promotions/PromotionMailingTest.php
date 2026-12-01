@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\PromotionMailingService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -273,4 +274,107 @@ test('email rendering escapes content and includes the signed unsubscribe link',
     $url = URL::signedRoute('promotions.unsubscribe', ['user' => $admin->id]);
     $html = (new PromotionMailMessage($mailing, $url))->render();
     expect($html)->toContain('&lt;script&gt;', '&lt;b&gt;Title&lt;/b&gt;', e($url))->not->toContain('<script>', '<b>Title</b>');
+});
+
+test('mailing embeds the presentation banner inline only when requested', function (): void {
+    Storage::fake('public');
+    Storage::disk('public')->put('user-meta/1/offres/bandeau.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+    $admin = mailingUser('admin');
+    $promotion = mailingPromotion($admin);
+    $promotion->update(['banner_path' => 'user-meta/1/offres/bandeau.png']);
+    $this->actingAs($admin)->post(route('promotions.mailings.store', $promotion, false), [
+        'name' => 'Annonce', 'subject' => 'Bandeau', 'body' => 'Bonjour', 'include_banner' => true,
+    ])->assertSessionHasNoErrors();
+    $mailing = $promotion->mailings()->firstOrFail();
+    expect($mailing->include_banner)->toBeTrue();
+
+    $sent = (new PromotionMailMessage($mailing, 'https://example.com/unsubscribe'))->to('client@example.com');
+    $email = $sent->send((new \Illuminate\Mail\MailManager(app()))->mailer('array'))->getOriginalMessage();
+    expect($email->getAttachments())->toHaveCount(1)
+        ->and($email->getAttachments()[0]->getDisposition())->toBe('inline')
+        ->and($email->getHtmlBody())->toContain('src="cid:');
+
+    $mailing->update(['include_banner' => false]);
+    $email = (new PromotionMailMessage($mailing->fresh(), 'https://example.com/unsubscribe'))->to('client@example.com')->send((new \Illuminate\Mail\MailManager(app()))->mailer('array'))->getOriginalMessage();
+    expect($email->getAttachments())->toHaveCount(0);
+});
+
+test('mailing embeds featured products with image title and text in grid or flex layout', function (string $layout): void {
+    Storage::fake('public');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    $admin = mailingUser('admin');
+    $promotion = mailingPromotion($admin);
+    $product = fn (string $name) => \App\Models\Product::create([
+        'name' => $name, 'sku' => fake()->unique()->numerify('SKU########'), 'ref' => fake()->unique()->numerify('REF########'),
+        'ean13' => fake()->unique()->numerify('#############'), 'price' => 42, 'active' => true,
+    ]);
+    $featured = $product('Rosier grimpant');
+    $featured->addMediaFromString($png)->usingFileName('rosier.png')->toMediaCollection('images');
+    $promotion->products()->attach($featured->id, ['position' => 1, 'featured' => true, 'custom_description' => 'Floraison tout l’été']);
+    $promotion->products()->attach($product('Olivier discret')->id, ['position' => 2, 'featured' => false]);
+
+    $this->actingAs($admin)->get(route('promotions.edit.mailing', $promotion, false))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('featuredProducts', 1)->where('featuredProducts.0.title', 'Rosier grimpant'));
+    $this->post(route('promotions.mailings.store', $promotion, false), [
+        'name' => 'Annonce', 'subject' => 'Produits', 'body' => 'Bonjour', 'products_layout' => $layout,
+    ])->assertSessionHasNoErrors();
+    $mailing = $promotion->mailings()->firstOrFail();
+    expect($mailing->products_layout)->toBe($layout);
+
+    $email = (new PromotionMailMessage($mailing, 'https://example.com/unsubscribe'))->to('client@example.com')->send((new \Illuminate\Mail\MailManager(app()))->mailer('array'))->getOriginalMessage();
+    expect($email->getAttachments())->toHaveCount(1)
+        ->and($email->getHtmlBody())->toContain('Rosier grimpant')->toContain('Floraison tout l’été')->toContain('src="cid:')->not->toContain('Olivier discret')
+        ->and($email->getTextBody())->toContain('Rosier grimpant');
+
+    $mailing->update(['products_layout' => null]);
+    $email = (new PromotionMailMessage($mailing->fresh(), 'https://example.com/unsubscribe'))->to('client@example.com')->send((new \Illuminate\Mail\MailManager(app()))->mailer('array'))->getOriginalMessage();
+    expect($email->getAttachments())->toHaveCount(0)->and($email->getHtmlBody())->not->toContain('Rosier grimpant');
+})->with(['grid', 'flex']);
+
+test('remote product images are downloaded once, embedded and previewed as data uri', function (): void {
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    \Illuminate\Support\Facades\Http::fake(['93.184.216.34/*' => \Illuminate\Support\Facades\Http::response($png, 200, ['Content-Type' => 'image/png'])]);
+    $admin = mailingUser('admin');
+    $promotion = mailingPromotion($admin);
+    $product = \App\Models\Product::create([
+        'name' => 'Conifère', 'sku' => fake()->unique()->numerify('SKU########'), 'ref' => fake()->unique()->numerify('REF########'),
+        'ean13' => fake()->unique()->numerify('#############'), 'price' => 42, 'active' => true, 'img_link' => 'http://93.184.216.34/foto/1712.jpg',
+    ]);
+    $promotion->products()->attach($product->id, ['position' => 1, 'featured' => true]);
+
+    $this->actingAs($admin)->get(route('promotions.edit.mailing', $promotion, false))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('featuredProducts.0.image', 'data:image/png;base64,'.base64_encode($png)));
+    $mailing = $promotion->mailings()->create(['name' => 'A', 'subject' => 'B', 'body' => 'C', 'products_layout' => 'flex']);
+    $email = (new PromotionMailMessage($mailing, 'https://example.com/unsubscribe'))->to('client@example.com')->send((new \Illuminate\Mail\MailManager(app()))->mailer('array'))->getOriginalMessage();
+    expect($email->getAttachments())->toHaveCount(1)->and($email->getAttachments()[0]->getBody())->toBe($png);
+    \Illuminate\Support\Facades\Http::assertSentCount(1);
+});
+
+test('remote product images on private hosts are never fetched', function (): void {
+    \Illuminate\Support\Facades\Http::fake();
+    $product = new \App\Models\Product(['img_link' => 'http://127.0.0.1/secret.png']);
+    expect(app(\App\Services\PromotionMailImageResolver::class)->forProduct($product))->toBeNull();
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+test('a manager sends a preview of unsaved content to themselves only', function (): void {
+    $admin = mailingUser('admin');
+    $promotion = mailingPromotion($admin);
+    $client = mailingUser();
+    $promotion->audienceUsers()->sync([$client->id]);
+
+    $this->actingAs($admin)->postJson(route('promotions.mailings.test', $promotion, false), [
+        'name' => 'Brouillon', 'subject' => 'Notre offre', 'body' => 'Bonjour',
+    ])->assertOk()->assertJsonPath('message', "Aperçu envoyé à {$admin->email}.");
+
+    Mail::assertSent(PromotionMailMessage::class, fn (PromotionMailMessage $mail) => $mail->hasTo($admin->email) && $mail->mailing->subject === '[Aperçu] Notre offre');
+    Mail::assertSent(PromotionMailMessage::class, 1);
+    expect($promotion->mailings()->count())->toBe(0);
+    $this->postJson(route('promotions.mailings.test', $promotion, false), ['name' => 'x'])->assertUnprocessable()->assertJsonValidationErrors(['subject', 'body']);
+});
+
+test('only managers of the promotion can send a preview', function (): void {
+    $promotion = mailingPromotion(mailingUser('admin'));
+    $this->actingAs(mailingUser())->postJson(route('promotions.mailings.test', $promotion, false), ['name' => 'a', 'subject' => 'b', 'body' => 'c'])->assertForbidden();
+    Mail::assertNothingSent();
 });

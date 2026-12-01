@@ -22,6 +22,8 @@ class PromotionMailing extends Model
         'body',
         'cta_label',
         'cta_url',
+        'include_banner',
+        'products_layout',
         'status',
         'scheduled_at',
         'snapshot_at',
@@ -37,6 +39,7 @@ class PromotionMailing extends Model
     {
         return [
             'status' => PromotionMailingStatus::class,
+            'include_banner' => 'boolean',
             'scheduled_at' => 'immutable_datetime',
             'snapshot_at' => 'immutable_datetime',
             'started_at' => 'immutable_datetime',

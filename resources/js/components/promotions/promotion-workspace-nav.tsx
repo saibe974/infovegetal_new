@@ -14,8 +14,8 @@ const sections: Array<{ id: PromotionSection; label: string; icon: typeof FileTe
     { id: 'products', label: 'Produits', icon: PackageSearch },
     { id: 'coupons', label: 'Coupons', icon: Gift },
     { id: 'audience', label: 'Audience', icon: Users },
-    { id: 'mailing', label: 'Mailing', icon: Mail },
     { id: 'publication', label: 'Publication', icon: Send },
+    { id: 'mailing', label: 'Mailing', icon: Mail },
 ];
 
 /** Section tabs of the promotion workspace, rendered inside PromotionPageHeader. */

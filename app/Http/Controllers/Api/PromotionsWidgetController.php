@@ -64,7 +64,6 @@ class PromotionsWidgetController extends Controller
             'mode' => $manage ? 'manage' : 'offers',
             'items' => $items->map(function (Promotion $promotion) use ($manage): array {
                 $status = $promotion->effectiveStatusAt();
-                $live = $status === PromotionStatus::Active;
 
                 return [
                     'id' => $promotion->id,
@@ -74,10 +73,10 @@ class PromotionsWidgetController extends Controller
                     'ends_at' => $promotion->ends_at?->toIso8601String(),
                     'banner_url' => $promotion->bannerUrl(),
                     'responsible' => $manage ? $promotion->responsible?->name : null,
-                    // Une offre programmée n'a pas encore de page publique ouverte.
+                    // Une offre programmée s'ouvre en aperçu avec compte à rebours.
                     'url' => $manage
                         ? route('promotions.edit.general', $promotion, false)
-                        : ($live ? route('offers.show', $promotion->slug, false) : null),
+                        : route('offers.show', $promotion->slug, false),
                 ];
             })->values()->all(),
             'total' => $total,

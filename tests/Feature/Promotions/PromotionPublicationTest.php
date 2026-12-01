@@ -106,9 +106,10 @@ test('scheduled promotions open and expire at request time without a job', funct
     $this->actingAs($owner)->post(route('promotions.publication.update', $promotion, false), ['action' => 'publish'])->assertSessionHasNoErrors();
     expect($promotion->fresh()->status)->toBe(PromotionStatus::Scheduled);
     $url = route('offers.show', $promotion->slug, false);
-    $this->get($url)->assertNotFound();
+    // Before the start the manager gets the countdown preview, then the live page.
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('startsAt', $promotion->fresh()->starts_at->toIso8601String()));
     $this->travel(61)->minutes();
-    $this->get($url)->assertOk();
+    $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('startsAt', null));
     $this->get('/promotions?status=active')->assertOk()->assertInertia(fn (Assert $page) => $page->has('collection.data', 1)->where('collection.data.0.status', 'active'));
     $this->travel(60)->minutes();
     $this->get($url)->assertNotFound();
@@ -149,14 +150,15 @@ test('public listing excludes unlisted drafts and restricted offers for guests',
     $this->get(route('offers.show', $unlisted->slug, false))->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
-test('listing announces scheduled offers visible to the viewer without opening them', function (): void {
+test('listing announces scheduled offers visible to the viewer with a countdown preview link', function (): void {
     $owner = publicationUser();
     $soon = publicationPromotion($owner, ['status' => 'scheduled', 'starts_at' => now()->addDays(2), 'presentation_title' => 'Bientôt']);
     publicationPromotion($owner, ['status' => 'scheduled', 'starts_at' => now()->addDay(), 'visibility' => 'authenticated']);
     publicationPromotion($owner, ['starts_at' => now()->addDay()]);
     $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->has('offers.data', 0)
-        ->has('upcoming', 1)->where('upcoming.0.title', 'Bientôt')->missing('upcoming.0.url'));
-    $this->get(route('offers.show', $soon->slug, false))->assertNotFound();
+        ->has('upcoming', 1)->where('upcoming.0.title', 'Bientôt')->where('upcoming.0.url', route('offers.show', $soon->slug)));
+    $this->get(route('offers.show', $soon->slug, false))->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertInertia(fn (Assert $page) => $page->where('startsAt', $soon->starts_at->toIso8601String()));
     $this->actingAs(publicationUser('client'))->get('/offres')->assertInertia(fn (Assert $page) => $page->has('upcoming', 2));
 });
 

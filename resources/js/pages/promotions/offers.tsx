@@ -4,7 +4,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, CalendarClock, Leaf } from 'lucide-react';
 
 type Offer = { title: string; summary: string; url: string; banner: string | null; ends_at: string | null };
-type UpcomingOffer = { id: number; title: string; summary: string; banner: string | null; starts_at: string | null; ends_at: string | null };
+type UpcomingOffer = { id: number; url: string; title: string; summary: string; banner: string | null; starts_at: string | null; ends_at: string | null };
 type Props = {
     offers: { data: Offer[]; prev_page_url: string | null; next_page_url: string | null };
     upcoming: UpcomingOffer[];
@@ -20,7 +20,7 @@ export default withAppLayout<Props>([{ title: 'Offres et sélections', href: '/o
             <div className="flex justify-between gap-3">{offers.prev_page_url ? <Button asChild variant="outline"><Link href={offers.prev_page_url}>Précédent</Link></Button> : <span />}{offers.next_page_url && <Button asChild variant="outline"><Link href={offers.next_page_url}>Suivant</Link></Button>}</div>
             {upcoming.length > 0 && <section className="space-y-5">
                 <div><h2 className="text-2xl font-semibold">Prochainement</h2><p className="mt-2 text-muted-foreground">Ces offres ouvriront bientôt.</p></div>
-                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{upcoming.map((offer) => <article key={offer.id} className="flex flex-col items-start gap-4 overflow-hidden rounded-xl border border-dashed bg-muted/30 p-6">{offer.banner ? <img src={offer.banner} alt="" loading="lazy" className="-mx-6 -mt-6 aspect-[3/1] w-[calc(100%+3rem)] max-w-none object-cover opacity-80" /> : <CalendarClock className="size-8 text-muted-foreground" />}<h3 className="text-xl font-semibold">{offer.title}</h3>{offer.summary && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{offer.summary}</p>}<p className="mt-auto text-sm font-medium text-emerald-700">{offer.starts_at ? `À partir du ${formatDate(offer.starts_at)}` : 'Bientôt disponible'}{offer.ends_at && <span className="font-normal text-muted-foreground"> · jusqu’au {formatDate(offer.ends_at)}</span>}</p></article>)}</div>
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{upcoming.map((offer) => <article key={offer.id} className="flex flex-col items-start gap-4 overflow-hidden rounded-xl border border-dashed bg-muted/30 p-6">{offer.banner ? <img src={offer.banner} alt="" loading="lazy" className="-mx-6 -mt-6 aspect-[3/1] w-[calc(100%+3rem)] max-w-none object-cover opacity-80" /> : <CalendarClock className="size-8 text-muted-foreground" />}<h3 className="text-xl font-semibold">{offer.title}</h3>{offer.summary && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{offer.summary}</p>}<p className="mt-auto text-sm font-medium text-emerald-700">{offer.starts_at ? `À partir du ${formatDate(offer.starts_at)}` : 'Bientôt disponible'}{offer.ends_at && <span className="font-normal text-muted-foreground"> · jusqu’au {formatDate(offer.ends_at)}</span>}</p><Button asChild variant="outline"><Link href={offer.url}>Aperçu<ArrowRight className="size-4" /></Link></Button></article>)}</div>
             </section>}
         </div>
     </>, { showRightSidebar: false },

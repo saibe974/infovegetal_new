@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { withAppLayout } from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Leaf } from 'lucide-react';
 
 type Offer = {
@@ -8,7 +9,32 @@ type Offer = {
     products: Array<{ id: number; title: string; description: string | null; image: string | null; featured: boolean; available_from: string | null; orderable: boolean; url: string | null }>;
     coupons: Array<{ code: string; discount_type: string; discount_value: string; scope: string; minimum_order_ht: string; maximum_discount_ht: string | null; stackable_with_promo_price: boolean; usage_limit_per_customer: number; ends_at: string | null }>;
 };
-type Props = { offer: Offer; preview: boolean; manageUrl: string | null; noIndex: boolean };
+type Props = { offer: Offer; preview: boolean; manageUrl: string | null; noIndex: boolean; startsAt: string | null };
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Countdown to the offer start; reloads the page when it opens so coupons and live data appear. */
+function Countdown({ startsAt, manageUrl }: { startsAt: string; manageUrl: string | null }) {
+    const target = new Date(startsAt).getTime();
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const remaining = Math.max(0, Math.floor((target - now) / 1000));
+    useEffect(() => {
+        // Small margin for clock differences between the browser and the server.
+        if (remaining > 0) return;
+        const reload = window.setTimeout(() => router.reload(), 2000);
+        return () => window.clearTimeout(reload);
+    }, [remaining]);
+    const days = Math.floor(remaining / 86400);
+    const parts: Array<[number, string]> = [[days, days > 1 ? 'jours' : 'jour'], [Math.floor((remaining % 86400) / 3600), 'h'], [Math.floor((remaining % 3600) / 60), 'min'], [remaining % 60, 's']];
+    return <div role="timer" aria-live="off" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-950">
+        <div><p className="font-semibold">Aperçu : cette offre commence le {date(startsAt)}</p><p className="text-sm">{manageUrl ? 'Vous la voyez en tant que gestionnaire.' : 'Les codes de réduction apparaîtront à l’ouverture.'}{manageUrl && <> <a className="underline" href={manageUrl}>Gérer la publication</a></>}</p></div>
+        <div className="flex gap-2 font-mono tabular-nums">{parts.filter(([value], index) => index > 0 || value > 0).map(([value, unit]) => <span key={unit} className="rounded-md bg-amber-900 px-3 py-2 text-lg text-white">{unit === 's' || unit === 'min' || unit === 'h' ? pad(value) : value}<span className="ml-1 text-xs font-sans">{unit}</span></span>)}</div>
+    </div>;
+}
 const scopeLabels: Record<string, string> = {
     promotion_products: 'Sur les produits de cette sélection.',
     shipping: 'Sur les frais de transport.',
@@ -17,9 +43,10 @@ const scopeLabels: Record<string, string> = {
 const date = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default withAppLayout<Props>([{ title: 'Offres et sélections', href: '/offres' }], false,
-    ({ offer, preview, manageUrl, noIndex }) => <>
+    ({ offer, preview, manageUrl, noIndex, startsAt }) => <>
         <Head title={offer.title}>{noIndex && <meta name="robots" content="noindex,nofollow" />}{!preview && <link rel="canonical" href={offer.url} />}</Head>
         <div className="mx-auto max-w-6xl space-y-8 pb-8">
+            {startsAt && <Countdown startsAt={startsAt} manageUrl={manageUrl} />}
             {preview && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500 bg-amber-50 p-4 text-sm text-amber-950"><p>Aperçu de gestion : contenu enregistré et disponibilité actuelle. La page n’est pas nécessairement publiée.</p>{manageUrl && <a className="underline" href={manageUrl}>Retour à la publication</a>}</div>}
             <section className="relative overflow-hidden rounded-2xl bg-emerald-950 px-6 py-12 text-white sm:px-12 sm:py-16">
                 {offer.banner

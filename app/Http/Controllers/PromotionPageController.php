@@ -26,11 +26,12 @@ class PromotionPageController extends Controller
                 'ends_at' => $promotion->ends_at?->toIso8601String(),
             ]);
 
-        // Scheduled offers are only announced: their page stays closed until they start.
+        // Scheduled offers open as a countdown preview to those who will see them once started.
         $upcoming = $this->pages->listedQuery($request->user(), PromotionStatus::Scheduled)
             ->orderBy('starts_at')->orderBy('id')->limit(12)->get()
             ->map(fn (Promotion $promotion) => [
                 'id' => $promotion->id,
+                'url' => route('offers.show', $promotion->slug),
                 'title' => $promotion->presentation_title ?: $promotion->title,
                 'summary' => Str::limit($promotion->presentation_body ?? '', 180),
                 'banner' => $promotion->bannerUrl(),
@@ -43,11 +44,24 @@ class PromotionPageController extends Controller
 
     public function show(Request $request, Promotion $promotion): Response
     {
-        abort_unless($this->pages->canVisit($promotion, $request->user()), 404);
+        $user = $request->user();
+        if (! $this->pages->canVisit($promotion, $user)) {
+            // Not started yet: countdown preview for managers and future visitors, otherwise closed.
+            abort_unless($this->pages->canPreviewScheduled($promotion, $user), 404);
+            $manager = (bool) $user?->can('update', $promotion);
+
+            return $this->render($request, 'promotions/show', [
+                'offer' => $this->pages->data($promotion, $manager), 'preview' => false,
+                'manageUrl' => $manager ? route('promotions.edit.publication', $promotion) : null,
+                'noIndex' => true, 'startsAt' => $promotion->starts_at->toIso8601String(),
+            ], true);
+        }
+        // A parent sees a targeted offer through an audience member: read only, without coupon codes.
+        $withCoupons = $promotion->visibility !== PromotionVisibility::Targeted || $this->pages->isAudienceMember($promotion, $user);
 
         return $this->render($request, 'promotions/show', [
-            'offer' => $this->pages->data($promotion), 'preview' => false, 'manageUrl' => null,
-            'noIndex' => $promotion->visibility !== PromotionVisibility::Public,
+            'offer' => $this->pages->data($promotion, $withCoupons), 'preview' => false, 'manageUrl' => null,
+            'noIndex' => $promotion->visibility !== PromotionVisibility::Public, 'startsAt' => null,
         ], $promotion->visibility !== PromotionVisibility::Public);
     }
 
@@ -57,7 +71,7 @@ class PromotionPageController extends Controller
 
         return $this->render($request, 'promotions/show', [
             'offer' => $this->pages->data($promotion), 'preview' => true,
-            'manageUrl' => route('promotions.edit.publication', $promotion), 'noIndex' => true,
+            'manageUrl' => route('promotions.edit.publication', $promotion), 'noIndex' => true, 'startsAt' => null,
         ], true);
     }
 

@@ -67,7 +67,7 @@ test('the widget can be limited to ongoing or upcoming promotions', function () 
         ->assertJsonCount(1, 'items');
 });
 
-test('customers see the offers open to them, scheduled ones without a link', function () {
+test('customers see the offers open to them, scheduled ones linking to their countdown preview', function () {
     $owner = User::factory()->withoutTwoFactor()->create();
     $customer = User::factory()->withoutTwoFactor()->create(['active' => true]);
 
@@ -84,6 +84,6 @@ test('customers see the offers open to them, scheduled ones without a link', fun
     expect($response->json('items.*.id'))->toBe([$public->id, $upcoming->id]);
     expect($response->json('items.0.title'))->toBe('Offre publique');
     expect($response->json('items.0.url'))->toBe(route('offers.show', $public->slug, false));
-    expect($response->json('items.1.url'))->toBeNull();
+    expect($response->json('items.1.url'))->toBe(route('offers.show', $upcoming->slug, false));
     expect($response->json('items.0.responsible'))->toBeNull();
 });

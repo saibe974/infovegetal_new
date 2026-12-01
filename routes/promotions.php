@@ -68,7 +68,8 @@ Route::middleware(['auth', 'verified'])
             ->name('audience.propositions');
         Route::get('/{promotion}/edit/mailing', [PromotionMailingController::class, 'edit'])->whereNumber('promotion')->name('edit.mailing');
         Route::post('/{promotion}/mailings', [PromotionMailingController::class, 'store'])->whereNumber('promotion')->name('mailings.store');
-        Route::put('/{promotion}/mailings/{mailing}', [PromotionMailingController::class, 'update'])->whereNumber(['promotion', 'mailing'])->name('mailings.update');
+        Route::post('/{promotion}/mailings/test', [PromotionMailingController::class, 'test'])->whereNumber('promotion')->middleware('throttle:10,1')->name('mailings.test');
+        Route::put('/{promotion}/mailings/{mailing}',[PromotionMailingController::class, 'update'])->whereNumber(['promotion', 'mailing'])->name('mailings.update');
         Route::delete('/{promotion}/mailings/{mailing}', [PromotionMailingController::class, 'destroy'])->whereNumber(['promotion', 'mailing'])->name('mailings.destroy');
         Route::post('/{promotion}/mailings/{mailing}/prepare', [PromotionMailingController::class, 'prepare'])->whereNumber(['promotion', 'mailing'])->name('mailings.prepare');
         Route::post('/{promotion}/mailings/{mailing}/send-batch', [PromotionMailingController::class, 'sendBatch'])->whereNumber(['promotion', 'mailing'])->middleware('throttle:60,1')->name('mailings.send-batch');
