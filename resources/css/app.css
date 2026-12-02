@@ -495,22 +495,41 @@ html[data-density='compact'] {
 
 /* Bouton de sauvegarde en attente : halo pulsant (repris de l'appli buiness),
    dans la couleur du bouton (--unsaved-pulse-color, posée par SaveButton ;
-   à défaut, la couleur du texte). */
+   à défaut, la couleur du texte). Le halo est une onde qui se détache du
+   bouton : un pseudo-élément grandit jusqu'à 10px autour du bouton et ne
+   colore que l'extérieur de son contour (ombre floue). Au plus large, la zone
+   contre le bouton est donc transparente et la couleur se dégrade vers 14px.
+   On anime l'opacité (pas la couleur) : le minifieur vide des keyframes dont
+   les couleurs passent par color-mix(var(...)). */
 @keyframes unsaved-pulse {
     0% {
-        box-shadow: 0 0 0 0
-            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 60%, transparent);
+        inset: 0;
+        border-radius: var(--radius-md);
+        box-shadow: 0 0 2px 1px var(--unsaved-pulse-color, currentColor);
+        opacity: 0.6;
     }
     70% {
-        box-shadow: 0 0 0 12px
-            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 0%, transparent);
+        inset: -10px;
+        border-radius: calc(var(--radius-md) + 10px);
+        box-shadow: 0 0 4px 0 var(--unsaved-pulse-color, currentColor);
+        opacity: 0;
     }
     100% {
-        box-shadow: 0 0 0 0
-            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 0%, transparent);
+        inset: -10px;
+        border-radius: calc(var(--radius-md) + 10px);
+        box-shadow: 0 0 4px 0 var(--unsaved-pulse-color, currentColor);
+        opacity: 0;
     }
 }
 
 .unsaved-pulse {
-    animation: unsaved-pulse 1.2s infinite;
+    position: relative;
+}
+
+.unsaved-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: unsaved-pulse 1.2s ease-out infinite;
 }
