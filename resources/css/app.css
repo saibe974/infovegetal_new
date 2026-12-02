@@ -492,3 +492,25 @@ html[data-density='compact'] {
     animation: cart-item-highlight 1.8s ease-out forwards;
     border-radius: 0.5rem;
 }
+
+/* Bouton de sauvegarde en attente : halo pulsant (repris de l'appli buiness),
+   dans la couleur du bouton (--unsaved-pulse-color, posée par SaveButton ;
+   à défaut, la couleur du texte). */
+@keyframes unsaved-pulse {
+    0% {
+        box-shadow: 0 0 0 0
+            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 60%, transparent);
+    }
+    70% {
+        box-shadow: 0 0 0 12px
+            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 0%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 0
+            color-mix(in oklab, var(--unsaved-pulse-color, currentColor) 0%, transparent);
+    }
+}
+
+.unsaved-pulse {
+    animation: unsaved-pulse 1.2s infinite;
+}

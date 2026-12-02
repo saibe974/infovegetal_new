@@ -3,18 +3,24 @@ import { cn } from '@/lib/utils';
 import { LoadingIcon } from '@/lib/icons';
 import type { ComponentProps } from 'react';
 
-/** Classes du surlignage « sauvegarde à faire » (réutilisables sur un autre bouton). */
-export const unsavedHighlightClass =
-    'relative ring-2 ring-amber-400 ring-offset-2 ring-offset-background';
+/**
+ * Classe du surlignage « sauvegarde à faire » : halo pulsant (voir app.css),
+ * dans la couleur du texte du bouton. Pour un bouton plein, préférer
+ * `unsavedPulseClass(variant)` qui prend la couleur de fond.
+ */
+export const unsavedHighlightClass = 'unsaved-pulse';
 
-/** Pastille animée affichée sur un bouton quand une sauvegarde est à faire. */
-export function UnsavedDot() {
-    return (
-        <span className="pointer-events-none absolute -top-1 -right-1 flex size-2.5">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75" />
-            <span className="relative inline-flex size-2.5 rounded-full bg-amber-500" />
-        </span>
-    );
+type ButtonVariant = ComponentProps<typeof Button>['variant'];
+
+/** Couleur du halo selon la variante : fond des boutons pleins, texte sinon. */
+const pulseColorByVariant: Partial<Record<NonNullable<ButtonVariant>, string>> = {
+    default: '[--unsaved-pulse-color:var(--primary)]',
+    destructive: '[--unsaved-pulse-color:var(--destructive)]',
+    secondary: '[--unsaved-pulse-color:var(--secondary-foreground)]',
+};
+
+export function unsavedPulseClass(variant: ButtonVariant = 'default') {
+    return cn(unsavedHighlightClass, variant && pulseColorByVariant[variant]);
 }
 
 type SaveButtonProps = ComponentProps<typeof Button> & {
@@ -46,7 +52,7 @@ export function SaveButton({
         <Button
             data-dirty={pending || undefined}
             disabled={disabled || saving || dirty === false}
-            className={cn(className, pending && unsavedHighlightClass)}
+            className={cn(className, pending && unsavedPulseClass(props.variant ?? 'default'))}
             {...props}
         >
             {saving && props.size === 'icon' ? (
@@ -57,7 +63,6 @@ export function SaveButton({
                     {children}
                 </>
             )}
-            {pending ? <UnsavedDot /> : null}
         </Button>
     );
 }
