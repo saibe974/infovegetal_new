@@ -162,15 +162,24 @@ test('listing announces scheduled offers visible to the viewer with a countdown 
     $this->actingAs(publicationUser('client'))->get('/offres')->assertInertia(fn (Assert $page) => $page->has('upcoming', 2));
 });
 
-test('targeted pages require membership even for managers and ignore preview query parameters', function (): void {
-    $owner = publicationUser();
+test('targeted pages open to their audience and to the promotion managers only, ignoring preview query parameters', function (): void {
+    $owner = publicationUser('commercial');
+    $otherCommercial = publicationUser('commercial');
+    $admin = publicationUser();
     $client = publicationUser('client');
     $promotion = publicationPromotion($owner, ['status' => 'active', 'visibility' => 'targeted']);
     $promotion->audienceUsers()->attach($client->id);
     $url = route('offers.show', $promotion->slug, false);
     $this->get($url.'?preview=1')->assertNotFound();
-    $this->actingAs($owner)->get($url)->assertNotFound();
-    $this->actingAs($client)->get($url)->assertOk();
+    // Managers of the promotion see it whatever the audience, with a link back to management.
+    foreach ([$owner, $admin] as $manager) {
+        $this->actingAs($manager)->get($url)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('manageUrl', route('promotions.edit.publication', $promotion)));
+        $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->has('offers.data', 1));
+    }
+    $this->actingAs($otherCommercial)->get($url)->assertNotFound();
+    $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->has('offers.data', 0));
+    $this->actingAs($client)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('manageUrl', null));
     $this->get('/offres')->assertOk()->assertInertia(fn (Assert $page) => $page->has('offers.data', 1));
     $client->update(['active' => false]);
     $this->get($url)->assertNotFound();

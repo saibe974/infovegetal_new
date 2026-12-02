@@ -13,6 +13,7 @@ use App\Services\ProductCatalogQuery;
 use App\Services\ProductExportService;
 use App\Services\ProductImportService;
 use App\Services\ProductMediaService;
+use App\Services\PromotionPageService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -238,7 +239,14 @@ class ProductController extends Controller
                 'image' => $image,
                 'promo' => $promo,
                 'letter' => $filters['letter'],
+                'selection' => $catalog->selection?->slug,
             ],
+            // Active selection filter (label of its chip) and the selections to promote above the search.
+            'selection' => $catalog->selection ? [
+                'slug' => $catalog->selection->slug,
+                'title' => $catalog->selection->presentation_title ?: $catalog->selection->title,
+            ] : null,
+            'selections' => fn () => app(PromotionPageService::class)->catalogSelections($request->user(), $catalog->selection),
             'categories' => CategoryProductsResource::collection(
                 CategoryProducts::query()
                     ->defaultOrder()

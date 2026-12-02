@@ -19,9 +19,18 @@ final class PromotionPageService
      */
     private const PARENT_VIEWER_ROLES = ['commercial', 'client', 'group'];
 
+    public function __construct(private readonly PromotionAuthorizationService $authorization) {}
+
+    /** Live offer page: its visitors (visibility rules) and, whatever the audience, the promotion's managers. */
     public function canVisit(Promotion $promotion, ?User $user): bool
     {
-        return $promotion->isLiveAt() && $this->hasAudienceAccess($promotion, $user);
+        return $promotion->isLiveAt() && ($this->hasAudienceAccess($promotion, $user) || $this->canManage($promotion, $user));
+    }
+
+    /** Creator, responsible or global manager of the promotion (same rule as editing it). */
+    public function canManage(Promotion $promotion, ?User $user): bool
+    {
+        return (bool) $user?->can('update', $promotion);
     }
 
     /**
@@ -34,7 +43,7 @@ final class PromotionPageService
             return false;
         }
 
-        return (bool) $user?->can('update', $promotion)
+        return $this->canManage($promotion, $user)
             || ($promotion->isLiveAt($promotion->starts_at) && $this->hasAudienceAccess($promotion, $user));
     }
 
@@ -67,9 +76,20 @@ final class PromotionPageService
 
     public function listedQuery(?User $user, PromotionStatus $status = PromotionStatus::Active): Builder
     {
-        return Promotion::query()->effectiveStatus($status)
-            ->where(function (Builder $query) use ($user): void {
+        $query = Promotion::query()->effectiveStatus($status);
+        // Global managers see every published offer, whatever its audience.
+        if ($user?->active && $this->authorization->canManageModule($user) && $this->authorization->canManageAll($user)) {
+            return $query;
+        }
+        $manager = $user?->active && $this->authorization->canManageModule($user) ? $this->authorization->resolveActor($user) : null;
+
+        return $query
+            ->where(function (Builder $query) use ($user, $manager): void {
                 $query->where('visibility', PromotionVisibility::Public);
+                // Other managers also see the offers they created or are responsible for.
+                if ($manager) {
+                    $query->orWhere('created_by_id', $manager->id)->orWhere('responsible_user_id', $manager->id);
+                }
                 if ($user?->active) {
                     $query->orWhere('visibility', PromotionVisibility::Authenticated)
                         ->orWhere(fn (Builder $q) => $q->where('visibility', PromotionVisibility::Targeted)
@@ -102,6 +122,53 @@ final class PromotionPageService
         return $this->visibleProducts($promotion)->filter(fn (Product $product) => (bool) $product->pivot->featured)->values();
     }
 
+    /** Catalogue filtered on the selection, for published offers (live or scheduled) that have products. */
+    public function catalogUrl(Promotion $promotion): ?string
+    {
+        $status = $promotion->effectiveStatusAt();
+
+        return in_array($status, [PromotionStatus::Active, PromotionStatus::Scheduled], true) && $promotion->products()->exists()
+            ? route('products.index', ['selection' => $promotion->slug])
+            : null;
+    }
+
+    /**
+     * Selections promoted above the catalogue: listed offers (live first, then upcoming) the user may see,
+     * having products, except the one already filtering the catalogue.
+     */
+    public function catalogSelections(?User $user, ?Promotion $current = null, int $limit = 5): array
+    {
+        $pick = fn (PromotionStatus $status, string $order) => $this->listedQuery($user, $status)
+            ->whereHas('products')
+            ->when($current, fn (Builder $query) => $query->whereKeyNot($current->id))
+            ->orderBy($order)->orderBy('id')->limit($limit)->get();
+
+        return $pick(PromotionStatus::Active, 'ends_at')->concat($pick(PromotionStatus::Scheduled, 'starts_at'))
+            ->take($limit)
+            ->map(fn (Promotion $promotion) => $this->selectionData($promotion))
+            ->values()->all();
+    }
+
+    /** Compact data for the catalogue banner of a selection: no coupons, only featured products. */
+    public function selectionData(Promotion $promotion): array
+    {
+        $offer = $this->data($promotion, false);
+        $scheduled = $promotion->effectiveStatusAt() === PromotionStatus::Scheduled;
+
+        return [
+            'slug' => $promotion->slug,
+            'title' => $offer['title'],
+            'url' => $offer['url'],
+            'catalog_url' => $offer['catalog_url'],
+            'banner' => $offer['banner'],
+            'starts_at' => $scheduled ? $promotion->starts_at?->toIso8601String() : null,
+            'ends_at' => $offer['ends_at'],
+            'featured' => collect($offer['products'])->where('featured', true)
+                ->map(fn (array $product) => collect($product)->only(['id', 'title', 'description', 'image', 'url'])->all())
+                ->values()->all(),
+        ];
+    }
+
     /** @param bool $withCoupons false for a parent viewing a targeted offer: codes they cannot use stay hidden. */
     public function data(Promotion $promotion, bool $withCoupons = true): array
     {
@@ -112,6 +179,7 @@ final class PromotionPageService
             'terms' => $promotion->terms,
             'banner' => $promotion->bannerUrl(),
             'url' => route('offers.show', $promotion->slug),
+            'catalog_url' => $this->catalogUrl($promotion),
             'ends_at' => $promotion->ends_at?->toIso8601String(),
             'products' => $this->visibleProducts($promotion)->map(fn (Product $product) => [
                 'id' => $product->id,

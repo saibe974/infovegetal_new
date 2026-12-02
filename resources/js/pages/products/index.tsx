@@ -23,6 +23,7 @@ import { useI18n } from '@/lib/i18n';
 import BasicSticky from 'react-sticky-el';
 import { ViewModeToggle, type ViewMode } from '@/components/ui/view-mode-toggle';
 import { ProductsFilters } from '@/components/products/products-filters';
+import { type CatalogSelection, SelectionBanner } from '@/components/promotions/selection-banner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { HEADER_SLIDE_TRANSITION } from '@/hooks/use-scroll-header-visibility';
 import { useStickyTopOffset } from '@/hooks/use-sticky-top-offset';
@@ -50,6 +51,7 @@ type FiltersState = {
     image: 'all' | 'with' | 'without';
     promo: boolean | null;
     letter: string | null;
+    selection: string | null;
 };
 
 type RawFilters = {
@@ -62,9 +64,11 @@ type RawFilters = {
     image?: string | null;
     promo?: boolean | null;
     letter?: string | null;
+    selection?: string | null;
 };
 
 type CartFilter = { cart?: string };
+type FilterKey = 'active' | 'category' | 'country' | 'pot' | 'height' | 'producer' | 'image' | 'promo' | 'letter' | 'selection' | 'cart';
 
 import { dbProduct } from '@/types';
 
@@ -83,6 +87,8 @@ type Props = {
     promoOptions?: boolean[];
     producerOptions?: { id: number; name: string }[];
     letterOptions?: string[];
+    selection?: { slug: string; title: string } | null;
+    selections?: CatalogSelection[];
 };
 
 const normalizeMultiFilter = (value?: string[] | string | null): string[] => {
@@ -100,6 +106,7 @@ const normalizeFilters = (raw?: RawFilters, cartFilter?: CartFilter): FiltersSta
     image: raw?.image === 'with' || raw?.image === 'without' ? raw.image : 'all',
     promo: raw?.promo ?? null,
     letter: raw?.letter ?? null,
+    selection: raw?.selection ?? null,
     cart: cartFilter?.cart,
 });
 
@@ -107,7 +114,7 @@ const normalizeFilters = (raw?: RawFilters, cartFilter?: CartFilter): FiltersSta
 export default withAppLayout(breadcrumbs, (props: Props) => {
     const uniqueCount = Array.from(new Set(props.collection.data.map((p: Product) => p.id))).length;
     return uniqueCount < props.collection.meta.total;
-}, ({ collection, q, filters: incomingFilters, categories = [], categoryOptions = [], countryOptions = [], potOptions = [], heightOptions = [], imageOptions = [], promoOptions = [], producerOptions = [], letterOptions = [], exportOptions }: Props) => {
+}, ({ collection, q, filters: incomingFilters, categories = [], categoryOptions = [], countryOptions = [], potOptions = [], heightOptions = [], imageOptions = [], promoOptions = [], producerOptions = [], letterOptions = [], exportOptions, selection = null, selections = [] }: Props) => {
     // console.log(collection)
     const { t } = useI18n();
     const { auth, locale } = usePage<SharedData>().props;
@@ -240,6 +247,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
             }
             : null,
         filtersState.cart ? { name: 'cart', label: `${t('Cart')} (${cartItems.length})` } : null,
+        filtersState.selection && selection ? { name: 'selection', label: `Sélection : ${selection.title}` } : null,
     ].filter((item): item is NonNullable<typeof item> => Boolean(item?.label));
 
     const [viewMode, setViewMode] = useState<ViewMode>(() => {
@@ -372,6 +380,10 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
             params.letter = nextFilters.letter;
         }
 
+        if (nextFilters.selection) {
+            params.selection = nextFilters.selection;
+        }
+
         if (nextFilters.cart) {
             params.cart = 1;
         }
@@ -379,9 +391,11 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
         return params;
     };
 
-    const applyFilters = (next: FiltersState & CartFilter) => {
-        const mergedFilters = {
+    // The filters panel does not know the cart and selection filters: keep them unless explicitly given.
+    const applyFilters = (next: Omit<FiltersState, 'selection'> & Partial<Pick<FiltersState, 'selection'>> & CartFilter) => {
+        const mergedFilters: FiltersState & CartFilter = {
             ...next,
+            selection: next.selection !== undefined ? next.selection : filtersState.selection,
             cart: Object.prototype.hasOwnProperty.call(next, 'cart') ? next.cart : filtersState.cart,
         };
 
@@ -394,7 +408,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
         });
     };
 
-    const removeFilter = (key: 'active' | 'category' | 'country' | 'pot' | 'height' | 'producer' | 'image' | 'promo' | 'letter' | 'cart') => {
+    const removeFilter = (key: FilterKey) => {
         const nextFilters = { ...filtersState };
         if (key === 'active') {
             nextFilters.active = 'all';
@@ -414,6 +428,8 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
             nextFilters.promo = null;
         } else if (key === 'letter') {
             nextFilters.letter = null;
+        } else if (key === 'selection') {
+            nextFilters.selection = null;
         } else if (key === 'cart') {
             nextFilters.cart = undefined;
             // Seulement effacer le filtre session, pas le panier lui-même
@@ -430,7 +446,8 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
         applyFilters(nextFilters);
     }
 
-    const resetFilters = (searchQuery: string | null = null, category: number | null = null) => {
+    // The promotion selection survives a search pick; only « clear all » drops it.
+    const resetFilters = (searchQuery: string | null = null, category: number | null = null, keepSelection = true) => {
         const nextFilters: FiltersState & CartFilter = {
             active: 'all',
             category,
@@ -441,6 +458,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
             image: 'all',
             promo: null,
             letter: null,
+            selection: keepSelection ? filtersState.selection : null,
             cart: undefined,
         };
 
@@ -467,7 +485,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
         });
     };
 
-    const clearAllFilters = () => resetFilters();
+    const clearAllFilters = () => resetFilters(null, null, false);
 
     // Local state for client-fetched propositions to avoid Inertia refresh
     const [searchPropositionsState, setSearchPropositions] = useState<Array<string | SearchOption>>(searchPropositions ?? []);
@@ -588,6 +606,8 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
     return (
         <>
             <Head title={t('Products')} />
+            {/* Promotes the other selections; the one filtering the catalogue only shows as an active filter chip. */}
+            {selections.length > 0 && !exportView && <SelectionBanner selections={selections} onShow={(slug) => applyFilters({ ...filtersState, selection: slug })} />}
             <ListToolbar
                 className="header-search z-25"
                 search={
@@ -609,7 +629,7 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
                             />
                         )}
                         filtersActive={filtersActive}
-                        removeFilter={(key: string) => removeFilter(key as 'active' | 'category' | 'country' | 'pot' | 'height' | 'producer' | 'image' | 'promo' | 'letter' | 'cart')}
+                        removeFilter={(key: string) => removeFilter(key as FilterKey)}
                         clearAll={clearAllFilters}
                     />
                 }

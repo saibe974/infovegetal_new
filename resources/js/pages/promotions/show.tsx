@@ -1,38 +1,21 @@
 import { Button } from '@/components/ui/button';
 import { withAppLayout } from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import { ArrowRight, Leaf } from 'lucide-react';
+import { Countdown } from '@/components/promotions/countdown';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, LayoutGrid, Leaf } from 'lucide-react';
 
 type Offer = {
-    title: string; body: string | null; terms: string | null; banner: string | null; url: string; ends_at: string | null;
+    title: string; body: string | null; terms: string | null; banner: string | null; url: string; catalog_url: string | null; ends_at: string | null;
     products: Array<{ id: number; title: string; description: string | null; image: string | null; featured: boolean; available_from: string | null; orderable: boolean; url: string | null }>;
     coupons: Array<{ code: string; discount_type: string; discount_value: string; scope: string; minimum_order_ht: string; maximum_discount_ht: string | null; stackable_with_promo_price: boolean; usage_limit_per_customer: number; ends_at: string | null }>;
 };
 type Props = { offer: Offer; preview: boolean; manageUrl: string | null; noIndex: boolean; startsAt: string | null };
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/** Countdown to the offer start; reloads the page when it opens so coupons and live data appear. */
-function Countdown({ startsAt, manageUrl }: { startsAt: string; manageUrl: string | null }) {
-    const target = new Date(startsAt).getTime();
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), 1000);
-        return () => window.clearInterval(timer);
-    }, []);
-    const remaining = Math.max(0, Math.floor((target - now) / 1000));
-    useEffect(() => {
-        // Small margin for clock differences between the browser and the server.
-        if (remaining > 0) return;
-        const reload = window.setTimeout(() => router.reload(), 2000);
-        return () => window.clearTimeout(reload);
-    }, [remaining]);
-    const days = Math.floor(remaining / 86400);
-    const parts: Array<[number, string]> = [[days, days > 1 ? 'jours' : 'jour'], [Math.floor((remaining % 86400) / 3600), 'h'], [Math.floor((remaining % 3600) / 60), 'min'], [remaining % 60, 's']];
-    return <div role="timer" aria-live="off" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-950">
+/** Preview banner of a scheduled offer; the countdown reloads the page when it opens so coupons and live data appear. */
+function StartBanner({ startsAt, manageUrl }: { startsAt: string; manageUrl: string | null }) {
+    return <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-950">
         <div><p className="font-semibold">Aperçu : cette offre commence le {date(startsAt)}</p><p className="text-sm">{manageUrl ? 'Vous la voyez en tant que gestionnaire.' : 'Les codes de réduction apparaîtront à l’ouverture.'}{manageUrl && <> <a className="underline" href={manageUrl}>Gérer la publication</a></>}</p></div>
-        <div className="flex gap-2 font-mono tabular-nums">{parts.filter(([value], index) => index > 0 || value > 0).map(([value, unit]) => <span key={unit} className="rounded-md bg-amber-900 px-3 py-2 text-lg text-white">{unit === 's' || unit === 'min' || unit === 'h' ? pad(value) : value}<span className="ml-1 text-xs font-sans">{unit}</span></span>)}</div>
+        <Countdown target={startsAt} />
     </div>;
 }
 const scopeLabels: Record<string, string> = {
@@ -46,7 +29,8 @@ export default withAppLayout<Props>([{ title: 'Offres et sélections', href: '/o
     ({ offer, preview, manageUrl, noIndex, startsAt }) => <>
         <Head title={offer.title}>{noIndex && <meta name="robots" content="noindex,nofollow" />}{!preview && <link rel="canonical" href={offer.url} />}</Head>
         <div className="mx-auto max-w-6xl space-y-8 pb-8">
-            {startsAt && <Countdown startsAt={startsAt} manageUrl={manageUrl} />}
+            {startsAt && <StartBanner startsAt={startsAt} manageUrl={manageUrl} />}
+            {!startsAt && !preview && manageUrl && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3 text-sm"><p>Vous voyez cette offre en tant que gestionnaire, quelle que soit son audience.</p><a className="underline" href={manageUrl}>Gérer la publication</a></div>}
             {preview && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500 bg-amber-50 p-4 text-sm text-amber-950"><p>Aperçu de gestion : contenu enregistré et disponibilité actuelle. La page n’est pas nécessairement publiée.</p>{manageUrl && <a className="underline" href={manageUrl}>Retour à la publication</a>}</div>}
             <section className="relative overflow-hidden rounded-2xl bg-emerald-950 px-6 py-12 text-white sm:px-12 sm:py-16">
                 {offer.banner
@@ -55,6 +39,7 @@ export default withAppLayout<Props>([{ title: 'Offres et sélections', href: '/o
                 <div className="relative max-w-3xl"><p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">Offres & sélections</p><h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">{offer.title}</h1>
                     {offer.body && <p className="mt-6 whitespace-pre-wrap text-base leading-relaxed text-emerald-50 sm:text-lg">{offer.body}</p>}
                     {offer.ends_at && <p className="mt-6 text-sm text-emerald-200">Jusqu’au {date(offer.ends_at)}</p>}
+                    {offer.catalog_url && !preview && <Button asChild variant="secondary" className="mt-6"><Link href={offer.catalog_url}><LayoutGrid className="size-4" />Voir la sélection dans le catalogue</Link></Button>}
                 </div>
             </section>
             {offer.products.length > 0 && <section aria-labelledby="selection-title"><div className="mb-5 flex flex-wrap items-end justify-between gap-2"><h2 id="selection-title" className="text-2xl font-semibold">Notre sélection</h2><p className="text-sm text-muted-foreground">Tarifs et commande sur les fiches produits.</p></div><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">

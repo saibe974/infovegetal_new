@@ -22,6 +22,7 @@ class PromotionPageController extends Controller
                 'title' => $promotion->presentation_title ?: $promotion->title,
                 'summary' => Str::limit($promotion->presentation_body ?? '', 180),
                 'url' => route('offers.show', $promotion->slug),
+                'catalog_url' => $this->pages->catalogUrl($promotion),
                 'banner' => $promotion->bannerUrl(),
                 'ends_at' => $promotion->ends_at?->toIso8601String(),
             ]);
@@ -32,6 +33,7 @@ class PromotionPageController extends Controller
             ->map(fn (Promotion $promotion) => [
                 'id' => $promotion->id,
                 'url' => route('offers.show', $promotion->slug),
+                'catalog_url' => $this->pages->catalogUrl($promotion),
                 'title' => $promotion->presentation_title ?: $promotion->title,
                 'summary' => Str::limit($promotion->presentation_body ?? '', 180),
                 'banner' => $promotion->bannerUrl(),
@@ -48,7 +50,7 @@ class PromotionPageController extends Controller
         if (! $this->pages->canVisit($promotion, $user)) {
             // Not started yet: countdown preview for managers and future visitors, otherwise closed.
             abort_unless($this->pages->canPreviewScheduled($promotion, $user), 404);
-            $manager = (bool) $user?->can('update', $promotion);
+            $manager = $this->pages->canManage($promotion, $user);
 
             return $this->render($request, 'promotions/show', [
                 'offer' => $this->pages->data($promotion, $manager), 'preview' => false,
@@ -57,10 +59,12 @@ class PromotionPageController extends Controller
             ], true);
         }
         // A parent sees a targeted offer through an audience member: read only, without coupon codes.
-        $withCoupons = $promotion->visibility !== PromotionVisibility::Targeted || $this->pages->isAudienceMember($promotion, $user);
+        $manager = $this->pages->canManage($promotion, $user);
+        $withCoupons = $manager || $promotion->visibility !== PromotionVisibility::Targeted || $this->pages->isAudienceMember($promotion, $user);
 
         return $this->render($request, 'promotions/show', [
-            'offer' => $this->pages->data($promotion, $withCoupons), 'preview' => false, 'manageUrl' => null,
+            'offer' => $this->pages->data($promotion, $withCoupons), 'preview' => false,
+            'manageUrl' => $manager ? route('promotions.edit.publication', $promotion) : null,
             'noIndex' => $promotion->visibility !== PromotionVisibility::Public, 'startsAt' => null,
         ], $promotion->visibility !== PromotionVisibility::Public);
     }

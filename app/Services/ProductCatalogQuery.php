@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CategoryProducts;
 use App\Models\Product;
+use App\Models\Promotion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,6 +19,9 @@ class ProductCatalogQuery
     public readonly ?bool $activeFilter;
 
     public readonly array $filters;
+
+    /** Promotion whose selection filters the catalogue, already checked against the user's access. */
+    public readonly ?Promotion $selection;
 
     public function __construct(private readonly Request $request)
     {
@@ -81,6 +85,16 @@ class ProductCatalogQuery
             : null;
         $promo = $request->has('promo') ? $request->boolean('promo') : null;
         $letter = self::normalizeLetter($request->input('letter'));
+        // Promotion selection (?selection=slug): only when the user may see that offer (live, or its countdown preview).
+        $selection = $request->filled('selection')
+            ? Promotion::query()->where('slug', (string) $request->input('selection'))->first()
+            : null;
+        if ($selection) {
+            $pages = app(PromotionPageService::class);
+            if (! $pages->canVisit($selection, $user) && ! $pages->canPreviewScheduled($selection, $user)) {
+                $selection = null;
+            }
+        }
         $categoryBranchIds = $categoryId
             ? CategoryProducts::descendantsAndSelf($categoryId)->pluck('id')->map(fn ($id) => (int) $id)->all()
             : [];
@@ -95,8 +109,10 @@ class ProductCatalogQuery
             'image' => $image,
             'promo' => $promo,
             'letter' => $letter,
+            'selection' => $selection?->id,
         ];
 
+        $this->selection = $selection;
         $this->baseQuery = $baseQuery;
         $this->search = $search;
         $this->activeFilter = $activeFilter;
@@ -196,6 +212,11 @@ class ProductCatalogQuery
 
         if (! in_array('letter', $skip, true) && ($filters['letter'] ?? null) !== null) {
             self::applyLetter($q, $filters['letter']);
+        }
+
+        if (! in_array('selection', $skip, true) && ($filters['selection'] ?? null) !== null) {
+            $q->whereIn('products.id', fn ($selection) => $selection->select('product_id')
+                ->from('promotion_product')->where('promotion_id', $filters['selection']));
         }
     }
 
