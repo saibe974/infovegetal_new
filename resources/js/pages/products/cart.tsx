@@ -69,7 +69,8 @@ import { cn, formatCurrency } from '@/lib/utils';
 import products from '@/routes/products';
 import { SharedData, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { FlowerIcon, Info, Minus, Plus, TicketPercent, TruckIcon } from 'lucide-react';
+import { Info, Minus, Plus, TicketPercent, TruckIcon } from 'lucide-react';
+import PlantIcon from '@/components/icons/plant-icon';
 import { DeleteIcon, EditIcon } from '@/lib/icons';
 import {
     useCallback,
@@ -1232,7 +1233,7 @@ export default withAppLayout<Props>(
                                                             className="w-5 shrink-0 md:w-6"
                                                         />
                                                         {group.items.length}{' '}
-                                                        <FlowerIcon className="inline size-4" />
+                                                        <PlantIcon className="inline size-4" />
                                                         <span className="hidden md:inline">
                                                             :{' '}
                                                             {formatCurrency(

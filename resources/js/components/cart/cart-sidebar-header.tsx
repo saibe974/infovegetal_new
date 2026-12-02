@@ -7,7 +7,8 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { CheckCircleIcon, EyeIcon, FlowerIcon, PanelRightClose, SaveIcon, Truck } from 'lucide-react';
+import { CheckCircleIcon, EyeIcon, PanelRightClose, SaveIcon, Truck } from 'lucide-react';
+import PlantIcon from '@/components/icons/plant-icon';
 import { DeleteIcon } from '@/lib/icons';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import HeadingSmall from '../heading-small';
@@ -544,7 +545,7 @@ export function CartSidebarHeader() {
                                 <div className="flex-shrink-0 rounded-md bg-muted px-2 py-1.5">
                                     <div className="my-1 flex items-center justify-between gap-4 text-sm font-medium">
                                         <span className="flex items-center gap-2">
-                                            <FlowerIcon
+                                            <PlantIcon
                                                 size={20}
                                                 aria-hidden="true"
                                             />
