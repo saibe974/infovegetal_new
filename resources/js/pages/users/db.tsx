@@ -3,7 +3,6 @@ import { ButtonsActions } from '@/components/buttons-actions';
 import { formatSalesConditionsSummary } from '@/components/sales/billing-utils';
 import SalesConditionsForm from '@/components/sales/sales-conditions-form';
 import { Button } from '@/components/ui/button';
-import { useDirtyState } from '@/hooks/use-dirty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import CountryFlag from '@/components/ui/country-flag';
 import { FormField } from '@/components/ui/form-field';
@@ -17,10 +16,12 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { StickyBar } from '@/components/ui/sticky-bar';
+import { useDirtyState } from '@/hooks/use-dirty-state';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { normalizeBillingDefaultsToProfiles } from '@/lib/billing-defaults';
 import { useI18n } from '@/lib/i18n';
+import { DatabaseAccessIcon, DeleteIcon } from '@/lib/icons';
 import {
     BreadcrumbItem,
     type ClientSalesCondition,
@@ -30,7 +31,6 @@ import {
     type dbProduct,
 } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { DatabaseAccessIcon, DeleteIcon } from '@/lib/icons';
 import { useEffect, useMemo, useState } from 'react';
 
 type CarrierOption = {
@@ -90,14 +90,19 @@ const normalizeConditions = (
     return Object.fromEntries(entries);
 };
 
-const areConditionsEqual = (
-    left: SalesConditions | undefined,
-    right: SalesConditions | undefined,
-): boolean => {
-    return (
-        JSON.stringify(normalizeConditions(left)) ===
-        JSON.stringify(normalizeConditions(right))
-    );
+// Valeur comparable après un aller-retour serveur : Laravel convertit '' en
+// null (ConvertEmptyStringsToNull) et un nombre peut revenir en chaîne.
+const comparableValue = (value: unknown): unknown => {
+    if (value === undefined || value === null || value === '') {
+        return null;
+    }
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) {
+            return parsed;
+        }
+    }
+    return value;
 };
 
 const diffConditions = (
@@ -143,6 +148,29 @@ const getProfileIndependentConditions = (
     filterConditions(value, (key) =>
         PROFILE_INDEPENDENT_CONDITION_KEYS.has(key),
     );
+
+// Vrai si les deux jeux de conditions donnent le même résultat une fois
+// appliqués sur `base` (clés dépendantes du profil uniquement).
+const resolvesToSameProfile = (
+    base: SalesConditions,
+    left: SalesConditions,
+    right: SalesConditions,
+): boolean => {
+    const resolvedLeft = getProfileConditions({ ...base, ...left });
+    const resolvedRight = getProfileConditions({ ...base, ...right });
+    const keys = new Set([
+        ...Object.keys(resolvedLeft),
+        ...Object.keys(resolvedRight),
+    ]);
+
+    return [...keys].every((key) => {
+        const typedKey = key as keyof SalesConditions;
+        return Object.is(
+            comparableValue(resolvedLeft[typedKey]),
+            comparableValue(resolvedRight[typedKey]),
+        );
+    });
+};
 
 const getDefaultProfileConditions = (
     defaults: ReturnType<typeof normalizeBillingDefaultsToProfiles>,
@@ -423,11 +451,12 @@ export default function UserDbPage() {
             return profile;
         }
 
-        const profileId = activeSellerData.use_billing_profile
-            ? (activeSellerData.billing_profile_id ??
-              activeBillingDefaults.default_profile_id ??
-              null)
-            : null;
+        const profileId =
+            (activeSellerData.use_billing_profile ?? true)
+                ? (activeSellerData.billing_profile_id ??
+                  activeBillingDefaults.default_profile_id ??
+                  null)
+                : null;
 
         if (!profileId) {
             return {
@@ -499,19 +528,20 @@ export default function UserDbPage() {
         );
         const sellerBase = getDefaultProfileConditions(sellerDefaults);
 
-        const billingToSellerBase = activeSellerData.use_billing_profile
-            ? normalizeConditions(
-                  activeBillingDefaults.profiles.find(
-                      (p) =>
-                          p.id ===
-                          String(
-                              activeSellerData.billing_profile_id ??
-                                  activeBillingDefaults.default_profile_id ??
-                                  '',
-                          ),
-                  )?.conditions ?? billingBase,
-              )
-            : normalizeConditions(activeSellerData.conditions ?? {});
+        const billingToSellerBase =
+            (activeSellerData.use_billing_profile ?? true)
+                ? normalizeConditions(
+                      activeBillingDefaults.profiles.find(
+                          (p) =>
+                              p.id ===
+                              String(
+                                  activeSellerData.billing_profile_id ??
+                                      activeBillingDefaults.default_profile_id ??
+                                      '',
+                              ),
+                      )?.conditions ?? billingBase,
+                  )
+                : normalizeConditions(activeSellerData.conditions ?? {});
 
         return normalizeConditions({
             ...billingToSellerBase,
@@ -546,19 +576,13 @@ export default function UserDbPage() {
 
         const override = getProfileConditions(activeRow.conditions_override);
 
-        const matchingProfile = activeProfileOptions.find((profile) => {
-            const profileOverride = getProfileConditions(
-                diffConditions(
-                    inheritedConditions,
-                    normalizeConditions({
-                        ...inheritedConditions,
-                        ...profile.conditions,
-                    }),
-                ),
-            );
-
-            return areConditionsEqual(profileOverride, override);
-        });
+        const matchingProfile = activeProfileOptions.find((profile) =>
+            resolvesToSameProfile(
+                inheritedConditions,
+                override,
+                profile.conditions,
+            ),
+        );
 
         if (matchingProfile) {
             return matchingProfile.key;
@@ -890,7 +914,11 @@ export default function UserDbPage() {
             <SettingsLayout>
                 <div className="space-y-4">
                     <StickyBar topOffsetElement=".top-sticky, .settings-sticky">
-                        <ButtonsActions save={submit} saving={saving} dirty={dirty} />
+                        <ButtonsActions
+                            save={submit}
+                            saving={saving}
+                            dirty={dirty}
+                        />
                     </StickyBar>
                     {saveErrors.length > 0 && (
                         <div role="alert" className="text-sm text-destructive">
