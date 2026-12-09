@@ -1052,6 +1052,10 @@ elles priment sur la fiche BR qu elles completent.
 - Invariants:
   - Le transporteur choisi appartient au set autorise.
   - Un choix invalide n est jamais applique silencieusement.
+  - Propagation (depuis le 2026-12-09) : choisir un transporteur sur une base l applique
+    aussi aux autres bases qui proposent ce meme transporteur (avec leur propre zone pour
+    lui, la meme zone si elles l ont). Les bases sans ce transporteur gardent leur choix.
+    Valable dans le panier et dans le selecteur du catalogue.
 - Postconditions:
   - Choix final valide ou rejet explicite.
 - Exemples:

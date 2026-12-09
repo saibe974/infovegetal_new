@@ -1,4 +1,4 @@
-import type { CartTransportOption } from './cart-shipping';
+import type { CarrierOption, CartTransportOption } from './cart-shipping';
 
 export type CarrierOverride = {
     carrierId: number;
@@ -15,7 +15,43 @@ export const getCarrierOverridesStorageKey = (
     cartId: number | string | null | undefined,
 ): string => `cart:carrier-overrides:${userId ?? 'guest'}:${cartId ?? 'draft'}`;
 
-export const parseCarrierOverrides = (raw: string | null): CarrierOverrides | null => {
+/**
+ * Applies a carrier choice to a base, then to every other base offering the
+ * same carrier (its own zone for it, the chosen zone when it has that one).
+ * Bases without that carrier keep their current choice.
+ */
+export const applyCarrierChoice = (
+    previous: CarrierOverrides,
+    dbId: number,
+    choice: { carrierId: number; zoneId: number },
+    carrierOptionsByDb: Record<number, CarrierOption[]>,
+    transportOptions: Record<string, CartTransportOption>,
+): CarrierOverrides => {
+    const next: CarrierOverrides = { ...previous };
+    const assign = (id: number, carrierId: number, zoneId: number) => {
+        const transport = transportOptions[`${carrierId}:${zoneId}`];
+        if (transport) next[id] = { carrierId, zoneId, transport };
+    };
+
+    assign(dbId, choice.carrierId, choice.zoneId);
+    Object.entries(carrierOptionsByDb).forEach(([id, options]) => {
+        const otherDbId = Number(id);
+        if (otherDbId === dbId) return;
+        const sameCarrier = options.filter(
+            (option) =>
+                option.carrierId === choice.carrierId &&
+                transportOptions[`${option.carrierId}:${option.zoneId}`],
+        );
+        const match =
+            sameCarrier.find((option) => option.zoneId === choice.zoneId) ??
+            sameCarrier[0];
+        if (match) assign(otherDbId, match.carrierId, match.zoneId);
+    });
+
+    return next;
+};
+
+export const parseCarrierOverrides =(raw: string | null): CarrierOverrides | null => {
     if (!raw) return null;
 
     try {

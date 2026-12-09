@@ -2,6 +2,7 @@ import { ButtonsActions } from '@/components/buttons-actions';
 import { confirmAction } from '@/components/confirm-dialog';
 import { PageHeader } from '@/components/page-header';
 import {
+    applyCarrierChoice,
     getCarrierOverridesStorageKey,
     readCarrierOverrides,
     subscribeToCarrierOverrides,
@@ -1045,6 +1046,17 @@ export default withAppLayout<Props>(
             updateQuantity(productId, next);
         };
 
+        const carrierOptionsByDb = useMemo(
+            () =>
+                Object.fromEntries(
+                    groupedItems.map((group) => [
+                        group.id,
+                        group.carrierOptions,
+                    ]),
+                ),
+            [groupedItems],
+        );
+
         const handleCarrierChange = useCallback(
             (
                 supplierId: number,
@@ -1067,17 +1079,18 @@ export default withAppLayout<Props>(
                 }
 
                 setPageMessage(null);
-                setCarrierOverrides((previous) => ({
-                    ...previous,
-                    [supplierId]: {
-                        carrierId: option.carrierId,
-                        zoneId: option.zoneId,
-                        transport: cartTransportOptions[transportKey],
-                    },
-                }));
+                setCarrierOverrides((previous) =>
+                    applyCarrierChoice(
+                        previous,
+                        supplierId,
+                        option,
+                        carrierOptionsByDb,
+                        cartTransportOptions,
+                    ),
+                );
                 setDeliveryDate('');
             },
-            [cartTransportOptions, t],
+            [carrierOptionsByDb, cartTransportOptions, t],
         );
 
         // const handleRefreshCart = async () => {

@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from 'react';
 import {
+    applyCarrierChoice,
     getCarrierOverridesStorageKey,
     readCarrierOverrides,
     subscribeToCarrierOverrides,
@@ -96,14 +97,22 @@ export function CatalogTransportProvider({
             )
         )
             return;
-        writeCarrierOverrides(storageKey, {
-            ...(readCarrierOverrides(storageKey) ?? {}),
-            [dbId]: {
-                carrierId: transport.carrier_id,
-                zoneId: transport.zone_id,
-                transport,
-            },
-        });
+        const carrierOptionsByDb = Object.fromEntries(
+            Object.entries(data.attributes).map(([id, attrs]) => [
+                Number(id),
+                getCarrierOptions(attrs),
+            ]),
+        );
+        writeCarrierOverrides(
+            storageKey,
+            applyCarrierChoice(
+                readCarrierOverrides(storageKey) ?? {},
+                dbId,
+                { carrierId: transport.carrier_id, zoneId: transport.zone_id },
+                carrierOptionsByDb,
+                data.options,
+            ),
+        );
     };
     return (
         <CatalogTransportContext.Provider
