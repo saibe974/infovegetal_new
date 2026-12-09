@@ -1,26 +1,46 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LoadingIcon } from '@/lib/icons';
-import type { ComponentProps } from 'react';
+import { useLayoutEffect, useRef, type ComponentProps } from 'react';
 
 /**
- * Classe du surlignage « sauvegarde à faire » : halo pulsant (voir app.css),
- * dans la couleur du texte du bouton. Pour un bouton plein, préférer
- * `unsavedPulseClass(variant)` qui prend la couleur de fond.
+ * Classe du surlignage « sauvegarde à faire » : halo pulsant (voir app.css).
+ * Sa couleur est lue dans --unsaved-pulse-color, à défaut la couleur du texte.
+ * Pour un bouton atypique, poser cette classe et `useUnsavedPulseColor`.
  */
 export const unsavedHighlightClass = 'unsaved-pulse';
 
-type ButtonVariant = ComponentProps<typeof Button>['variant'];
+/**
+ * Couleur affichée par un bouton : son fond s'il est coloré, sinon son texte
+ * (`useText` pour les variantes au fond neutre : outline, ghost, link).
+ */
+function buttonColor(el: HTMLElement, useText: boolean): string {
+    const style = getComputedStyle(el);
+    if (useText) return style.color;
+    const bg = style.backgroundColor;
+    const transparent = bg === 'transparent' || /^rgba\(.*,\s*0\)$/.test(bg) || /\/\s*0\)$/.test(bg);
 
-/** Couleur du halo selon la variante : fond des boutons pleins, texte sinon. */
-const pulseColorByVariant: Partial<Record<NonNullable<ButtonVariant>, string>> = {
-    default: '[--unsaved-pulse-color:var(--primary)]',
-    destructive: '[--unsaved-pulse-color:var(--destructive)]',
-    secondary: '[--unsaved-pulse-color:var(--secondary-foreground)]',
-};
+    return transparent ? style.color : bg;
+}
 
-export function unsavedPulseClass(variant: ButtonVariant = 'default') {
-    return cn(unsavedHighlightClass, variant && pulseColorByVariant[variant]);
+/**
+ * Pose sur le bouton --unsaved-pulse-color = la couleur qu'il affiche
+ * réellement (variante, thème, classes du parent), quand `active` passe à vrai.
+ */
+export function useUnsavedPulseColor<T extends HTMLElement>(active: boolean, useText = false) {
+    const ref = useRef<T>(null);
+
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        if (active) {
+            el.style.setProperty('--unsaved-pulse-color', buttonColor(el, useText));
+        } else {
+            el.style.removeProperty('--unsaved-pulse-color');
+        }
+    }, [active, useText]);
+
+    return ref;
 }
 
 type SaveButtonProps = ComponentProps<typeof Button> & {
@@ -47,12 +67,17 @@ export function SaveButton({
     ...props
 }: SaveButtonProps) {
     const pending = dirty === true && !saving;
+    const ref = useUnsavedPulseColor<HTMLButtonElement>(
+        pending,
+        props.variant === 'outline' || props.variant === 'ghost' || props.variant === 'link',
+    );
 
     return (
         <Button
+            ref={ref}
             data-dirty={pending || undefined}
             disabled={disabled || saving || dirty === false}
-            className={cn(className, pending && unsavedPulseClass(props.variant ?? 'default'))}
+            className={cn(className, pending && unsavedHighlightClass)}
             {...props}
         >
             {saving && props.size === 'icon' ? (
