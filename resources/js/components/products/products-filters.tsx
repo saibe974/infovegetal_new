@@ -5,7 +5,7 @@ import { usePage } from "@inertiajs/react";
 import { SharedData } from "@/types";
 import * as Flags from "country-flag-icons/react/3x2";
 import { type ProductCategory } from "@/types";
-import { Camera, CameraOff, Diameter, MoveVertical, Pin, PinOff, RotateCcw, Sprout, X, Zap } from "lucide-react";
+import { Camera, CameraOff, CircleX, Diameter, MoveVertical, Pin, PinOff, RotateCcw, Sprout, X, Zap } from "lucide-react";
 import { ThreeStateCheckbox } from "../ui/three-state-checkbox";
 import { CategoryAccordion } from "./category-accordion";
 import { BadgeMultiSelect } from "../ui/badge-multi-select";
@@ -252,39 +252,49 @@ export function ProductsFilters({
                                     {t('Country')}
                                 </span>
                             )}
-                            <div id="product-country-filter" role="group" aria-label={t('Country')} className="flex flex-wrap gap-1.5">
+                            <div id="product-country-filter" role="group" aria-label={t('Country')} className="flex flex-wrap items-center gap-2 pt-1.5 pr-1.5">
                                 {countries.map((code) => {
                                     const countryLabel = getCountryLabel(code);
                                     const Flag = (Flags as Record<string, ComponentType<{ title?: string; className?: string; preserveAspectRatio?: string }>>)[code];
-                                    const selected = localCountry.length === 0 || localCountry.some((value) => normalizeCountry(value) === code);
+                                    const filtered = localCountry.length > 0;
+                                    const selected = filtered && localCountry.some((value) => normalizeCountry(value) === code);
+                                    const dimmed = filtered && !selected;
 
                                     return (
+                                        <span key={code} className="relative inline-flex shrink-0">
                                         <button
-                                            key={code}
                                             type="button"
                                             title={countryLabel}
                                             aria-label={countryLabel}
                                             aria-pressed={selected}
                                             onClick={() => setLocalCountry((values) => {
-                                                const activeCountries = values.length === 0 ? countries : values;
-                                                const next = activeCountries.some((value) => normalizeCountry(value) === code)
-                                                    ? activeCountries.filter((value) => normalizeCountry(value) !== code)
-                                                    : [...activeCountries, code];
+                                                const next = values.some((value) => normalizeCountry(value) === code)
+                                                    ? values.filter((value) => normalizeCountry(value) !== code)
+                                                    : [...values, code];
                                                 return countries.every((country) => next.some((value) => normalizeCountry(value) === country)) ? [] : next;
                                             })}
                                             className={cn(
                                                 'inline-flex aspect-video w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border px-1 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                                                 selected
-                                                    ? 'border-brand-main/40 bg-brand-main/10 hover:bg-brand-main/20'
-                                                    : 'border-input bg-muted/40 hover:bg-muted',
+                                                    ? 'border-brand-main bg-brand-main/10 ring-1 ring-brand-main hover:bg-brand-main/20'
+                                                    : dimmed
+                                                        ? 'border-input bg-muted/40 hover:bg-muted'
+                                                        : 'border-input hover:bg-muted',
                                             )}
                                         >
                                             {Flag ? (
-                                                <Flag preserveAspectRatio="xMidYMid slice" title={countryLabel} className={cn('block h-full w-full object-cover transition-[filter,opacity]', !selected && 'grayscale opacity-40')} />
+                                                <Flag preserveAspectRatio="xMidYMid slice" title={countryLabel} className={cn('block h-full w-full object-cover transition-[filter,opacity]', dimmed && 'grayscale opacity-40')} />
                                             ) : (
-                                                <span className={cn('text-xs', !selected && 'text-muted-foreground opacity-40')}>{code}</span>
+                                                <span className={cn('text-xs', dimmed && 'text-muted-foreground opacity-40')}>{code}</span>
                                             )}
                                         </button>
+                                        {selected && (
+                                            <CircleX
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute -right-1.5 -top-1.5 size-3.5 rounded-full bg-background text-brand-main"
+                                            />
+                                        )}
+                                        </span>
                                     );
                                 })}
                             </div>
