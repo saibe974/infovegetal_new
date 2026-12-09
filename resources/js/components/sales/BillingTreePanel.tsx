@@ -15,9 +15,16 @@ import { FormField } from '@/components/ui/form-field';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { BillingFileTemplate } from '@/types';
-import { ChevronDown, Share2Icon, ZapIcon } from 'lucide-react';
+import {
+    ArrowDownAZ,
+    ArrowDownUp,
+    ArrowUpZA,
+    ChevronDown,
+    Share2Icon,
+    ZapIcon,
+} from 'lucide-react';
 import { DeleteIcon } from '@/lib/icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ButtonsActions } from '../buttons-actions';
 import { formatSalesConditionsSummary } from './billing-utils';
 
@@ -79,6 +86,41 @@ export default function BillingTreePanel({
     const { t } = useI18n();
 
     const [showSellerSearch, setShowSellerSearch] = useState(false);
+    const [profileSort, setProfileSort] = useState<'none' | 'asc' | 'desc'>(
+        'asc',
+    );
+
+    const profiles = activeBillingRule?.defaults.profiles;
+    const sortedProfiles = useMemo(() => {
+        const list = [...(profiles ?? [])];
+        if (profileSort === 'none') {
+            return list;
+        }
+        const direction = profileSort === 'asc' ? 1 : -1;
+        return list.sort(
+            (a, b) =>
+                direction *
+                String(a.name ?? '').localeCompare(
+                    String(b.name ?? ''),
+                    undefined,
+                    { numeric: true, sensitivity: 'base' },
+                ),
+        );
+    }, [profiles, profileSort]);
+
+    const nextProfileSort = { none: 'asc', asc: 'desc', desc: 'none' } as const;
+    const ProfileSortIcon =
+        profileSort === 'asc'
+            ? ArrowDownAZ
+            : profileSort === 'desc'
+              ? ArrowUpZA
+              : ArrowDownUp;
+    const profileSortTitle =
+        profileSort === 'asc'
+            ? t('Tri par nom : A → Z')
+            : profileSort === 'desc'
+              ? t('Tri par nom : Z → A')
+              : t('Trier par nom');
 
     const toggleSection = (section: 'profiles' | 'sellers' | 'files') => {
         onOpenSectionChange(openSection === section ? null : section);
@@ -110,6 +152,30 @@ export default function BillingTreePanel({
                                         {t('Profiles')}
                                     </h3>
                                     <div className="flex items-center gap-1">
+                                        {openSection === 'profiles' ? (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className={cn(
+                                                    'size-8',
+                                                    profileSort !== 'none' &&
+                                                        'bg-amber-200/60 dark:bg-amber-500/20',
+                                                )}
+                                                title={profileSortTitle}
+                                                aria-label={profileSortTitle}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    setProfileSort(
+                                                        nextProfileSort[
+                                                            profileSort
+                                                        ],
+                                                    );
+                                                }}
+                                            >
+                                                <ProfileSortIcon className="h-4 w-4" />
+                                            </Button>
+                                        ) : null}
                                         {canManageProfiles &&
                                             openSection === 'profiles' ? (
                                             <ButtonsActions
@@ -126,10 +192,7 @@ export default function BillingTreePanel({
                             </CollapsibleTrigger>
                             <CollapsibleContent className="border-t border-amber-200/80 px-3 py-3 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1 dark:border-amber-400/25">
                                 <div className="min-h-[220px] space-y-2">
-                                    {(
-                                        activeBillingRule.defaults.profiles ??
-                                        []
-                                    ).map((profile) => (
+                                    {sortedProfiles.map((profile) => (
                                         <div
                                             key={profile.id}
                                             className="flex items-center justify-between gap-2"

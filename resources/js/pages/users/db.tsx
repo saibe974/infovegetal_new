@@ -554,6 +554,19 @@ export default function UserDbPage() {
         [activeRow?.seller_user_id, billingProfiles, sellerProfiles],
     );
 
+    // Display order only: matching logic keeps the original order.
+    const sortedActiveProfileOptions = useMemo(
+        () =>
+            [...activeProfileOptions].sort((a, b) =>
+                String(a.label ?? '').localeCompare(
+                    String(b.label ?? ''),
+                    undefined,
+                    { numeric: true, sensitivity: 'base' },
+                ),
+            ),
+        [activeProfileOptions],
+    );
+
     const selectedProfileKey = useMemo(() => {
         if (!activeRow) {
             return '';
@@ -1216,7 +1229,7 @@ export default function UserDbPage() {
                                                                             'Custom setup',
                                                                         )}
                                                                     </SelectItem>
-                                                                    {activeProfileOptions.map(
+                                                                    {sortedActiveProfileOptions.map(
                                                                         (
                                                                             profile,
                                                                         ) => (
@@ -1341,7 +1354,7 @@ export default function UserDbPage() {
                                                                             'Custom setup',
                                                                         )}
                                                                     </SelectItem>
-                                                                    {activeProfileOptions.map(
+                                                                    {sortedActiveProfileOptions.map(
                                                                         (
                                                                             profile,
                                                                         ) => (
