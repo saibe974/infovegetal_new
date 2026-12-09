@@ -14,6 +14,7 @@ class Carrier extends Model
     protected $fillable = [
         'name',
         'days',
+        'loading_days',
         'minimum_delay_hours',
         'order_cutoff_time',
         'taxgo',
@@ -21,6 +22,7 @@ class Carrier extends Model
 
     protected $casts = [
         'days' => DaysMask::class,
+        'loading_days' => DaysMask::class,
         'minimum_delay_hours' => 'integer',
         'taxgo' => 'decimal:2',
     ];

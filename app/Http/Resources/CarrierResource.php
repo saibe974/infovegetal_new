@@ -26,6 +26,7 @@ class CarrierResource extends JsonResource
                 'supplement_per_roll' => (float) $db->pivot->supplement_per_roll,
             ])),
             'days' => $this->days,
+            'loading_days' => $this->loading_days,
             'minimum_delay_hours' => (int) ($this->minimum_delay_hours ?? 24),
             'order_cutoff_time' => substr((string) ($this->order_cutoff_time ?? '12:00'), 0, 5),
             'taxgo' => $this->taxgo,

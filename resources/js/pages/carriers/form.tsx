@@ -50,6 +50,8 @@ interface ZoneDraft {
 
 type ZoneRow = ZoneDraft & { __index: number };
 
+type DaysField = 'days' | 'loading_days';
+
 type Props = {
     carrier: Carrier;
     dbProducts: Array<{ id: number; name: string; country?: string | null }>;
@@ -194,6 +196,7 @@ export default withAppLayout<Props>(
                     supplement_per_roll: String(db.supplement_per_roll),
                 })),
                 days: parseDays(carrier?.days),
+                loading_days: parseDays(carrier?.loading_days),
                 minimum_delay_hours: String(carrier?.minimum_delay_hours ?? 24),
                 order_cutoff_time: String(
                     carrier?.order_cutoff_time ?? '12:00',
@@ -211,15 +214,15 @@ export default withAppLayout<Props>(
         const importInputRef = useRef<HTMLInputElement | null>(null);
         const errorBag = errors as Record<string, string>;
 
-        const daysError = useMemo(() => {
-            if (errors.days) {
-                return errors.days as string;
+        const getDaysError = (field: DaysField) => {
+            if (errorBag[field]) {
+                return errorBag[field];
             }
             const entry = Object.entries(errorBag).find(([key]) =>
-                key.startsWith('days.'),
+                key.startsWith(`${field}.`),
             );
             return entry ? entry[1] : undefined;
-        }, [errorBag, errors.days]);
+        };
 
         const getZoneNameError = useCallback(
             (index: number) => {
@@ -228,15 +231,53 @@ export default withAppLayout<Props>(
             [errorBag],
         );
 
-        const toggleDay = (day: string) => {
+        const toggleDay = (field: DaysField, day: string) => {
             setData((current) => {
-                const days = current.days.includes(day)
-                    ? current.days.filter((d) => d !== day)
-                    : [...current.days, day].sort();
+                const days = current[field].includes(day)
+                    ? current[field].filter((d) => d !== day)
+                    : [...current[field], day].sort();
 
-                return { ...current, days };
+                return { ...current, [field]: days };
             });
         };
+
+        const renderDaysField = (
+            field: DaysField,
+            label: string,
+            hint?: string,
+        ) => (
+            <FormField
+                label={label}
+                htmlFor={field}
+                error={getDaysError(field)}
+            >
+                <div className="flex flex-wrap gap-3">
+                    {WEEKDAYS.map((day) => (
+                        <div
+                            key={day.value}
+                            className="flex items-center space-x-2"
+                        >
+                            <Checkbox
+                                id={`${field}-${day.value}`}
+                                checked={data[field].includes(day.value)}
+                                onCheckedChange={() =>
+                                    toggleDay(field, day.value)
+                                }
+                            />
+                            <Label
+                                htmlFor={`${field}-${day.value}`}
+                                className="cursor-pointer text-sm font-normal"
+                            >
+                                {t(day.label)}
+                            </Label>
+                        </div>
+                    ))}
+                </div>
+                {hint && (
+                    <p className="text-xs text-muted-foreground">{hint}</p>
+                )}
+            </FormField>
+        );
 
         const updateZone = useCallback(
             (index: number, updates: Partial<ZoneDraft>) => {
@@ -337,6 +378,7 @@ export default withAppLayout<Props>(
             return {
                 ...data,
                 days: data.days,
+                loading_days: data.loading_days,
                 db_products: data.db_products.map((db) => ({
                     ...db,
                     supplement_per_roll:
@@ -957,41 +999,25 @@ export default withAppLayout<Props>(
                             </div>
                             <div className="grid gap-4 md:grid-cols-4">
                                 <div className="md:col-span-2">
-                                    <FormField
-                                        label={t('Delivery days')}
-                                        htmlFor="days"
-                                        error={daysError}
-                                    >
-                                        <div className="flex flex-wrap gap-3">
-                                            {WEEKDAYS.map((day) => (
-                                                <div
-                                                    key={day.value}
-                                                    className="flex items-center space-x-2"
-                                                >
-                                                    <Checkbox
-                                                        id={`day-${day.value}`}
-                                                        checked={data.days.includes(
-                                                            day.value,
-                                                        )}
-                                                        onCheckedChange={() =>
-                                                            toggleDay(day.value)
-                                                        }
-                                                    />
-                                                    <Label
-                                                        htmlFor={`day-${day.value}`}
-                                                        className="cursor-pointer text-sm font-normal"
-                                                    >
-                                                        {t(day.label)}
-                                                    </Label>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </FormField>
+                                    {renderDaysField(
+                                        'loading_days',
+                                        t('Loading days'),
+                                        t(
+                                            'If set, the minimum delay and cutoff time apply to loading; delivery takes place on the next delivery day after loading.',
+                                        ),
+                                    )}
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    {renderDaysField(
+                                        'days',
+                                        t('Delivery days'),
+                                    )}
                                 </div>
 
                                 <div>
                                     <FormField
-                                        label={t('Minimum delivery delay')}
+                                        label={t('Minimum delay')}
                                         htmlFor="minimum_delay_hours"
                                         error={errors.minimum_delay_hours}
                                     >

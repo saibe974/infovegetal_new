@@ -298,6 +298,8 @@ class CarrierController extends Controller
             'db_products.*.supplement_per_roll' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'days' => ['nullable', 'array'],
             'days.*' => ['string', 'in:1,2,3,4,5,6,7'],
+            'loading_days' => ['nullable', 'array'],
+            'loading_days.*' => ['string', 'in:1,2,3,4,5,6,7'],
             'minimum_delay_hours' => ['required', 'integer', 'min:0', 'max:720'],
             'order_cutoff_time' => ['required', 'date_format:H:i'],
             'taxgo' => ['nullable', 'numeric', 'min:0'],

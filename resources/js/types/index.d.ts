@@ -204,6 +204,7 @@ export interface Carrier {
         supplement_per_roll: number;
     }>;
     days?: string[] | null;
+    loading_days?: string[] | null;
     minimum_delay_hours?: number | null;
     order_cutoff_time?: string | null;
     taxgo?: number | null;

@@ -248,6 +248,7 @@ const toText = (value: unknown): string =>
 type CartCarrierTiming = {
     name: string;
     days: string[] | null;
+    loading_days?: string[] | null;
     minimum_delay_hours: number;
     order_cutoff_time: string;
 };
@@ -281,14 +282,26 @@ const getCarrierMinimumDeliveryDate = (
         now.getTime() + (delayHours + cutoffPenaltyHours) * 60 * 60 * 1000,
     );
     const allowedDays = new Set((carrier.days ?? []).map(Number));
-
-    if (allowedDays.size > 0) {
+    const loadingDays = new Set((carrier.loading_days ?? []).map(Number));
+    const advanceToAllowedDay = (days: Set<number>) => {
         for (let offset = 0; offset < 14; offset += 1) {
             const weekday = ((candidate.getDay() + 6) % 7) + 1;
-            if (allowedDays.has(weekday)) break;
+            if (days.has(weekday)) break;
             candidate.setDate(candidate.getDate() + 1);
             candidate.setHours(0, 0, 0, 0);
         }
+    };
+
+    if (loadingDays.size > 0) {
+        // Délai et heure limite s'appliquent au chargement ; la livraison a
+        // lieu au premier jour de livraison strictement après le chargement.
+        advanceToAllowedDay(loadingDays);
+        candidate.setDate(candidate.getDate() + 1);
+        candidate.setHours(0, 0, 0, 0);
+    }
+
+    if (allowedDays.size > 0) {
+        advanceToAllowedDay(allowedDays);
     }
 
     return formatLocalDate(candidate);

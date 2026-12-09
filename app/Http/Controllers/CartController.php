@@ -289,11 +289,12 @@ class CartController extends Controller
         }
 
         $carriers = \App\Models\Carrier::query()
-            ->get(['id', 'name', 'days', 'minimum_delay_hours', 'order_cutoff_time'])
+            ->get(['id', 'name', 'days', 'loading_days', 'minimum_delay_hours', 'order_cutoff_time'])
             ->mapWithKeys(fn ($carrier) => [
                 (int) $carrier->id => [
                     'name' => (string) $carrier->name,
                     'days' => $carrier->days,
+                    'loading_days' => $carrier->loading_days,
                     'minimum_delay_hours' => (int) ($carrier->minimum_delay_hours ?? 24),
                     'order_cutoff_time' => substr((string) ($carrier->order_cutoff_time ?? '12:00'), 0, 5),
                 ],
