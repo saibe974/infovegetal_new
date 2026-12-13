@@ -564,6 +564,7 @@ function BillingPage({
             return {
                 ...rule,
                 defaults: {
+                    ...rule.defaults,
                     profiles,
                     default_profile_id:
                         rule.defaults.default_profile_id ?? profile.id,
@@ -590,6 +591,7 @@ function BillingPage({
             return {
                 ...rule,
                 defaults: {
+                    ...rule.defaults,
                     profiles,
                     default_profile_id,
                 },
@@ -720,6 +722,7 @@ function BillingPage({
                         ...seller,
                         has_seller_defaults: true,
                         seller_defaults: {
+                            ...defaults,
                             profiles,
                             default_profile_id:
                                 defaults.default_profile_id ?? nextId,
@@ -759,6 +762,7 @@ function BillingPage({
                         ...seller,
                         has_seller_defaults: true,
                         seller_defaults: {
+                            ...defaults,
                             profiles,
                             default_profile_id:
                                 defaults.default_profile_id === profileId
