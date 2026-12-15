@@ -1,5 +1,6 @@
 import SearchSelect from '@/components/app/search-select';
 import { PageHeader } from '@/components/page-header';
+import { invalidateSortableTreeMemoryCache } from '@/components/sortable-tree';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -94,7 +95,13 @@ export default withAppLayout<Props>(
                 ...data,
                 ...(isNew ? {} : { _method: 'put' }),
             }));
-            form.post(url, { forceFormData: true, preserveScroll: true });
+            form.post(url, {
+                forceFormData: true,
+                preserveScroll: true,
+                // L'arbre des utilisateurs est mis en cache 5 min : on le vide pour
+                // que la liste reflète la création / modification au retour.
+                onSuccess: () => invalidateSortableTreeMemoryCache('users:'),
+            });
         };
         const submit = (event: FormEvent) => {
             event.preventDefault();

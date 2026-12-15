@@ -569,9 +569,11 @@ export default function SortableTree<T extends Record<string, unknown>>(props: S
     const isVisible = useCallback((it: T): boolean => {
         let pid = getParent(it);
         while (pid != null) {
-            if (!expanded.has(pid)) return false;
             const p = idMap.get(pid);
+            // Parent absent de la liste (ex. racine d'une branche = l'utilisateur
+            // connecté lui-même) : l'élément est traité comme une racine.
             if (!p) break;
+            if (!expanded.has(pid)) return false;
             pid = getParent(p);
         }
         return true;
