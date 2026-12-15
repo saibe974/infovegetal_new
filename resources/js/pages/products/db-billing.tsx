@@ -61,6 +61,7 @@ type Props = {
         can_manage_sellers: boolean;
         can_delegate_manage: boolean;
         is_global_manager: boolean;
+        is_db_manager?: boolean;
     };
     currentUserId: number;
     carriers: Array<{
@@ -109,7 +110,10 @@ function BillingPage({
         dbProduct.billing_users.some(
             (u: BillingUserRule) => Number(u.id) === Number(currentUserId),
         );
-    const isFullAccess = isGlobalManager || isBillingUser;
+    // Gestionnaire de la base (propriétaire, facturant, vendeur délégué) : écran complet,
+    // y compris pour se déclarer facturant d'une base qui n'en a pas encore.
+    const isDbManager = billingAbilities?.is_db_manager ?? false;
+    const isFullAccess = isGlobalManager || isDbManager || isBillingUser;
     const canManageBillingUsers =
         billingAbilities?.can_manage_billing_users ?? false;
     const canManageSellers = billingAbilities?.can_manage_sellers ?? false;
@@ -1183,7 +1187,7 @@ function BillingPage({
                     >
                         {isFullAccess ? (
                             <BillingUserSelector
-                                className={`min-w-0 overflow-hidden transition-all duration-300 ${isFileEditorWide ? 'hidden xl:pointer-events-none xl:block xl:-translate-x-4 xl:opacity-0' : 'translate-x-0 opacity-100'}`}
+                                className={`min-w-0 transition-all duration-300 ${isFileEditorWide ? 'hidden overflow-hidden xl:pointer-events-none xl:block xl:-translate-x-4 xl:opacity-0' : 'translate-x-0 opacity-100'}`}
                                 billingUsers={data.billing_users ?? []}
                                 activeBillingUserId={activeBillingUserId}
                                 userOptionById={userOptionById}
@@ -1208,7 +1212,7 @@ function BillingPage({
 
                         {isFullAccess ? (
                             <BillingTreePanel
-                                className={`min-w-0 overflow-hidden transition-all duration-300 ${isFileEditorWide ? 'hidden xl:pointer-events-none xl:block xl:-translate-x-4 xl:opacity-0' : 'translate-x-0 opacity-100'}`}
+                                className={`min-w-0 transition-all duration-300 ${isFileEditorWide ? 'hidden overflow-hidden xl:pointer-events-none xl:block xl:-translate-x-4 xl:opacity-0' : 'translate-x-0 opacity-100'}`}
                                 activeBillingRule={activeBillingRule}
                                 activeBillingLabel={billingLabel}
                                 activePanelItem={activePanelItem}

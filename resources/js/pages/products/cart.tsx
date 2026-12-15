@@ -585,7 +585,7 @@ export default withAppLayout<Props>(
         const effectiveUser = getEffectiveUser(auth);
         const canEditDiscount =
             hasAnyRole(effectiveUser, ['dev', 'admin', 'commercial']) ||
-            hasPermission(effectiveUser, 'order.remise');
+            hasPermission(effectiveUser, 'orders.discount');
 
         useEffect(() => {
             if (discountsStorageKeyRef.current !== discountsStorageKey) {

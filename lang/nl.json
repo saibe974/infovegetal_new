@@ -588,5 +588,9 @@
     "This action cannot be undone.": "Deze actie kan niet ongedaan worden gemaakt.",
     "Import": "Importeren",
     "Back": "Terug",
-    "Confirm": "Bevestigen"
+    "Confirm": "Bevestigen",
+    "Owners": "Eigenaars",
+    "No owner: only administrators can delete": "Geen eigenaar: alleen beheerders kunnen verwijderen",
+    "Owners can delete this database and choose its other owners. Billing users manage it.": "Eigenaars kunnen deze database verwijderen en de andere eigenaars kiezen. De facturerende gebruikers beheren haar.",
+    "An owner must be an administrator or a sales representative.": "Een eigenaar moet beheerder of vertegenwoordiger zijn."
 }

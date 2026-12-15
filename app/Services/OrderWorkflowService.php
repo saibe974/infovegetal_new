@@ -105,8 +105,7 @@ class OrderWorkflowService
                 $client = $cart->user;
                 $context = collect($workflow['lines'])->firstWhere('db_id', (int) $product->db_products_id);
                 abort_unless($context && $this->canManageLine($actor, $context), 403);
-                abort_unless($client->dbProducts()->where('db_product_id', $product->db_products_id)
-                    ->wherePivot('can_buy', true)->exists(), 403);
+                abort_unless($client->dbProducts()->where('db_product_id', $product->db_products_id)->exists(), 403);
                 $line = [
                     'product_id' => (int) $product->id, 'db_id' => (int) $product->db_products_id,
                     'name' => $product->name, 'ref' => $product->ref, 'ordered_quantity' => 0,

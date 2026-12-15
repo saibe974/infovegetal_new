@@ -17,24 +17,9 @@ class DbProductsResource extends JsonResource
     public function toArray(Request $request): array
     {
         $actor = $request->user();
-        $canManageAll = $actor
-            && (
-                $actor->hasRole('admin')
-                || $actor->hasRole('dev')
-                || $actor->getAllPermissions()->contains('name', 'users.db_products.manage.all')
-            );
-        $canManageFromPivot = $this->relationLoaded('users')
-            ? $this->users->contains(fn ($user) => $actor && (int) $user->id === (int) $actor->id && (bool) ($user->pivot?->can_manage ?? false))
-            : false;
-        $canManage = (bool) ($canManageAll || $canManageFromPivot);
-        $canBilling = $canManage || $this->canViewBilling($actor);
-
-        $sellerManageById = [];
-        if ($this->relationLoaded('users')) {
-            foreach ($this->users as $dbUser) {
-                $sellerManageById[(int) $dbUser->id] = (bool) ($dbUser->pivot?->can_manage ?? false);
-            }
-        }
+        $canManage = (bool) $actor?->can('update', $this->resource);
+        $canDelete = (bool) $actor?->can('delete', $this->resource);
+        $canBilling = (bool) $actor?->can('view', $this->resource);
 
         $billingUsers = [];
 
@@ -59,7 +44,7 @@ class DbProductsResource extends JsonResource
         if ($this->relationLoaded('billingRules')) {
             $billingUsers = $this->billingRules
                 ->filter(fn (DbProductBillingUser $rule) => (bool) ($rule->active ?? true))
-                ->map(function (DbProductBillingUser $rule) use ($sellerManageById, $sellerRuleByKey) {
+                ->map(function (DbProductBillingUser $rule) use ($sellerRuleByKey) {
                     $billingUser = $rule->relationLoaded('billingUser') ? $rule->billingUser : null;
 
                     if (! $billingUser) {
@@ -69,7 +54,7 @@ class DbProductsResource extends JsonResource
                     $sellers = $this->relationLoaded('sellerRules')
                         ? $this->sellerRules
                             ->filter(fn ($rule) => (bool) $rule->active && (int) $rule->billing_user_id === (int) $billingUser->id)
-                            ->map(function ($rule) use ($sellerManageById, $billingUser, $sellerRuleByKey) {
+                            ->map(function ($rule) use ($billingUser, $sellerRuleByKey) {
                                 $seller = $rule->sellerUser;
                                 if (! $seller) {
                                     return null;
@@ -95,7 +80,7 @@ class DbProductsResource extends JsonResource
                                     'use_billing_profile' => (bool) $sellerRule['use_billing_profile'],
                                     'billing_profile_id' => $sellerRule['billing_profile_id'],
                                     'seller_defaults' => $sellerRule['seller_defaults'],
-                                    'can_manage' => (bool) ($sellerRule['can_manage'] ?? $sellerManageById[(int) $seller->id] ?? false),
+                                    'can_manage' => (bool) ($sellerRule['can_manage'] ?? false),
                                 ];
                             })
                             ->filter()
@@ -135,65 +120,15 @@ class DbProductsResource extends JsonResource
             'mod_liv' => $this->mod_liv,
             'mini' => $this->mini,
             'billing_users' => $billingUsers,
-            'billable_user_ids' => $this->relationLoaded('users')
-                ? $this->users
-                    ->filter(fn ($user) => (bool) ($user->pivot?->can_sell ?? false))
-                    ->pluck('id')
-                    ->map(fn ($id) => (int) $id)
-                    ->values()
-                    ->all()
-                : [],
-            'manageable_user_ids' => $this->relationLoaded('users')
-                ? $this->users
-                    ->filter(fn ($user) => (bool) ($user->pivot?->can_manage ?? false))
-                    ->pluck('id')
-                    ->map(fn ($id) => (int) $id)
-                    ->values()
-                    ->all()
-                : [],
             'abilities' => [
                 'update' => $canManage,
                 'manage' => $canManage,
-                'delete' => $canManage,
+                'delete' => $canDelete,
                 'billing' => $canBilling,
             ],
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
-    }
-
-    private function canViewBilling(mixed $actor): bool
-    {
-        if (! $actor || ! isset($this->id)) {
-            return false;
-        }
-
-        $actorId = (int) ($actor->id ?? 0);
-        if ($actorId <= 0) {
-            return false;
-        }
-
-        $isBillingUser = DbProductBillingUser::query()
-            ->where('db_product_id', (int) $this->id)
-            ->where('billing_user_id', $actorId)
-            ->where('active', true)
-            ->exists();
-
-        if ($isBillingUser) {
-            return true;
-        }
-
-        $isDirectSeller = DbProductSellerUser::query()
-            ->where('db_product_id', (int) $this->id)
-            ->where('seller_user_id', $actorId)
-            ->where('active', true)
-            ->exists();
-
-        if ($isDirectSeller) {
-            return true;
-        }
-
-        return false;
     }
 
     private function normalizeBillingDefaults(mixed $defaults): array

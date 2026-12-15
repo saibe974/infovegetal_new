@@ -24,7 +24,7 @@ import dbProducts from '@/routes/db-products';
 import tagsProducts from '@/routes/tags-products';
 import carriers from '@/routes/carriers';
 import { useI18n } from '@/lib/i18n';
-import { canAccessUsers, getEffectiveUser, isDev, isAdmin, hasPermission, hasAnyPermission } from '@/lib/roles';
+import { canAccessUsers, canManageDbProducts as canManageDbProductsFor, getEffectiveUser, isDev, isAdmin, hasPermission } from '@/lib/roles';
 
 import users from '@/routes/users';
 import legal from '@/routes/legal';
@@ -49,18 +49,12 @@ export function AppSidebar() {
         canAccessUsers(effectiveUser) &&
         (isAdmin(effectiveUser) ||
             isDev(effectiveUser) ||
-            hasPermission(effectiveUser, 'create clients'));
-    const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'preview');
+            hasPermission(effectiveUser, 'users.create.children'));
+    const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'features.preview');
     const canManageCategories = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.categories.manage');
-    const canManageCarriers = isAdmin(effectiveUser) || hasAnyPermission(effectiveUser, [
-        'carriers.view',
-        'carriers.create',
-        'carriers.update',
-        'carriers.delete',
-        'manage carriers',
-    ]);
+    const canManageCarriers = isAdmin(effectiveUser);
     const canManageMedia = isAdmin(effectiveUser);
-    const canManageDbProducts = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'users.db_products.manage.all') || hasPermission(effectiveUser, 'users.db_products.manage.his');
+    const canManageDbProducts = canManageDbProductsFor(effectiveUser);
     const canViewMissingImages = isDev(effectiveUser) || canManageDbProducts;
     const canManagePromotions = auth?.can_manage_promotions ?? false;
 

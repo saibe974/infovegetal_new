@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
-use App\Models\User;
+use App\Models\DbProducts;
 use App\Models\Promotion;
+use App\Models\User;
+use App\Policies\DbProductsPolicy;
 use App\Policies\PromotionPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -17,6 +19,7 @@ class AuthServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     protected $policies = [
+        DbProducts::class => DbProductsPolicy::class,
         User::class => UserPolicy::class,
         Promotion::class => PromotionPolicy::class,
     ];

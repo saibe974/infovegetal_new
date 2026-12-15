@@ -140,7 +140,7 @@ test('users with client creation permission can create a client under themselves
     $creatorRole = contractRole('creator-clients-branch', [
         'users.create.branch',
         'users.assign_roles.branch',
-        'create clients',
+        'users.create.children',
     ]);
     $clientRole = contractRole('client-for-branch-creator');
 

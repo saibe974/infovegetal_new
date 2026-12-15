@@ -57,7 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // API routes accessibles depuis l'admin (JSON)
     Route::prefix('api')
         ->name('api.')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his'])
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own'])
         ->group(function () {
             Route::get('/db-products', [ApiDbProductsController::class, 'index'])
                 ->name('db-products.index');
@@ -78,12 +78,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::match(['get', 'post'], '/admin/products/export', [ProductController::class, 'export'])
-        ->middleware(['role_or_permission_or_impersonator:admin|export products'])
+        ->middleware(['role_or_permission_or_impersonator:admin|products.export'])
         ->name('products.admin.export');
 
-    // Product import endpoints: admin ou permissions users.db_products.manage.*
+    // Product import endpoints: admin ou permissions db_products.manage.*
     Route::prefix('admin/products/import')->name('products.admin.import.')->middleware([
-        'role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his',
+        'role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own',
         \App\Http\Middleware\EnsureImportOwner::class,
     ])->group(function () {
         Route::post('/process', [ProductController::class, 'importProcess'])->name('process');
@@ -94,52 +94,53 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Catégories de produits
-    Route::post('category-products/reorder', [CategoryProductsController::class, 'reorder'])->name('category-products.reorder')->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage|manage categories']);
-    Route::get('category-products/children', [CategoryProductsController::class, 'children'])->name('category-products.children')->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage|manage categories']);
+    Route::post('category-products/reorder', [CategoryProductsController::class, 'reorder'])->name('category-products.reorder')->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage']);
+    Route::get('category-products/children', [CategoryProductsController::class, 'children'])->name('category-products.children')->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage']);
     Route::post('products/categories/move', [CategoryProductsController::class, 'move'])
         ->name('products.categories.move')
-        ->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage|manage categories']);
+        ->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage']);
     Route::resource('category-products', CategoryProductsController::class)
-        ->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage|manage categories']);
+        ->middleware(['role_or_permission_or_impersonator:admin|products.categories.manage']);
 
     // DbProducts
     Route::post('db-products/analyze-sample', [DbProductsController::class, 'analyzeSample'])
         ->name('db-products.analyze-sample')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::put('db-products/{db_product}/import-config', [DbProductsController::class, 'updateImportConfig'])
         ->name('db-products.import-config')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::get('db-products', [DbProductsController::class, 'index'])
         ->name('db-products.index')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::get('db-products/{db_product}/edit', [DbProductsController::class, 'edit'])
         ->name('db-products.edit')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::get('db-products/{db_product}/mapping', [DbProductsController::class, 'mapping'])
         ->name('db-products.mapping')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::get('db-products/{db_product}/billing', [DbProductsController::class, 'billing'])
         ->name('db-products.billing')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::put('db-products/{db_product}', [DbProductsController::class, 'update'])
         ->name('db-products.update')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::put('db-products/{db_product}/mapping', [DbProductsController::class, 'updateMapping'])
         ->name('db-products.update-mapping')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
     Route::put('db-products/{db_product}/billing', [DbProductsController::class, 'updateBilling'])
         ->name('db-products.update-billing')
-        ->middleware(['role_or_permission_or_impersonator:admin|users.db_products.manage.all|users.db_products.manage.his']);
+        ->middleware(['role_or_permission_or_impersonator:admin|db_products.manage.all|db_products.manage.own']);
+    // Création et suppression : la policy DbProductsPolicy décide (créateur = propriétaire).
     Route::resource('db-products', DbProductsController::class)
-        ->except(['index', 'edit', 'update'])
-        ->middleware(['role_or_impersonator:admin']);
+        ->only(['create', 'store', 'destroy'])
+        ->middleware(['role_or_permission_or_impersonator:admin|dev|db_products.create|db_products.manage.all|db_products.manage.own']);
 
     // Tags
     Route::resource('tags-products', TagController::class)->middleware(['role_or_impersonator:admin']);
 });
 
 // Images manquantes — admin, dev, gestionnaires db produits
-Route::middleware(['role_or_permission_or_impersonator:admin|dev|users.db_products.manage.all|users.db_products.manage.his'])
+Route::middleware(['role_or_permission_or_impersonator:admin|dev|db_products.manage.all|db_products.manage.own'])
     ->prefix('products/images')
     ->name('products.images.')
     ->group(function () {

@@ -120,16 +120,16 @@ export default withAppLayout(breadcrumbs, (props: Props) => {
     const { auth, locale } = usePage<SharedData>().props;
     const showProducerNames = canViewProducerNames(auth?.user);
     const effectiveUser = getEffectiveUser(auth);
-    const canEdit = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'edit products');
+    const canEdit = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.update');
     const canBulkEdit = isAdmin(effectiveUser);
     const openBulkEdit = () => {
         const params = new URLSearchParams(window.location.search);
         params.delete('page');
         router.get(`${products.admin.bulkEdit.url()}?${params.toString()}`);
     };
-    const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'delete products');
-    const canImportExport = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'import products') || hasPermission(effectiveUser, 'export products');
-    const canExport = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'export products');
+    const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.delete');
+    const canImportExport = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.import') || hasPermission(effectiveUser, 'products.export');
+    const canExport = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.export');
     const [exportView, setExportView] = useState(false);
 
     const page = usePage<{ searchPropositions?: Array<string | SearchOption> }>();

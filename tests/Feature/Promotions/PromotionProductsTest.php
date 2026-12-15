@@ -117,19 +117,13 @@ test('saving the selection persists its explicit order', function () {
 });
 
 test('a manager can select only products from an accessible database', function () {
-    $permission = Permission::firstOrCreate(['name' => 'promo.manage', 'guard_name' => 'web']);
+    $permission = Permission::firstOrCreate(['name' => 'promotions.manage', 'guard_name' => 'web']);
     $manager = User::factory()->withoutTwoFactor()->create();
     $manager->givePermissionTo($permission);
     $promotion = promotionProductsPromotion($manager);
     $allowedDatabase = DbProducts::create(['name' => 'Base autorisée']);
     $forbiddenDatabase = DbProducts::create(['name' => 'Base interdite']);
-    $manager->dbProducts()->attach($allowedDatabase->id, [
-        'can_access' => true,
-        'can_buy' => true,
-        'can_invoice' => false,
-        'can_sell' => false,
-        'can_manage' => false,
-    ]);
+    $manager->dbProducts()->attach($allowedDatabase->id);
     $allowed = promotionProductsProduct(['db_products_id' => $allowedDatabase->id]);
     $forbidden = promotionProductsProduct(['db_products_id' => $forbiddenDatabase->id]);
 

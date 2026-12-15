@@ -32,8 +32,8 @@ export default function ProductDetails({ product, showBackLink = true }: Props) 
     const isAuthenticated = !!user;
     const isPrivileged = !!auth?.user?.roles?.some((role) => ['dev', 'admin', 'commercial'].includes(role.name));
     const effectiveUser = getEffectiveUser(auth);
-    const canEdit = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'edit products');
-    const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'delete products');
+    const canEdit = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.update');
+    const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'products.delete');
     const countryCode = product.dbProduct?.country?.trim().toUpperCase();
 
     const deleteProduct = () => void deleteProductWithConfirm(product.id, product.name);

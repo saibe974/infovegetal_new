@@ -161,7 +161,7 @@ it('keeps cart and inactive filters and rejects an empty cart', function () {
 it('checks permissions and exports only accessible, orderable products at the displayed prices', function () {
     $client = User::factory()->withoutTwoFactor()->create();
     $this->actingAs($client)->getJson(productExportUrl())->assertForbidden();
-    $client->givePermissionTo(Permission::findOrCreate('export products', 'web'));
+    $client->givePermissionTo(Permission::findOrCreate('products.export', 'web'));
     $client->dbProducts()->attach($this->dbId, ['attributes' => json_encode(['m' => 25, 'p' => -1])]);
     $product = exportProduct($this->dbId, 'visible');
     exportProduct($this->dbId, 'future', ['available_from' => now()->addDay()]);

@@ -2,84 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PermissionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionManagementController extends Controller
 {
-    /**
-     * Catalogue des permissions autorisees pour eviter les slugs incoherents.
-     *
-     * @var array<int, string>
-     */
-    private const ALLOWED_PERMISSION_SLUGS = [
-        // Users
-        'users.view.branch',
-        'users.view.all',
-        'users.create.branch',
-        'users.create.all',
-        'users.update.branch',
-        'users.update.all',
-        'users.delete.branch',
-        'users.delete.all',
-        'users.move.branch',
-        'users.move.all',
-        'users.assign_roles.branch',
-        'users.assign_roles.all',
-        'users.assign_permissions.branch',
-        'users.assign_permissions.all',
-        'users.impersonate.branch',
-        'users.impersonate.all',
-        'users.assign_permissions.branch',
-        'users.db_products.access',
-        'users.db_products.manage.his',
-        'users.db_products.manage.all',
-
-        // Products
-        'products.view',
-        'products.create',
-        'products.update',
-        'products.delete',
-        'products.import',
-        'products.export',
-        'products.associate_cart',
-        'products.categories.manage',
-
-        // Orders
-        'orders.view.branch',
-        'orders.view.all',
-        'orders.update_status.branch',
-        'orders.update_status.all',
-        'orders.cancel.branch',
-        'orders.cancel.all',
-        'orders.export.branch',
-        'orders.export.all',
-        'orders.invoice',
-        'order.remise',
-
-        // carriers
-        'carriers.view',
-        'carriers.create',
-        'carriers.update',
-        'carriers.delete',
-
-        // Media (own user-meta folder in elFinder)
-        'media.upload',
-        'media.rename',
-        'media.delete',
-
-        // Security
-        'security.catalog.view',
-        'security.roles.manage',
-        'security.role_permissions.manage',
-    ];
-
     /**
      * Display the roles/permissions management screen.
      */
@@ -99,7 +33,7 @@ class RolePermissionManagementController extends Controller
         return Inertia::render('users/roles-permissions', [
             'roles' => $roles,
             'permissions' => $permissions,
-            'officialPermissionNames' => self::ALLOWED_PERMISSION_SLUGS,
+            'officialPermissionNames' => PermissionCatalog::names(),
         ]);
     }
 
@@ -141,7 +75,7 @@ class RolePermissionManagementController extends Controller
                 Rule::unique('permissions', 'name'),
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $slug = (string) $value;
-                    if (!in_array($slug, self::ALLOWED_PERMISSION_SLUGS, true)) {
+                    if (! in_array($slug, PermissionCatalog::names(), true)) {
                         $fail('Permission non autorisee. Utilisez un slug du catalogue officiel.');
                     }
                 },
@@ -224,7 +158,7 @@ class RolePermissionManagementController extends Controller
 
     private function ensureAdmin(Request $request): void
     {
-        if (!$request->user() || !$request->user()->hasRole('admin')) {
+        if (! $request->user() || ! $request->user()->hasRole('admin')) {
             abort(403, 'Unauthorized');
         }
     }

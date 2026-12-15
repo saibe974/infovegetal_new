@@ -12,6 +12,7 @@ use App\Models\DbProducts;
 use App\Models\User;
 use App\Models\UserMeta;
 use App\Models\UserOption;
+use App\Policies\DbProductsPolicy;
 use App\Services\PriceCalculatorService;
 use App\Services\UserImportService;
 use App\Services\UserManagementAuthorizationService;
@@ -24,7 +25,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -602,7 +602,7 @@ class UserManagementController extends Controller
         $scopeAll = $request->user()->hasRole('admin')
             || $request->user()->hasRole('dev')
             || $request->user()->getAllPermissions()->contains('name', 'users.create.all');
-        $canCreateClients = $request->user()->getAllPermissions()->contains('name', 'create clients');
+        $canCreateClients = $request->user()->getAllPermissions()->contains('name', 'users.create.children');
 
         if (
             ! $scopeAll
@@ -1068,13 +1068,7 @@ class UserManagementController extends Controller
         // En impersonation, c'est l'admin qui agit : ce n'est pas une auto-gestion.
         $isImpersonated = method_exists($actor, 'isImpersonated') && $actor->isImpersonated();
         $isSelfManagement = (int) $actor->id === (int) $user->id && ! $isImpersonated;
-        $hasCanAccessColumn = Schema::hasColumn('db_product_user', 'can_access');
-        $canManageAllDb = $actor
-            && (
-                $actor->hasRole('admin')
-                || $actor->hasRole('dev')
-                || $actor->getAllPermissions()->contains('name', 'users.db_products.manage.all')
-            );
+        $canManageAllDb = $actor && app(DbProductsPolicy::class)->isGlobalManager($actor);
         $canSelectAnyDbProducts = $actor && $this->authorization()->canSelectAnyDbProducts($actor);
         $allowedDbIds = $this->selectableDbProductIds($request->user(), $user);
 
@@ -1132,21 +1126,6 @@ class UserManagementController extends Controller
             })
             ->toArray();
 
-        $editableCurrent = $allCurrent;
-        if ($isSelfManagement && $hasCanAccessColumn) {
-            $editableCurrent = $user->dbProducts()
-                ->where('db_product_user.can_access', true)
-                ->get()
-                ->mapWithKeys(function ($dbProduct) {
-                    $attrs = $this->normalizeSalesConditions(
-                        $this->decodeJsonPivotAttributes($dbProduct->pivot?->attributes)
-                    );
-
-                    return [(int) $dbProduct->id => $attrs];
-                })
-                ->toArray();
-        }
-
         if (! $canManageAllDb && ! $canSelectAnyDbProducts) {
             $unauthorizedIds = array_diff($dbIds, $allowedDbIds);
             if (! empty($unauthorizedIds)) {
@@ -1158,11 +1137,8 @@ class UserManagementController extends Controller
         $syncData = [];
         $next = [];
 
-        // merge : on conserve tout l'existant. Auto-gestion : on ne conserve que les
-        // bases que l'utilisateur ne peut pas modifier ; celles qu'il retire sont détachées.
-        $preserved = $merge
-            ? $allCurrent
-            : ($isSelfManagement ? array_diff_key($allCurrent, $editableCurrent) : []);
+        // merge : on conserve tout l'existant ; sinon les bases retirées sont détachées.
+        $preserved = $merge ? $allCurrent : [];
 
         if (! empty($preserved)) {
             $next = $preserved;
@@ -1191,24 +1167,8 @@ class UserManagementController extends Controller
             $normalizedAttr = $this->normalizeSalesConditions($attr);
             $next[(int) $dbId] = $normalizedAttr;
             $syncData[$dbId] = [
-                'can_access' => true,
                 'attributes' => json_encode($normalizedAttr),
             ];
-        }
-
-        foreach (array_keys($syncData) as $dbId) {
-            if (! isset($syncData[$dbId]['can_sell'])) {
-                $syncData[$dbId]['can_sell'] = false;
-            }
-            if (! isset($syncData[$dbId]['can_invoice'])) {
-                $syncData[$dbId]['can_invoice'] = false;
-            }
-            if (! isset($syncData[$dbId]['can_buy'])) {
-                $syncData[$dbId]['can_buy'] = true;
-            }
-            if (! isset($syncData[$dbId]['can_manage'])) {
-                $syncData[$dbId]['can_manage'] = false;
-            }
         }
 
         // Keep legacy consumers in sync, including an explicit absence of a seller.
@@ -1336,15 +1296,7 @@ class UserManagementController extends Controller
         }
 
         $actor = $request->user();
-        $isSelfManagement = (int) $request->user()->id === (int) $user->id;
-        $hasCanInvoiceColumn = Schema::hasColumn('db_product_user', 'can_invoice');
-
-        $canManageAllDb = $actor
-            && (
-                $actor->hasRole('admin')
-                || $actor->hasRole('dev')
-                || $actor->getAllPermissions()->contains('name', 'users.db_products.manage.all')
-            );
+        $canManageAllDb = $actor && app(DbProductsPolicy::class)->isGlobalManager($actor);
 
         $dbProductsQuery = $canManageAllDb
             ? DbProducts::query()->orderBy('name')
@@ -1380,33 +1332,6 @@ class UserManagementController extends Controller
             ->values()
             ->all();
 
-        $billableUsersQuery = User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['commercial', 'admin', 'dev']))
-            ->orderBy('name');
-
-        if ($hasCanInvoiceColumn) {
-            $billableUsersQuery->whereHas('dbProducts', fn ($q) => $q->where('db_product_user.can_invoice', true));
-        }
-
-        $billableEligibleUsers = $billableUsersQuery
-            ->with(['dbProducts' => function ($query) use ($hasCanInvoiceColumn) {
-                $query->select('db_products.id');
-                if ($hasCanInvoiceColumn) {
-                    $query->where('db_product_user.can_invoice', true);
-                }
-            }])
-            ->get(['id', 'name', 'email'])
-            ->map(function (User $billableUser) {
-                return [
-                    'id' => (int) $billableUser->id,
-                    'name' => (string) $billableUser->name,
-                    'email' => (string) $billableUser->email,
-                    'can_invoice_db_ids' => $billableUser->dbProducts->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                    'can_sell_db_ids' => $billableUser->dbProducts->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                ];
-            })
-            ->values()
-            ->all();
         $carriers = \App\Models\Carrier::query()
             ->with(['zones:id,carrier_id,name', 'dbProducts:id,name'])
             ->orderBy('name')
@@ -1442,7 +1367,6 @@ class UserManagementController extends Controller
             'userAbilities' => $this->userAbilities($request, $user),
             'dbProducts' => DbProductsResource::collection($dbProducts)->resolve(),
             'eligibleUsers' => $eligibleUsers,
-            'billableEligibleUsers' => $billableEligibleUsers,
             'carriers' => $carriers,
             'selectedDbId' => $selected,
             'dbUserAttributes' => $dbUserAttributes,

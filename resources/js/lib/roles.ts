@@ -62,13 +62,8 @@ export function hasAnyPermission(user: User | null | undefined, permissions: str
 }
 
 const hierarchicalUserPermissions = [
-    'manage users',
-    'create clients',
-    'create suppliers',
-    'create commercials',
-    'create guests',
-    'link commercials clients',
-    'link commercials suppliers',
+    'users.view.branch',
+    'users.view.all',
     'users.create.branch',
     'users.create.all',
     'users.update.branch',
@@ -89,12 +84,14 @@ export function canCreateUsers(user: User | null | undefined): boolean {
     return isAdmin(user) || isDev(user) || hasAnyPermission(user, [
         'users.create.branch',
         'users.create.all',
-        'create clients',
-        'create suppliers',
-        'create commercials',
-        'create guests',
-        'create adminstrators',
     ]);
+}
+
+/**
+ * Accès à la gestion des bases produits (la portée exacte, par base, vient du serveur).
+ */
+export function canManageDbProducts(user: User | null | undefined): boolean {
+    return isAdmin(user) || hasAnyPermission(user, ['db_products.manage.all', 'db_products.manage.own']);
 }
 
 

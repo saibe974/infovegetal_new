@@ -90,7 +90,7 @@ export function AppSidebarHeader({
     }>();
     const { auth } = page.props;
     const effectiveUser = getEffectiveUser(auth);
-    const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'preview');
+    const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'features.preview');
     const currentQuery = (page.props.q ?? '').trim();
     const { t } = useI18n();
     const { isOpenId } = useSidebar(); // récupère l'état du sidebar

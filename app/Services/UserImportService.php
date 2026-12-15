@@ -3,16 +3,16 @@
 namespace App\Services;
 
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use League\Csv\Reader;
 use League\Csv\Writer;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 
 use function Illuminate\Log\log;
 
@@ -22,7 +22,7 @@ class UserImportService
     {
         // Augmenter la limite de temps pour les imports volumineux
         // set_time_limit(300); // 5 minutes
-        
+
         // Première étape : découper le fichier CSV source en fichiers temporaires de données
         $this->splitIntoTempFiles($id, $fullPath, $limit);
         // Ne pas traiter le premier chunk ici pour permettre au polling de piloter les chunks
@@ -33,13 +33,14 @@ class UserImportService
     {
         // Réinitialiser la limite de temps pour chaque chunk
         // set_time_limit(300);
-        
+
         try {
             $normalizeKey = function ($value): string {
                 $string = (string) $value;
                 $string = preg_replace('/^\xEF\xBB\xBF/', '', $string);
                 $string = trim($string);
-                $slugger = new AsciiSlugger();
+                $slugger = new AsciiSlugger;
+
                 return $slugger->slug($string)->lower()->toString();
             };
 
@@ -61,10 +62,10 @@ class UserImportService
                 ]);
             }
 
-            $tempDir = Storage::path('imports/tmp/' . $id);
-            $dataFile = $tempDir . DIRECTORY_SEPARATOR . 'data_' . $chunkIndex . '.csv';
+            $tempDir = Storage::path('imports/tmp/'.$id);
+            $dataFile = $tempDir.DIRECTORY_SEPARATOR.'data_'.$chunkIndex.'.csv';
 
-            if (!is_file($dataFile)) {
+            if (! is_file($dataFile)) {
                 Log::info("No data file for chunk $chunkIndex, nothing to process for ID: $id");
                 $completed = min($total, max(0, $processed + $errors));
                 $progress = $total > 0
@@ -87,9 +88,9 @@ class UserImportService
 
             // Préparer le fichier de rapport d'erreurs
             Storage::makeDirectory('imports/reports');
-            $reportPath = Storage::path('imports/reports/' . $id . '.csv');
+            $reportPath = Storage::path('imports/reports/'.$id.'.csv');
             $reportHandle = fopen($reportPath, file_exists($reportPath) ? 'a' : 'w');
-            if ($reportHandle && !filesize($reportPath)) {
+            if ($reportHandle && ! filesize($reportPath)) {
                 fputcsv($reportHandle, ['line', 'error', 'email', 'name', 'raw'], ';');
             }
 
@@ -163,8 +164,9 @@ class UserImportService
                 try {
                     $mapped = $this->mapRow($row, $keyMap, $normalizeKey);
 
-                    if (!$this->rowHasContent($mapped)) {
+                    if (! $this->rowHasContent($mapped)) {
                         $currentIndex++;
+
                         continue;
                     }
 
@@ -175,25 +177,29 @@ class UserImportService
                         $mailField = trim((string) ($mapped['mail'] ?? ''));
                         $passwordRaw = trim((string) ($mapped['pass'] ?? ''));
                         $expediteursRaw = $mapped['expediteurs'] ?? null;
-                        
+
                         // Extraire le premier email de la liste séparée par ;
                         $emails = array_filter(array_map('trim', explode(';', $mailField)));
-                        $email = !empty($emails) ? $emails[0] : '';
-                        
+                        $email = ! empty($emails) ? $emails[0] : '';
+
                         $password = $passwordRaw; // Sera haché dans batchUpsertUsers
                         $roles = trim((string) ($mapped['type'] ?? ''));
                         switch (strtolower($roles)) {
-                            case 'administrateur': $roles = 'admin'; break;
-                            case 'client': $roles = 'client'; break; 
-                            case 'commercial': $roles = 'commercial'; break;
-                            default: $roles = 'guest'; break;
+                            case 'administrateur': $roles = 'admin';
+                                break;
+                            case 'client': $roles = 'client';
+                                break;
+                            case 'commercial': $roles = 'commercial';
+                                break;
+                            default: $roles = 'guest';
+                                break;
                         }
 
                         $dbProductsSync = $this->buildDbProductsSyncFromExpediteurs($expediteursRaw);
 
                         if (
                             strtolower(trim($email)) === 'emma.guyon39@orange.fr'
-                            && !empty((string) $expediteursRaw)
+                            && ! empty((string) $expediteursRaw)
                             && empty($dbProductsSync)
                         ) {
                             Log::info('[User Import][CSV][target-user] Expediteurs present mais mapping db_products_sync vide', [
@@ -214,7 +220,7 @@ class UserImportService
                         // Stockage de l'old_id pour mapper les parent_id plus tard
                         // $lft = !empty($mapped['lft']) ? (int)$mapped['lft'] : 0;
                         // $rgt = !empty($mapped['rgt']) ? (int)$mapped['rgt'] : 0;
-                        
+
                     } else {
                         // Import basique standard
                         $email = trim((string) ($mapped['email'] ?? ''));
@@ -260,15 +266,17 @@ class UserImportService
                         $this->writeReportLine($reportHandle, $processed + $errors, 'Missing email or name', $row, $mapped);
                         $updateProgress($currentSnapshot);
                         $currentIndex++;
+
                         continue;
                     }
 
                     // Validation email
-                    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                         $errors++;
                         $this->writeReportLine($reportHandle, $processed + $errors, 'Invalid email format', $row, $mapped);
                         $updateProgress($currentSnapshot);
                         $currentIndex++;
+
                         continue;
                     }
 
@@ -302,7 +310,7 @@ class UserImportService
 
                 } catch (\Throwable $e) {
                     $errors++;
-                    Log::warning("[User Import][$id] Error processing row $currentIndex: " . $e->getMessage());
+                    Log::warning("[User Import][$id] Error processing row $currentIndex: ".$e->getMessage());
                     $this->writeReportLine($reportHandle, $processed + $errors, $e->getMessage(), $row, $mapped);
                     $currentSnapshot = [
                         'line' => $processed + $errors,
@@ -316,7 +324,7 @@ class UserImportService
             }
 
             // Dernière batch
-            if (!empty($upsertRows)) {
+            if (! empty($upsertRows)) {
                 $this->batchUpsertUsers($upsertRows, $validRoleIds);
             }
 
@@ -326,7 +334,7 @@ class UserImportService
 
             // Vérifier s'il y a d'autres chunks
             $nextChunk = $chunkIndex + 1;
-            $nextDataFile = $tempDir . DIRECTORY_SEPARATOR . 'data_' . $nextChunk . '.csv';
+            $nextDataFile = $tempDir.DIRECTORY_SEPARATOR.'data_'.$nextChunk.'.csv';
             $hasMore = is_file($nextDataFile);
 
             $completed = min($total, max(0, $processed + $errors));
@@ -345,14 +353,14 @@ class UserImportService
             ];
 
             // Ajouter l'URL du rapport s'il y a des erreurs
-            if ($errors > 0 && Storage::exists('imports/reports/' . $id . '.csv')) {
+            if ($errors > 0 && Storage::exists('imports/reports/'.$id.'.csv')) {
                 $finalState['report'] = route('users.import.report', ['id' => $id]);
             }
 
             $this->updateImportState($id, $finalState);
 
             // Nettoyer les fichiers temporaires si complète
-            if (!$hasMore) {
+            if (! $hasMore) {
                 // Correction des parent_id pour la stratégie old_DB
                 if ($strategy === 'old_DB') {
                     // calculer le nouvel arbre nested set
@@ -361,7 +369,7 @@ class UserImportService
             }
 
         } catch (\Throwable $e) {
-            Log::error("[User Import][$id] Fatal error in chunk $chunkIndex: " . $e->getMessage());
+            Log::error("[User Import][$id] Fatal error in chunk $chunkIndex: ".$e->getMessage());
 
             $this->updateImportState($id, [
                 'status' => 'error',
@@ -375,8 +383,8 @@ class UserImportService
      */
     private function splitIntoTempFiles(string $id, string $fullPath, int $limit = 4000): void
     {
-        $tempDir = Storage::path('imports/tmp/' . $id);
-        if (!is_dir($tempDir)) {
+        $tempDir = Storage::path('imports/tmp/'.$id);
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
@@ -404,7 +412,7 @@ class UserImportService
 
             if (count($currentChunk) >= $limit || $offset === count($records) - 1) {
                 // Écrire le chunk
-                $chunkFile = $tempDir . DIRECTORY_SEPARATOR . 'data_' . $chunkIndex . '.csv';
+                $chunkFile = $tempDir.DIRECTORY_SEPARATOR.'data_'.$chunkIndex.'.csv';
                 $writer = Writer::createFromPath($chunkFile, 'w');
                 $writer->setDelimiter(';');
                 $writer->insertOne($headers);
@@ -452,7 +460,7 @@ class UserImportService
 
         if ($allowAlias) {
             $aliasValues = array_values(array_unique(array_filter(array_map(static fn ($r) => strtolower(trim((string) ($r['alias'] ?? ''))), $rows))));
-            if (!empty($aliasValues)) {
+            if (! empty($aliasValues)) {
                 $existingAliasRows = User::query()
                     ->select(['email', 'alias'])
                     ->whereNotNull('alias')
@@ -461,7 +469,7 @@ class UserImportService
 
                 foreach ($existingAliasRows as $existingAliasRow) {
                     $key = strtolower(trim((string) ($existingAliasRow->alias ?? '')));
-                    if ($key !== '' && !isset($aliasOwners[$key])) {
+                    if ($key !== '' && ! isset($aliasOwners[$key])) {
                         $aliasOwners[$key] = (string) $existingAliasRow->email;
                     }
                 }
@@ -549,13 +557,13 @@ class UserImportService
                         $validRoleNames[$roleName] = true;
                     }
                 }
-                if (!empty($validRoleNames)) {
+                if (! empty($validRoleNames)) {
                     $rolesByEmail[$email] = array_keys($validRoleNames);
                 }
             }
 
             $dbProductsSync = $row['db_products_sync'] ?? [];
-            if (is_array($dbProductsSync) && !empty($dbProductsSync)) {
+            if (is_array($dbProductsSync) && ! empty($dbProductsSync)) {
                 foreach ($dbProductsSync as $dbProductId => $pivotAttributes) {
                     $dbProductId = (int) $dbProductId;
                     if ($dbProductId <= 0) {
@@ -610,14 +618,14 @@ class UserImportService
                     ->get()
                     ->mapWithKeys(static fn ($user) => [strtolower((string) $user->email) => $user]);
 
-                if (!empty($rolesByEmail)) {
+                if (! empty($rolesByEmail)) {
                     $roleSyncUserIds = [];
                     $rolePivotRows = [];
 
                     foreach ($rolesByEmail as $email => $roleNames) {
                         $emailKey = strtolower(trim((string) $email));
                         $user = $usersByEmail->get($emailKey);
-                        if (!$user) {
+                        if (! $user) {
                             continue;
                         }
 
@@ -632,19 +640,19 @@ class UserImportService
                         }
                     }
 
-                    if (!empty($roleSyncUserIds)) {
+                    if (! empty($roleSyncUserIds)) {
                         DB::table('model_has_roles')
                             ->where('model_type', User::class)
                             ->whereIn('model_id', array_values(array_unique($roleSyncUserIds)))
                             ->delete();
 
-                        if (!empty($rolePivotRows)) {
+                        if (! empty($rolePivotRows)) {
                             DB::table('model_has_roles')->insert($rolePivotRows);
                         }
                     }
                 }
 
-                if (!empty($dbProductsByEmail)) {
+                if (! empty($dbProductsByEmail)) {
                     $pivotRows = [];
                     $targetEmail = 'emma.guyon39@orange.fr';
 
@@ -664,7 +672,7 @@ class UserImportService
                         //         ->first();
                         // }
 
-                        if (!$user) {
+                        if (! $user) {
                             if ($emailKey === $targetEmail) {
                                 Log::info('[User Import][SYNC][target-user] User introuvable pour sync db_product_user', [
                                     'email' => $email,
@@ -672,6 +680,7 @@ class UserImportService
                                     'db_products_sync' => $links,
                                 ]);
                             }
+
                             continue;
                         }
 
@@ -689,21 +698,17 @@ class UserImportService
                                 'user_id' => (int) $user->id,
                                 'db_product_id' => (int) $link['db_product_id'],
                                 'attributes' => $link['attributes'],
-                                'can_access' => true,
-                                'can_buy' => false,
-                                'can_invoice' => false,
-                                'can_sell' => false,
                                 'created_at' => $now,
                                 'updated_at' => $now,
                             ];
                         }
                     }
 
-                    if (!empty($pivotRows)) {
+                    if (! empty($pivotRows)) {
                         DB::table('db_product_user')->upsert(
                             $pivotRows,
                             ['user_id', 'db_product_id'],
-                            ['attributes', 'can_access', 'can_buy', 'can_invoice', 'can_sell', 'updated_at']
+                            ['attributes', 'updated_at']
                         );
 
                         if (isset($dbProductsByEmail[$targetEmail])) {
@@ -716,7 +721,7 @@ class UserImportService
                 }
             }, 3);
         } catch (\Throwable $e) {
-            Log::warning('[User Import] Batch upsert failed: ' . $e->getMessage());
+            Log::warning('[User Import] Batch upsert failed: '.$e->getMessage());
 
             // Fallback robuste en cas d'echec transactionnel.
             $availableColumns = $this->getImportableUserColumns();
@@ -735,7 +740,7 @@ class UserImportService
                     $rolesStr = $row['roles'];
                     $dbProductsSync = $row['db_products_sync'] ?? [];
 
-                    $hashedPassword = !empty($password)
+                    $hashedPassword = ! empty($password)
                         ? (str_starts_with((string) $password, '$2y$')
                             ? (string) $password
                             : $this->hashPasswordForImport((string) $password))
@@ -755,7 +760,7 @@ class UserImportService
                                 ->whereRaw('LOWER(alias) = ?', [strtolower($requestedAlias)])
                                 ->first();
 
-                            if (!$existingOwner || strcasecmp((string) $existingOwner->email, (string) $email) === 0) {
+                            if (! $existingOwner || strcasecmp((string) $existingOwner->email, (string) $email) === 0) {
                                 $updatePayload['alias'] = $requestedAlias;
                             }
                         }
@@ -778,7 +783,7 @@ class UserImportService
 
                     $user = User::updateOrCreate(['email' => $email], $updatePayload);
 
-                    if (!empty($rolesStr)) {
+                    if (! empty($rolesStr)) {
                         $roleNames = array_map('trim', explode('|', $rolesStr));
                         $validRoleNames = [];
                         foreach ($roleNames as $roleName) {
@@ -786,16 +791,16 @@ class UserImportService
                                 $validRoleNames[] = $roleName;
                             }
                         }
-                        if (!empty($validRoleNames)) {
+                        if (! empty($validRoleNames)) {
                             $user->syncRoles($validRoleNames);
                         }
                     }
 
-                    if (!empty($dbProductsSync)) {
+                    if (! empty($dbProductsSync)) {
                         $user->dbProducts()->sync($dbProductsSync, false);
                     }
                 } catch (\Throwable $inner) {
-                    Log::warning("[User Import] Error upserting user {$row['email']}: " . $inner->getMessage());
+                    Log::warning("[User Import] Error upserting user {$row['email']}: ".$inner->getMessage());
                 }
             }
         }
@@ -811,6 +816,7 @@ class UserImportService
             $normalizedKey = $keyMap[$originalKey] ?? $normalizeKey($originalKey);
             $mapped[$normalizedKey] = $value;
         }
+
         return $mapped;
     }
 
@@ -824,6 +830,7 @@ class UserImportService
                 return true;
             }
         }
+
         return false;
     }
 
@@ -850,7 +857,7 @@ class UserImportService
         }
 
         $decoded = is_array($raw) ? $raw : $this->decodeLegacyJsonish((string) $raw);
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             return [];
         }
 
@@ -895,9 +902,9 @@ class UserImportService
             if (array_key_exists('pu', $attributes)) {
                 $pValue = is_numeric($attributes['pu']) ? (int) $attributes['pu'] : $attributes['pu'];
                 if ($pValue === 0) {
-                    $attributes['p'] = "price_render";
+                    $attributes['p'] = 'price_render';
                 } elseif ($pValue === -1) {
-                    $attributes['p'] = "price_depart";
+                    $attributes['p'] = 'price_depart';
                 } else {
                     $attributes['p'] = (string) $pValue;
                 }
@@ -912,7 +919,7 @@ class UserImportService
                 $sync[$mappedId] = ['attributes' => json_encode($attributes)];
             }
         }
-        
+
         // Log::info("Mapped expediteurs to db_products sync: " . json_encode($sync));
 
         return $sync;
@@ -930,7 +937,7 @@ class UserImportService
 
         // Remplace les valeurs vides invalides par null: "z":, -> "z":null,
         $sanitized = preg_replace('/:\s*(?=[,}])/m', ':null', $raw);
-        if (!is_string($sanitized) || $sanitized === '') {
+        if (! is_string($sanitized) || $sanitized === '') {
             return null;
         }
 
@@ -980,7 +987,7 @@ class UserImportService
             try {
                 $columns = Schema::getColumnListing('users');
             } catch (\Throwable $e) {
-                Log::warning('[User Import] Unable to read users columns: ' . $e->getMessage());
+                Log::warning('[User Import] Unable to read users columns: '.$e->getMessage());
                 $columns = ['email', 'name', 'password', 'email_verified_at', 'created_at', 'updated_at'];
             }
         }
@@ -1006,11 +1013,9 @@ class UserImportService
     {
         $current = Cache::get("import:$id", []);
         $merged = array_merge($current, $state);
-        Log::info("maj progress");
+        Log::info('maj progress');
         Cache::put("import:$id", $merged, now()->addHour());
     }
-
-    
 
     /**
      * Nettoyer les fichiers temporaires.
@@ -1018,6 +1023,6 @@ class UserImportService
     private function cleanupTempChunks(string $id): void
     {
         // Use Storage to delete recursively (handles subdirs/files safely)
-        Storage::deleteDirectory('imports/tmp/' . $id);
+        Storage::deleteDirectory('imports/tmp/'.$id);
     }
 }

@@ -19,7 +19,6 @@ function workflowFixture(): array
     $seller = User::factory()->withoutTwoFactor()->create();
     $database = DbProducts::create(['name' => 'Workflow', 'description' => 'Test']);
     $client->dbProducts()->attach($database->id, [
-        'can_buy' => true, 'can_access' => true,
         'attributes' => json_encode(['fact' => $billing->id, 'com' => $seller->id]),
     ]);
     $product = Product::create([

@@ -17,7 +17,7 @@ function calculateCartDiscounts(array $items, float $shippingTotal, array $disco
     $method = new ReflectionMethod(CartController::class, 'calculateDiscountSummary');
     $method->setAccessible(true);
 
-    return $method->invoke(new CartController(), collect($items), $shippingTotal, $discounts, $shippingByDb);
+    return $method->invoke(new CartController, collect($items), $shippingTotal, $discounts, $shippingByDb);
 }
 
 function normalizeCartDiscounts(User $user, array $discounts): array
@@ -25,7 +25,7 @@ function normalizeCartDiscounts(User $user, array $discounts): array
     $method = new ReflectionMethod(CartController::class, 'normalizeDiscounts');
     $method->setAccessible(true);
 
-    return $method->invoke(new CartController(), $discounts, $user);
+    return $method->invoke(new CartController, $discounts, $user);
 }
 
 it('applies percent and fixed discounts to each db total including shipping', function (): void {
@@ -59,7 +59,7 @@ it('allows discounts for commercial users and users with the dedicated permissio
     $commercial = User::factory()->create();
     $commercial->assignRole($commercialRole);
 
-    $permission = Permission::create(['name' => 'order.remise']);
+    $permission = Permission::findOrCreate('orders.discount', 'web');
     $permittedUser = User::factory()->create();
     $permittedUser->givePermissionTo($permission);
 

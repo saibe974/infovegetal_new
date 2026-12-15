@@ -43,6 +43,7 @@ type DbProduct = Omit<dbProduct, 'id'> & { id: number };
 type Props = {
     collection: PaginatedCollection<DbProduct>;
     q?: string | null;
+    canCreate?: boolean;
 };
 
 function DbProductsMiniCards({ items }: { items: DbProduct[] }) {
@@ -114,7 +115,7 @@ function DbProductsMiniCards({ items }: { items: DbProduct[] }) {
     );
 }
 
-export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
+export default withAppLayout(breadcrumbs, true, ({ collection, q, canCreate }: Props) => {
     const { t } = useI18n();
     const page = usePage<{ searchPropositions?: string[] }>();
     const searchPropositions = page.props.searchPropositions ?? [];
@@ -191,7 +192,11 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
                     />
                 </div>
                 <ButtonsActions
-                    add={() => router.visit(dbProducts.create().url)}
+                    add={
+                        canCreate
+                            ? () => router.visit(dbProducts.create().url)
+                            : undefined
+                    }
                 />
             </ListToolbar>
 

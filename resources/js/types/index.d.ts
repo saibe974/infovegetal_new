@@ -55,8 +55,6 @@ export interface dbProduct {
     source_delimiter?: string | null;
     mod_liv?: string | null;
     mini?: number | null;
-    billable_user_ids?: number[];
-    manageable_user_ids?: number[];
     billing_users?: BillingUserRule[];
     abilities?: {
         update?: boolean;

@@ -8,10 +8,7 @@ use Spatie\Permission\Models\Role;
 
 test('a user with view access can open the read-only user overview', function () {
     /** @var \Tests\TestCase $this */
-    $viewPermission = Permission::create([
-        'name' => 'users.view.branch',
-        'guard_name' => 'web',
-    ]);
+    $viewPermission = Permission::findOrCreate('users.view.branch', 'web');
     $managerRole = Role::create([
         'name' => 'viewer',
         'guard_name' => 'web',
@@ -63,10 +60,7 @@ test('a user with view access can open the read-only user overview', function ()
 
 test('a user cannot view an overview outside their manageable branch', function () {
     /** @var \Tests\TestCase $this */
-    $viewPermission = Permission::create([
-        'name' => 'users.view.branch',
-        'guard_name' => 'web',
-    ]);
+    $viewPermission = Permission::findOrCreate('users.view.branch', 'web');
     $managerRole = Role::create([
         'name' => 'viewer',
         'guard_name' => 'web',

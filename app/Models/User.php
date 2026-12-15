@@ -108,7 +108,16 @@ class User extends Authenticatable implements HasMedia
             'db_product_id',
         )
             ->withTimestamps()
-            ->withPivot(['can_access', 'can_buy', 'can_invoice', 'can_sell', 'can_manage', 'attributes']);
+            ->withPivot(['attributes']);
+    }
+
+    /**
+     * DB products this user owns: he may delete them and choose their other owners.
+     */
+    public function ownedDbProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\DbProducts::class, 'db_product_owner', 'user_id', 'db_product_id')
+            ->withTimestamps();
     }
 
     /**

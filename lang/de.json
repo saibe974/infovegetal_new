@@ -589,5 +589,9 @@
     "This action cannot be undone.": "Diese Aktion kann nicht rückgängig gemacht werden.",
     "Import": "Importieren",
     "Back": "Zurück",
-    "Confirm": "Bestätigen"
+    "Confirm": "Bestätigen",
+    "Owners": "Eigentümer",
+    "No owner: only administrators can delete": "Kein Eigentümer: nur Administratoren können löschen",
+    "Owners can delete this database and choose its other owners. Billing users manage it.": "Eigentümer können diese Datenbank löschen und ihre weiteren Eigentümer wählen. Die Rechnungssteller verwalten sie.",
+    "An owner must be an administrator or a sales representative.": "Ein Eigentümer muss Administrator oder Vertriebsmitarbeiter sein."
 }

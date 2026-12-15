@@ -2,7 +2,7 @@ import type { ViewMode } from '@/components/ui/view-mode-toggle';
 import type { Appearance } from '@/hooks/use-appearance';
 import {
     canAccessUsers,
-    hasAnyPermission,
+    canManageDbProducts as canManageDbProductsFor,
     hasPermission,
     isAdmin,
     isDev,
@@ -515,28 +515,15 @@ export function getAccessiblePreferencePages(
 
     if (isAdmin(user) || hasPermission(user, 'products.categories.manage'))
         pages.push('categories');
-    if (isDev(user) || hasPermission(user, 'preview')) pages.push('tags');
+    if (isDev(user) || hasPermission(user, 'features.preview')) pages.push('tags');
 
-    const canManageDbProducts =
-        isAdmin(user) ||
-        hasPermission(user, 'users.db_products.manage.all') ||
-        hasPermission(user, 'users.db_products.manage.his');
+    const canManageDbProducts = canManageDbProductsFor(user);
     if (canManageDbProducts) pages.push('db-products');
     if (isDev(user) || canManageDbProducts) pages.push('missing-images');
 
     if (canAccessUsers(user)) pages.push('users');
     if (canManagePromotions) pages.push('promotions');
-    if (
-        isAdmin(user) ||
-        hasAnyPermission(user, [
-            'carriers.view',
-            'carriers.create',
-            'carriers.update',
-            'carriers.delete',
-            'manage carriers',
-        ])
-    )
-        pages.push('carriers');
+    if (isAdmin(user)) pages.push('carriers');
     if (isAdmin(user)) pages.push('media');
 
     return pages;

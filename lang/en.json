@@ -589,5 +589,9 @@
     "This action cannot be undone.": "This action cannot be undone.",
     "Import": "Import",
     "Back": "Back",
-    "Confirm": "Confirm"
+    "Confirm": "Confirm",
+    "Owners": "Owners",
+    "No owner: only administrators can delete": "No owner: only administrators can delete",
+    "Owners can delete this database and choose its other owners. Billing users manage it.": "Owners can delete this database and choose its other owners. Billing users manage it.",
+    "An owner must be an administrator or a sales representative.": "An owner must be an administrator or a sales representative."
 }

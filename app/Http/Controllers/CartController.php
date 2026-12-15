@@ -1417,7 +1417,7 @@ class CartController extends Controller
             return [];
         }
 
-        if (! $user->hasAnyRole(['dev', 'admin', 'commercial']) && ! $user->can('order.remise')) {
+        if (! $user->hasAnyRole(['dev', 'admin', 'commercial']) && ! $user->can('orders.discount')) {
             abort(403, 'Vous n’êtes pas autorisé à appliquer une remise.');
         }
 

@@ -5,6 +5,21 @@ use App\Models\User;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
+// What the former "manage users" + "create clients" granted.
+function branchManagerPermissions(): array
+{
+    return [
+        'users.view.branch', 'users.create.branch', 'users.create.children', 'users.update.branch',
+        'users.delete.branch', 'users.assign_roles.branch', 'users.assign_permissions.branch', 'users.databases.assign',
+    ];
+}
+
+// What the former "create clients" granted.
+function clientCreatorPermissions(): array
+{
+    return ['users.view.branch', 'users.create.branch', 'users.create.children', 'users.databases.assign'];
+}
+
 function createRoleWithPermissions(string $roleName, array $permissionNames = []): Role
 {
     $role = Role::firstOrCreate([
@@ -27,7 +42,7 @@ function createRoleWithPermissions(string $roleName, array $permissionNames = []
 
 test('a branch manager can manage descendants but not ancestors or users outside the branch', function () {
     $supplierRole = createRoleWithPermissions('supplier');
-    $commercialRole = createRoleWithPermissions('commercial', ['manage users', 'create clients']);
+    $commercialRole = createRoleWithPermissions('commercial', branchManagerPermissions());
     $clientRole = createRoleWithPermissions('client');
 
     $supplier = User::factory()->withoutTwoFactor()->create();
@@ -54,7 +69,7 @@ test('a branch manager can manage descendants but not ancestors or users outside
 });
 
 test('a branch manager can create allowed roles only inside its own branch', function () {
-    $commercialRole = createRoleWithPermissions('commercial', ['manage users', 'create clients']);
+    $commercialRole = createRoleWithPermissions('commercial', branchManagerPermissions());
     createRoleWithPermissions('client');
     createRoleWithPermissions('admin');
 
@@ -78,8 +93,7 @@ test('a branch manager can create allowed roles only inside its own branch', fun
 test('parent options return names and exclude the edited user and its descendants', function () {
     /** @var \Tests\TestCase $this */
     $commercialRole = createRoleWithPermissions('commercial', [
-        'manage users',
-        'create clients',
+        ...branchManagerPermissions(),
         'users.move.branch',
     ]);
     $clientRole = createRoleWithPermissions('client');
@@ -117,7 +131,6 @@ test('parent options return names and exclude the edited user and its descendant
 
 test('a dev cannot assign a protected role through the update endpoint', function () {
     /** @var \Tests\TestCase $this */
-
     $devRole = createRoleWithPermissions('dev');
     $commercialRole = createRoleWithPermissions('commercial');
     $adminRole = createRoleWithPermissions('admin');
@@ -150,7 +163,6 @@ test('a dev cannot assign a protected role through the update endpoint', functio
 
 test('an admin cannot remove its own admin role through the update endpoint', function () {
     /** @var \Tests\TestCase $this */
-
     $adminRole = createRoleWithPermissions('admin');
     $clientRole = createRoleWithPermissions('client');
 
@@ -178,7 +190,7 @@ test('an admin cannot remove its own admin role through the update endpoint', fu
 
 test('a user with commercial creation rights can access the users tree for its own branch', function () {
     createRoleWithPermissions('client');
-    $commercialRole = createRoleWithPermissions('commercial-tree-only', ['create clients']);
+    $commercialRole = createRoleWithPermissions('commercial-tree-only', clientCreatorPermissions());
 
     $commercial = User::factory()->withoutTwoFactor()->create();
     $client = User::factory()->withoutTwoFactor()->create();
@@ -197,8 +209,7 @@ test('a user with commercial creation rights can access the users tree for its o
 
 test('a branch manager can manage database access for its own client descendants', function () {
     /** @var \Tests\TestCase $this */
-
-    $commercialRole = createRoleWithPermissions('commercial-db', ['create clients']);
+    $commercialRole = createRoleWithPermissions('commercial-db', clientCreatorPermissions());
     $clientRole = createRoleWithPermissions('client');
 
     $commercial = User::factory()->withoutTwoFactor()->create();
@@ -243,9 +254,9 @@ test('a branch manager can manage database access for its own client descendants
 });
 
 test('a manage-users branch manager can assign only roles that do not exceed its permissions', function () {
-    $managerRole = createRoleWithPermissions('manager-branch', ['manage users', 'create clients']);
-    $clientRole = createRoleWithPermissions('client-limited', ['create clients']);
-    $powerRole = createRoleWithPermissions('power-role', ['delete products']);
+    $managerRole = createRoleWithPermissions('manager-branch', branchManagerPermissions());
+    $clientRole = createRoleWithPermissions('client-limited', clientCreatorPermissions());
+    $powerRole = createRoleWithPermissions('power-role', ['products.delete']);
 
     $manager = User::factory()->withoutTwoFactor()->create();
     $target = User::factory()->withoutTwoFactor()->create();
@@ -262,9 +273,8 @@ test('a manage-users branch manager can assign only roles that do not exceed its
 
 test('a manage-users branch manager can update explicit permissions within its own rights only', function () {
     /** @var \Tests\TestCase $this */
-
-    $managerRole = createRoleWithPermissions('manager-explicit', ['manage users', 'create clients']);
-    $clientRole = createRoleWithPermissions('client-explicit', ['create clients']);
+    $managerRole = createRoleWithPermissions('manager-explicit', branchManagerPermissions());
+    $clientRole = createRoleWithPermissions('client-explicit', clientCreatorPermissions());
 
     $manager = User::factory()->withoutTwoFactor()->create();
     $target = User::factory()->withoutTwoFactor()->create();
@@ -276,12 +286,12 @@ test('a manage-users branch manager can update explicit permissions within its o
     $target->appendToNode($manager)->save();
 
     $createClientsPermission = Permission::firstOrCreate([
-        'name' => 'create clients',
+        'name' => 'users.create.children',
         'guard_name' => 'web',
     ]);
 
     $deleteProductsPermission = Permission::firstOrCreate([
-        'name' => 'delete products',
+        'name' => 'products.delete',
         'guard_name' => 'web',
     ]);
 
@@ -302,7 +312,7 @@ test('a manage-users branch manager can update explicit permissions within its o
         ->assertRedirect();
 
     expect($target->fresh()->getDirectPermissions()->pluck('name')->all())
-        ->toContain('create clients');
+        ->toContain('users.create.children');
 
     $this
         ->actingAs($manager)
@@ -323,10 +333,9 @@ test('a manage-users branch manager can update explicit permissions within its o
 
 test('the permissions settings endpoint preserves roles and permissions the actor cannot delegate', function () {
     /** @var \Tests\TestCase $this */
-
-    $managerRole = createRoleWithPermissions('manager-settings', ['manage users', 'create clients']);
-    $manageableRole = createRoleWithPermissions('manageable-existing', ['create clients']);
-    $protectedExistingRole = createRoleWithPermissions('protected-existing', ['delete products']);
+    $managerRole = createRoleWithPermissions('manager-settings', branchManagerPermissions());
+    $manageableRole = createRoleWithPermissions('manageable-existing', clientCreatorPermissions());
+    $protectedExistingRole = createRoleWithPermissions('protected-existing', ['products.delete']);
 
     $manager = User::factory()->withoutTwoFactor()->create();
     $target = User::factory()->withoutTwoFactor()->create();
@@ -338,7 +347,7 @@ test('the permissions settings endpoint preserves roles and permissions the acto
     $target->appendToNode($manager)->save();
 
     $target->givePermissionTo([
-        Permission::firstOrCreate(['name' => 'create clients', 'guard_name' => 'web']),
+        Permission::firstOrCreate(['name' => 'users.create.children', 'guard_name' => 'web']),
         Permission::firstOrCreate(['name' => 'users.assign_roles.all', 'guard_name' => 'web']),
     ]);
 
@@ -357,5 +366,5 @@ test('the permissions settings endpoint preserves roles and permissions the acto
 
     expect($target->fresh()->getDirectPermissions()->pluck('name')->all())
         ->toContain('users.assign_roles.all')
-        ->not->toContain('create clients');
+        ->not->toContain('users.create.children');
 });

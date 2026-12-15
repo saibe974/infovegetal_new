@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from '@inertiajs/react';
 import SearchSelect from '@/components/app/search-select';
 import { DialogUpload } from '@/components/dialog-upload';
-import { canAccessUsers, canCreateUsers, getEffectiveUser, isDev, isAdmin, hasPermission } from '@/lib/roles';
+import { canAccessUsers, canCreateUsers, getEffectiveUser, isDev, isAdmin, hasAnyPermission, hasPermission } from '@/lib/roles';
 import usersRoutes from '@/routes/users';
 import UsersTable from '@/components/users/users-table';
 import UsersCardsList from '@/components/users/users-cards-list';
@@ -176,7 +176,7 @@ export default withAppLayout<UsersPageProps>(
             invalidateUsersTreeSearchCache(treeMemoryCachePrefix);
         };
         const canManageUsers = canAccessUsers(effectiveUser);
-        const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'preview');
+        const canPreview = isDev(effectiveUser) || hasPermission(effectiveUser, 'features.preview');
 
 
         const breadcrumbs: BreadcrumbItem[] = [
@@ -204,9 +204,10 @@ export default withAppLayout<UsersPageProps>(
             );
         }
 
-        const canEdit = isAdmin(effectiveUser) || isDev(effectiveUser) || hasPermission(effectiveUser, 'edit users') || hasPermission(effectiveUser, 'manage users');
-        const canDelete = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'delete users') || hasPermission(effectiveUser, 'manage users');
-        const canImportExport = isAdmin(effectiveUser) || hasPermission(effectiveUser, 'import users') || hasPermission(effectiveUser, 'export users') || hasPermission(effectiveUser, 'manage users');
+        const canEdit = isAdmin(effectiveUser) || isDev(effectiveUser) || hasAnyPermission(effectiveUser, ['users.update.branch', 'users.update.all']);
+        const canDelete = isAdmin(effectiveUser) || hasAnyPermission(effectiveUser, ['users.delete.branch', 'users.delete.all']);
+        // Import et export des utilisateurs : routes réservées aux administrateurs.
+        const canImportExport = isAdmin(effectiveUser);
         const canAddUsers = canCreateUsers(effectiveUser);
         const canImpersonateUsers = !auth?.impersonate_from;
 

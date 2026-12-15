@@ -18,7 +18,7 @@ final class PromotionAuthorizationService
         $actor = $this->resolveActor($user);
 
         return $this->canManageModule($actor)
-            || $actor->getAllPermissions()->contains('name', 'promo.view');
+            || $actor->getAllPermissions()->contains('name', 'promotions.view');
     }
 
     public function canManageModule(User $user): bool
@@ -33,7 +33,7 @@ final class PromotionAuthorizationService
         $actor = $this->resolveActor($user);
 
         return $actor->hasRole('admin')
-            || $actor->getAllPermissions()->contains('name', 'promo.manage.all');
+            || $actor->getAllPermissions()->contains('name', 'promotions.manage.all');
     }
 
     public function canView(User $user, Promotion $promotion): bool
@@ -75,7 +75,7 @@ final class PromotionAuthorizationService
             return true;
         }
 
-        if ($user->getAllPermissions()->contains('name', 'promo.manage')) {
+        if ($user->getAllPermissions()->contains('name', 'promotions.manage')) {
             return true;
         }
 
@@ -108,9 +108,9 @@ final class PromotionAuthorizationService
                 ->whereHas('roles', fn (Builder $roleQuery) => $roleQuery
                     ->whereIn('name', ['admin', 'commercial']))
                 ->orWhereHas('permissions', fn (Builder $permissionQuery) => $permissionQuery
-                    ->where('name', 'promo.manage'))
+                    ->where('name', 'promotions.manage'))
                 ->orWhereHas('roles.permissions', fn (Builder $permissionQuery) => $permissionQuery
-                    ->where('name', 'promo.manage'))
+                    ->where('name', 'promotions.manage'))
                 ->orWhereHas('sellerDbProducts', fn (Builder $dbQuery) => $dbQuery
                     ->where('db_product_seller_user.active', true))
                 ->orWhereHas('billingDbProducts', fn (Builder $dbQuery) => $dbQuery

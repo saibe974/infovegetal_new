@@ -26,72 +26,19 @@ class UserManagementAuthorizationService
     ];
 
     /**
-     * @var array<string, array{all: string, branch: string, legacy: array<int, string>}>
+     * Each user action exists with two scopes: "branch" (descendants) and "all".
+     *
+     * @var array<string, array{all: string, branch: string}>
      */
     private const USER_ACTION_PERMISSIONS = [
-        'view' => [
-            'all' => 'users.view.all',
-            'branch' => 'users.view.branch',
-            'legacy' => [
-                'manage users',
-                'create clients',
-                'create suppliers',
-                'create commercials',
-                'create guests',
-                'link commercials clients',
-                'link commercials suppliers',
-            ],
-        ],
-        'create' => [
-            'all' => 'users.create.all',
-            'branch' => 'users.create.branch',
-            'legacy' => [
-                'manage users',
-                'create clients',
-                'create suppliers',
-                'create commercials',
-                'create guests',
-                'create adminstrators',
-            ],
-        ],
-        'update' => [
-            'all' => 'users.update.all',
-            'branch' => 'users.update.branch',
-            'legacy' => [
-                'manage users',
-            ],
-        ],
-        'delete' => [
-            'all' => 'users.delete.all',
-            'branch' => 'users.delete.branch',
-            'legacy' => [
-                'manage users',
-            ],
-        ],
-        'move' => [
-            'all' => 'users.move.all',
-            'branch' => 'users.move.branch',
-            'legacy' => [],
-        ],
-        'assign_roles' => [
-            'all' => 'users.assign_roles.all',
-            'branch' => 'users.assign_roles.branch',
-            'legacy' => [
-                'manage users',
-            ],
-        ],
-        'assign_permissions' => [
-            'all' => 'users.assign_permissions.all',
-            'branch' => 'users.assign_permissions.branch',
-            'legacy' => [
-                'manage users',
-            ],
-        ],
-        'impersonate' => [
-            'all' => 'users.impersonate.all',
-            'branch' => 'users.impersonate.branch',
-            'legacy' => [],
-        ],
+        'view' => ['all' => 'users.view.all', 'branch' => 'users.view.branch'],
+        'create' => ['all' => 'users.create.all', 'branch' => 'users.create.branch'],
+        'update' => ['all' => 'users.update.all', 'branch' => 'users.update.branch'],
+        'delete' => ['all' => 'users.delete.all', 'branch' => 'users.delete.branch'],
+        'move' => ['all' => 'users.move.all', 'branch' => 'users.move.branch'],
+        'assign_roles' => ['all' => 'users.assign_roles.all', 'branch' => 'users.assign_roles.branch'],
+        'assign_permissions' => ['all' => 'users.assign_permissions.all', 'branch' => 'users.assign_permissions.branch'],
+        'impersonate' => ['all' => 'users.impersonate.all', 'branch' => 'users.impersonate.branch'],
     ];
 
     /**
@@ -102,39 +49,6 @@ class UserManagementAuthorizationService
             'all' => 'orders.view.all',
             'branch' => 'orders.view.branch',
         ],
-    ];
-
-    /**
-     * @var array<string, string>
-     */
-    private const ROLE_CREATION_PERMISSION_MAP = [
-        'create clients' => 'client',
-        'create suppliers' => 'supplier',
-        'create commercials' => 'commercial',
-        'create guests' => 'guest',
-        'create adminstrators' => 'admin',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const HIERARCHICAL_USER_PERMISSION_NAMES = [
-        'manage users',
-        'create clients',
-        'create suppliers',
-        'create commercials',
-        'create guests',
-        'link commercials clients',
-        'link commercials suppliers',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const OWN_CLIENT_MANAGEMENT_PERMISSION_NAMES = [
-        'manage users',
-        'create clients',
-        'link commercials clients',
     ];
 
     public function resolveActor(User $actor): User
@@ -431,39 +345,23 @@ class UserManagementAuthorizationService
     {
         $actor = $this->resolveActor($actor);
 
-        $canManageAll = $this->isGlobalManager($actor) || $this->hasPermission($actor, 'users.db_products.manage.all');
-        $canManageHis = $canManageAll || $this->hasPermission($actor, 'users.db_products.manage.his');
-        $canAccessDatabase = $canManageHis
-            || $this->hasPermission($actor, 'users.db_products.access')
-            || $this->hasOwnClientManagementCapability($actor);
-
-        if (! $canAccessDatabase) {
+        if (! $this->canSelectAnyDbProducts($actor)) {
             return false;
         }
 
-        if ($canManageAll) {
-            if ($actor->isSameAs($target)) {
-                return true;
-            }
-
-            return $this->canManageTarget($actor, $target, allowSelf: false);
-        }
-
-        if ($actor->isSameAs($target)) {
-            return true;
-        }
-
-        return $this->canManageTarget($actor, $target, allowSelf: false);
+        return $actor->isSameAs($target)
+            || $this->canManageTarget($actor, $target, allowSelf: false);
     }
 
+    /**
+     * May link users of his branch to any database.
+     */
     public function canSelectAnyDbProducts(User $actor): bool
     {
         $actor = $this->resolveActor($actor);
 
         return $this->isGlobalManager($actor)
-            || $this->hasPermission($actor, 'users.db_products.manage.all')
-            || $this->hasPermission($actor, 'users.db_products.manage.his')
-            || $this->hasOwnClientManagementCapability($actor);
+            || $this->hasPermission($actor, 'users.databases.assign');
     }
 
     /**
@@ -729,20 +627,6 @@ class UserManagementAuthorizationService
         return true;
     }
 
-    private function hasLegacyCreateSelfParentCapability(User $actor): bool
-    {
-        $createConfig = self::USER_ACTION_PERMISSIONS['create'];
-
-        return $actor->getAllPermissions()->pluck('name')->intersect($createConfig['legacy'])->isNotEmpty();
-    }
-
-    private function hasOwnClientManagementCapability(User $actor): bool
-    {
-        $permissionNames = $actor->getAllPermissions()->pluck('name');
-
-        return $permissionNames->intersect(self::OWN_CLIENT_MANAGEMENT_PERMISSION_NAMES)->isNotEmpty();
-    }
-
     private function isGlobalManager(User $actor): bool
     {
         return $actor->hasAnyRole(['admin', 'dev']);
@@ -760,15 +644,6 @@ class UserManagementAuthorizationService
         return $actor->getAllPermissions()->contains('name', $permissionName);
     }
 
-    private function userHasRole(User $user, string $roleName): bool
-    {
-        if ($user->relationLoaded('roles')) {
-            return $user->roles->contains(fn ($role) => $role->name === $roleName);
-        }
-
-        return $user->roles()->where('name', $roleName)->exists();
-    }
-
     /**
      * @return array{all: bool, branch: bool}
      */
@@ -781,9 +656,7 @@ class UserManagementAuthorizationService
 
         $hasAll = $this->hasPermission($actor, $config['all']) || $this->isGlobalManager($actor);
 
-        $hasBranch = $hasAll
-            || $this->hasPermission($actor, $config['branch'])
-            || $actor->getAllPermissions()->pluck('name')->intersect($config['legacy'])->isNotEmpty();
+        $hasBranch = $hasAll || $this->hasPermission($actor, $config['branch']);
 
         return [
             'all' => $hasAll,

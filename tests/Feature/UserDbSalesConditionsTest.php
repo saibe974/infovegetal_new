@@ -51,7 +51,7 @@ it('detaches a removed supplier when an admin impersonates the client', function
     $removed = DbProducts::create(['name' => 'Removed']);
     foreach ([$kept, $removed] as $db) {
         DbProductBillingUser::create(['db_product_id' => $db->id, 'billing_user_id' => $billing->id, 'active' => true]);
-        $client->dbProducts()->attach($db->id, ['can_access' => true, 'attributes' => json_encode([])]);
+        $client->dbProducts()->attach($db->id, ['attributes' => json_encode([])]);
     }
 
     $this->actingAs($client)

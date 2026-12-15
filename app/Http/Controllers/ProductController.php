@@ -7,8 +7,10 @@ use App\Http\Resources\CategoryProductsResource;
 use App\Http\Resources\ProductResource;
 use App\Models\Carrier;
 use App\Models\CategoryProducts;
+use App\Models\DbProducts;
 use App\Models\Product;
 use App\Models\Tag;
+use App\Policies\DbProductsPolicy;
 use App\Services\ProductCatalogQuery;
 use App\Services\ProductExportService;
 use App\Services\ProductImportService;
@@ -19,7 +21,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use League\Csv\Reader;
@@ -597,36 +598,13 @@ class ProductController extends Controller
     private function authorizeImportDb(Request $request, ?int $dbProductsId): void
     {
         $user = $request->user();
-
-        if (! $user) {
-            abort(403, 'Unauthorized');
-        }
-
-        $canManageAll = $user->hasRole('admin')
-            || $user->hasRole('dev')
-            || $user->hasPermissionTo('users.db_products.manage.all');
-
-        if ($canManageAll) {
+        if ($user && app(DbProductsPolicy::class)->isGlobalManager($user)) {
             return;
         }
 
-        if (! $user->hasPermissionTo('users.db_products.manage.his')) {
-            abort(403, 'Unauthorized');
-        }
+        $dbProduct = $dbProductsId ? DbProducts::find($dbProductsId) : null;
 
-        if (! $dbProductsId || $dbProductsId <= 0) {
-            abort(403, 'Unauthorized');
-        }
-
-        $relation = $user->dbProducts()->where('db_products.id', $dbProductsId);
-
-        if (Schema::hasColumn('db_product_user', 'can_sell')) {
-            $relation->where('db_product_user.can_sell', true);
-        }
-
-        if (! $relation->exists()) {
-            abort(403, 'Unauthorized');
-        }
+        abort_unless($dbProduct && $request->user()?->can('update', $dbProduct), 403, 'Unauthorized');
     }
 
     /**

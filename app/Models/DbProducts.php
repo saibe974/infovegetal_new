@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -54,7 +55,67 @@ class DbProducts extends Model
     {
         return $this->belongsToMany(\App\Models\User::class, 'db_product_user', 'db_product_id', 'user_id')
             ->withTimestamps()
-            ->withPivot(['can_access', 'can_buy', 'can_invoice', 'can_sell', 'can_manage', 'attributes']);
+            ->withPivot(['attributes']);
+    }
+
+    /**
+     * Owners: they may delete the database and choose its other owners.
+     */
+    public function owners(): BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\User::class, 'db_product_owner', 'db_product_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owners()->whereKey($user->id)->exists();
+    }
+
+    /**
+     * Owner, active billing user, or seller to whom a billing user delegated management.
+     */
+    public function isManagedBy(User $user): bool
+    {
+        return static::query()->whereKey($this->id)->managedBy($user)->exists();
+    }
+
+    public function isSoldBy(User $user): bool
+    {
+        return $this->sellerRules()
+            ->where('seller_user_id', $user->id)
+            ->where('active', true)
+            ->exists();
+    }
+
+    /**
+     * @param  Builder<DbProducts>  $query
+     */
+    public function scopeManagedBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $scope) => $scope
+            ->whereHas('owners', fn (Builder $owners) => $owners->whereKey($user->id))
+            ->orWhereHas('billingRules', fn (Builder $rules) => $rules
+                ->where('billing_user_id', $user->id)
+                ->where('active', true))
+            ->orWhereHas('sellerRules', fn (Builder $rules) => $rules
+                ->where('seller_user_id', $user->id)
+                ->where('can_manage', true)
+                ->where('active', true)));
+    }
+
+    /**
+     * Databases a user manages or sells on: what the database screens list for him.
+     *
+     * @param  Builder<DbProducts>  $query
+     */
+    public function scopeWorkedOnBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $scope) => $scope
+            ->managedBy($user)
+            ->orWhereHas('sellerRules', fn (Builder $rules) => $rules
+                ->where('seller_user_id', $user->id)
+                ->where('active', true)));
     }
 
     public function carriers(): BelongsToMany

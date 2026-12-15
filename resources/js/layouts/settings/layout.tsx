@@ -114,7 +114,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     // Ajout de lien base de donnees quand l'utilisateur y a acces
     const isPrivilegedAdminDev = isAdmin(privilegedUser) || isDev(privilegedUser);
-    const canAccessDatabaseSection = ((isImpersonating || (hasPermission(privilegedUser, 'users.db_products.access') && !isSelf)) || isPrivilegedAdminDev);
+    const canAccessDatabaseSection = ((isImpersonating || (hasPermission(privilegedUser, 'users.databases.assign') && !isSelf)) || isPrivilegedAdminDev);
 
     //  if (userAbilities.manage_db && canAccessDatabaseSection) {
     if (canAccessDatabaseSection) {

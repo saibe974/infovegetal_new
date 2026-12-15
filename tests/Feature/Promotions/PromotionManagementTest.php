@@ -65,9 +65,9 @@ test('a commercial can open the promotion workspace and create a draft', functio
         ->and($promotion->status)->toBe(PromotionStatus::Draft);
 });
 
-test('promo.manage grants management without granting global scope', function () {
+test('promotions.manage grants management without granting global scope', function () {
     $permission = Permission::firstOrCreate([
-        'name' => 'promo.manage',
+        'name' => 'promotions.manage',
         'guard_name' => 'web',
     ]);
     $manager = User::factory()->withoutTwoFactor()->create();

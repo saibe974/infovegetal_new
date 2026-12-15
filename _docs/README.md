@@ -6,7 +6,7 @@ Index des fichiers en vigueur. Mis à jour le 2026-11-27.
 
 1. La demande explicite de l'utilisateur.
 2. Les guides (front, save-button, dashboard-widgets, deployment).
-3. Les contrats (ORDER_WORKFLOW, order-files-storage, security, BusinessRules).
+3. Les contrats (ORDER_WORKFLOW, order-files-storage, security, rights, BusinessRules).
 4. Le code et ses tests, quand ils sont plus récents que le fichier : on corrige alors le fichier.
 5. `archive/` : historique seulement, jamais une règle.
 
@@ -21,6 +21,7 @@ Toute modification qui change une règle met à jour son fichier dans le même c
 | [ORDER_WORKFLOW.md](ORDER_WORKFLOW.md) | Cycle des commandes, suppression, préparation, signalements, documents, numérotation | Contrat fonctionnel |
 | [order-files-storage.md](order-files-storage.md) | Fichiers de commande privés : chemins, accès, reprise | Contrat technique |
 | [security.md](security.md) | Fichiers privés, imports, elFinder, version PHP, décision ouverte | Contrat technique |
+| [rights.md](rights.md) | Rôles, permissions, droits sur les bases (propriétaires, facturants, vendeurs) | Contrat technique |
 | [front.md](front.md) | Briques UI communes : barres, en-têtes, actions, suppression, icônes | Guide |
 | [save-button.md](save-button.md) | Bouton de sauvegarde « dirty » | Guide (la liste d'écrans date du 2026-11-17) |
 | [dashboard-widgets.md](dashboard-widgets.md) | Créer un widget de dashboard | Guide |

@@ -8,56 +8,34 @@ use App\Models\DbProductBillingUser;
 use App\Models\DbProducts;
 use App\Models\DbProductSellerUser;
 use App\Models\User;
+use App\Policies\DbProductsPolicy;
 use App\Services\ProductImportPreAnalyzer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class DbProductsController extends Controller
 {
+    /** Roles allowed to invoice (and sell) a database. */
+    private const BILLING_ROLES = ['admin', 'dev', 'commercial', 'seller', 'vendeur', 'facturant'];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
         $user = $request->user();
-        $hasCanAccessColumn = Schema::hasColumn('db_product_user', 'can_access');
-        $hasCanSellColumn = Schema::hasColumn('db_product_user', 'can_sell');
-        $hasCanManageColumn = Schema::hasColumn('db_product_user', 'can_manage');
+        $this->authorize('viewAny', DbProducts::class);
+
         $search = $request->get('q');
-        $query = DbProducts::query()
-            ->with([
-                'users' => fn ($usersQuery) => $usersQuery
-                    ->select('users.id')
-                    ->when($user, fn ($q) => $q->where('users.id', (int) $user->id)),
-            ])
-            ->orderFromRequest($request);
+        $query = DbProducts::query()->orderFromRequest($request);
 
-        $canManageAll = $this->canManageAll($user);
-
-        if ($user && ! $canManageAll) {
-            $query->whereHas('users', function ($q) use ($user, $hasCanAccessColumn, $hasCanSellColumn, $hasCanManageColumn) {
-                $q->where('users.id', (int) $user->id)
-                    ->where(function ($scope) use ($hasCanAccessColumn, $hasCanSellColumn, $hasCanManageColumn) {
-                        if ($hasCanAccessColumn) {
-                            $scope->orWhere('db_product_user.can_access', true);
-                        }
-
-                        if ($hasCanSellColumn) {
-                            $scope->orWhere('db_product_user.can_sell', true);
-                        }
-
-                        if ($hasCanManageColumn) {
-                            $scope->orWhere('db_product_user.can_manage', true);
-                        }
-                    });
-            });
+        if (! $this->policy()->isGlobalManager($user)) {
+            $query->workedOnBy($user);
         }
 
         if ($search) {
@@ -66,6 +44,7 @@ class DbProductsController extends Controller
 
         return Inertia::render('products/db-index', [
             'q' => $search,
+            'canCreate' => $user->can('create', DbProducts::class),
             'collection' => Inertia::scroll(fn () => DbProductsResource::collection(
                 $query->paginate(12)
             )),
@@ -78,6 +57,8 @@ class DbProductsController extends Controller
      */
     public function create(Request $request)
     {
+        $this->authorize('create', DbProducts::class);
+
         return Inertia::render('products/db-edit', [
             'dbProduct' => [
                 'id' => null,
@@ -107,9 +88,26 @@ class DbProductsController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', DbProducts::class);
         $validated = $this->validatePayload($request);
 
-        $dbProduct = DbProducts::create($validated);
+        DB::transaction(function () use ($validated, $request) {
+            $creator = $request->user();
+            $dbProduct = DbProducts::create($validated);
+            // The creator owns his database: he alone (with admin and dev) may delete or share it.
+            $dbProduct->owners()->attach($creator->id);
+
+            // He also invoices it by default, when his role allows invoicing; he can remove himself later.
+            if ($creator->roles()->whereIn('name', self::BILLING_ROLES)->exists()) {
+                DbProductBillingUser::query()->create([
+                    'db_product_id' => (int) $dbProduct->id,
+                    'billing_user_id' => (int) $creator->id,
+                    'defaults' => [],
+                    'active' => true,
+                ]);
+                $this->syncBillableUsers($dbProduct, [$creator->id]);
+            }
+        });
 
         return redirect()->route('db-products.index')->with('success', __('Database created.'));
     }
@@ -127,33 +125,25 @@ class DbProductsController extends Controller
      */
     public function edit(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
-
-        $db_product->load([
-            'users' => fn ($query) => $query->select('users.id')->where('users.id', (int) $request->user()->id),
-        ]);
+        $this->authorize('update', $db_product);
+        $canManageOwners = $request->user()->can('manageOwners', $db_product);
 
         return Inertia::render('products/db-edit', [
             'dbProduct' => DbProductsResource::make($db_product)->resolve(),
             'categoryOptions' => $this->categoryOptions(),
+            'ownerIds' => $db_product->owners()->pluck('users.id')->map(fn ($id) => (int) $id)->values()->all(),
+            'eligibleOwners' => $canManageOwners ? $this->eligibleBillingUsers() : [],
+            'canManageOwners' => $canManageOwners,
         ]);
     }
 
     public function billing(Request $request, DbProducts $db_product)
     {
         $user = $request->user();
-        if (! $user) {
-            abort(403, 'Unauthorized');
-        }
-
+        $this->authorize('view', $db_product);
         $permissions = $this->resolveBillingPermissions($user, $db_product);
 
-        if (! $permissions['can_view']) {
-            abort(403, 'Unauthorized');
-        }
-
         $db_product->load([
-            'users' => fn ($query) => $query->select('users.id'),
             'billingRules' => fn ($query) => $query
                 ->where('active', true)
                 ->with([
@@ -201,6 +191,8 @@ class DbProductsController extends Controller
                 'can_manage_sellers' => $permissions['can_manage_sellers'],
                 'can_delegate_manage' => $permissions['can_delegate_manage'],
                 'is_global_manager' => $permissions['can_manage_all'],
+                // Owner, billing user or delegated seller: full billing screen.
+                'is_db_manager' => $permissions['is_db_manager'],
             ],
             'currentUserId' => (int) $user->id,
         ]);
@@ -208,10 +200,7 @@ class DbProductsController extends Controller
 
     public function mapping(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
-        $db_product->load([
-            'users' => fn ($query) => $query->select('users.id')->where('users.id', (int) $request->user()->id),
-        ]);
+        $this->authorize('update', $db_product);
 
         return Inertia::render('products/db-mapping', [
             'dbProduct' => DbProductsResource::make($db_product)->resolve(),
@@ -224,7 +213,7 @@ class DbProductsController extends Controller
      */
     public function update(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
+        $this->authorize('update', $db_product);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('db_products', 'name')->ignore($db_product->id)],
@@ -233,16 +222,36 @@ class DbProductsController extends Controller
             'country' => ['nullable', 'string', 'size:2'],
             'mod_liv' => ['nullable', 'string', 'max:100'],
             'mini' => ['nullable', 'integer', 'min:0'],
+            'owner_ids' => ['sometimes', 'array'],
+            'owner_ids.*' => ['integer', 'distinct'],
         ]);
 
-        $db_product->update($validated);
+        $ownerIds = $validated['owner_ids'] ?? null;
+        unset($validated['owner_ids']);
+
+        if ($ownerIds !== null) {
+            $this->authorize('manageOwners', $db_product);
+            $eligibleIds = array_column($this->eligibleBillingUsers(), 'id');
+            if (array_diff(array_map('intval', $ownerIds), $eligibleIds) !== []) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'owner_ids' => __('An owner must be an administrator or a sales representative.'),
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($db_product, $validated, $ownerIds) {
+            $db_product->update($validated);
+            if ($ownerIds !== null) {
+                $db_product->owners()->sync(array_map('intval', $ownerIds));
+            }
+        });
 
         return redirect()->route('db-products.index')->with('success', __('Database updated.'));
     }
 
     public function updateMapping(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
+        $this->authorize('update', $db_product);
         $validated = $request->validate([
             'champs' => ['nullable', 'array'],
             'champs.*' => ['nullable', 'string'],
@@ -262,15 +271,8 @@ class DbProductsController extends Controller
     public function updateBilling(Request $request, DbProducts $db_product)
     {
         $user = $request->user();
-        if (! $user) {
-            abort(403, 'Unauthorized');
-        }
-
+        $this->authorize('view', $db_product);
         $permissions = $this->resolveBillingPermissions($user, $db_product);
-
-        if (! $permissions['can_view']) {
-            abort(403, 'Unauthorized');
-        }
 
         $validated = $this->validateBillingPayload($request);
         $billingUsers = $this->sanitizeBillingPayload(
@@ -300,7 +302,7 @@ class DbProductsController extends Controller
      */
     public function destroy(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
+        $this->authorize('delete', $db_product);
 
         $db_product->delete();
 
@@ -334,7 +336,7 @@ class DbProductsController extends Controller
 
     public function updateImportConfig(Request $request, DbProducts $db_product)
     {
-        $this->ensureCanManageDbProduct($request, $db_product);
+        $this->authorize('update', $db_product);
 
         $validated = $request->validate([
             'champs' => ['required', 'array'],
@@ -477,6 +479,8 @@ class DbProductsController extends Controller
             'mod_liv' => ['nullable', 'string', 'max:100'],
             'mini' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        return $data;
     }
 
     private function validateBillingPayload(Request $request): array
@@ -556,7 +560,7 @@ class DbProductsController extends Controller
     private function eligibleBillingUsers(): array
     {
         $query = User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'dev', 'commercial', 'seller', 'vendeur', 'facturant']))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', self::BILLING_ROLES))
             ->orderBy('name');
 
         return $query
@@ -607,32 +611,9 @@ class DbProductsController extends Controller
             ->values()
             ->all();
 
+        // A billing user sees the database's catalogue: link him to it.
         if (! empty($selectedIds)) {
-            $attachPayload = [];
-            foreach ($selectedIds as $selectedId) {
-                $attachPayload[$selectedId] = [
-                    'can_access' => true,
-                    'can_buy' => false,
-                    'can_invoice' => true,
-                    'can_sell' => true,
-                    'can_manage' => false,
-                ];
-            }
-            $dbProduct->users()->syncWithoutDetaching($attachPayload);
-        }
-
-        $existingIds = $dbProduct->users()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
-
-        foreach ($existingIds as $existingId) {
-            $dbProduct->users()->updateExistingPivot(
-                $existingId,
-                [
-                    'can_access' => true,
-                    'can_invoice' => in_array($existingId, $selectedIds, true),
-                    'can_sell' => in_array($existingId, $selectedIds, true),
-                    'can_manage' => (bool) ($dbProduct->users()->where('users.id', $existingId)->first()?->pivot?->can_manage ?? false),
-                ]
-            );
+            $dbProduct->users()->syncWithoutDetaching($selectedIds);
         }
     }
 
@@ -737,22 +718,8 @@ class DbProductsController extends Controller
 
                     $sellerRule->save();
 
-                    // Ajout vendeur => acces + vente sur la DB; facturation toujours false pour commercial.
-                    $dbProduct->users()->syncWithoutDetaching([
-                        $sellerId => [
-                            'can_access' => true,
-                            'can_buy' => false,
-                            'can_invoice' => false,
-                            'can_sell' => true,
-                            'can_manage' => (bool) $sellerRule->can_manage,
-                        ],
-                    ]);
-
-                    $dbProduct->users()->updateExistingPivot($sellerId, [
-                        'can_manage' => (bool) $sellerRule->can_manage,
-                        'can_invoice' => false,
-                        'updated_at' => now(),
-                    ]);
+                    // A seller sees the database's catalogue: link him to it.
+                    $dbProduct->users()->syncWithoutDetaching([$sellerId]);
                 }
 
                 DbProductSellerUser::query()
@@ -799,83 +766,26 @@ class DbProductsController extends Controller
         return [];
     }
 
-    private function ensureCanManageDbProduct(Request $request, DbProducts $dbProduct): void
+    private function policy(): DbProductsPolicy
     {
-        $user = $request->user();
-
-        if (! $user) {
-            abort(403, 'Unauthorized');
-        }
-
-        $canManageAll = $this->canManageAll($user);
-
-        if ($canManageAll) {
-            return;
-        }
-
-        if (! $user->hasPermissionTo('users.db_products.manage.his')) {
-            abort(403, 'Unauthorized');
-        }
-
-        if (! $this->canManageDbProduct($user, $dbProduct)) {
-            abort(403, 'Unauthorized');
-        }
-    }
-
-    private function canManageAll(?User $user): bool
-    {
-        if (! $user) {
-            return false;
-        }
-
-        return $user->hasRole('admin')
-            || $user->hasRole('dev')
-            || $user->hasPermissionTo('users.db_products.manage.all');
-    }
-
-    private function canManageDbProduct(User $user, DbProducts $dbProduct): bool
-    {
-        $relation = $user->dbProducts()->where('db_products.id', (int) $dbProduct->id);
-
-        if (Schema::hasColumn('db_product_user', 'can_manage')) {
-            $relation->where('db_product_user.can_manage', true);
-        }
-
-        return $relation->exists();
+        return app(DbProductsPolicy::class);
     }
 
     private function resolveBillingPermissions(User $user, DbProducts $dbProduct): array
     {
-        $canManageAll = $this->canManageAll($user);
-        $isDbManager = $this->canManageDbProduct($user, $dbProduct);
+        $canManageAll = $this->policy()->isGlobalManager($user);
+        // Owner, billing user or delegated seller: manages the whole billing screen.
+        $isDbManager = $user->can('update', $dbProduct);
 
-        $isBillingUser = DbProductBillingUser::query()
-            ->where('db_product_id', (int) $dbProduct->id)
-            ->where('billing_user_id', (int) $user->id)
-            ->where('active', true)
-            ->exists();
-
-        $isSeller = DbProductSellerUser::query()
-            ->where('db_product_id', (int) $dbProduct->id)
-            ->where('seller_user_id', (int) $user->id)
-            ->where('active', true)
-            ->exists();
-
-        $canManageSellersByPermission = $this->hasPermissionSafe($user, 'db_products.billing.manage_sellers');
-        $canDelegateByPermission = $this->hasPermissionSafe($user, 'db_products.billing.delegate_manage');
-
-        $canManageSellers = $canManageAll || $isDbManager || $isBillingUser || $canManageSellersByPermission;
-        $canDelegateManage = $canManageAll || $isDbManager || $canDelegateByPermission;
+        $canManageSellersByPermission = $user->checkPermissionTo('db_products.billing.manage_sellers');
+        $canDelegateByPermission = $user->checkPermissionTo('db_products.billing.delegate_manage');
 
         return [
             'can_manage_all' => $canManageAll,
             'is_db_manager' => $isDbManager,
-            'is_billing_user' => $isBillingUser,
-            'is_seller' => $isSeller,
-            'can_view' => $canManageAll || $isDbManager || $isBillingUser || $isSeller,
-            'can_manage_billing_users' => $canManageAll || $isDbManager,
-            'can_manage_sellers' => $canManageSellers,
-            'can_delegate_manage' => $canDelegateManage,
+            'can_manage_billing_users' => $isDbManager,
+            'can_manage_sellers' => $isDbManager || $canManageSellersByPermission,
+            'can_delegate_manage' => $isDbManager || $canDelegateByPermission,
         ];
     }
 
@@ -982,14 +892,5 @@ class DbProductsController extends Controller
             })
             ->values()
             ->all();
-    }
-
-    private function hasPermissionSafe(User $user, string $permissionName): bool
-    {
-        try {
-            return $user->hasPermissionTo($permissionName);
-        } catch (PermissionDoesNotExist $e) {
-            return false;
-        }
     }
 }

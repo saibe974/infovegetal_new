@@ -589,5 +589,9 @@
     "This action cannot be undone.": "Questa azione è irreversibile.",
     "Import": "Importa",
     "Back": "Indietro",
-    "Confirm": "Conferma"
+    "Confirm": "Conferma",
+    "Owners": "Proprietari",
+    "No owner: only administrators can delete": "Nessun proprietario: solo gli amministratori possono eliminare",
+    "Owners can delete this database and choose its other owners. Billing users manage it.": "I proprietari possono eliminare questa base e sceglierne gli altri proprietari. I fatturanti la gestiscono.",
+    "An owner must be an administrator or a sales representative.": "Un proprietario deve essere amministratore o commerciale."
 }
