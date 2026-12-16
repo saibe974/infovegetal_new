@@ -201,7 +201,7 @@ class ProductImportService
                     }
                 }
 
-                return $mapped[$targetKey] ?? null;
+                return $mapped[$targetKey] ?? $mapped[str_replace('_', '-', $targetKey)] ?? null;
             };
 
             $currentBlockCategory = $categoryMode === 'block'
@@ -296,25 +296,25 @@ class ProductImportService
                             'name' => $name !== '' ? $name : null,
                         ];
 
-                        if ($sku === '') {
-                            $ean13 = trim((string) ($resolve($mapped, $defaultsMap, 'ean13') ?? ''));
-                            $ref = trim((string) ($resolve($mapped, $defaultsMap, 'ref') ?? ''));
-
-                            if ($ean13 !== '' && $ref !== '') {
-                                $sku = $ean13.'_'.$ref;
-                                $currentSnapshot['sku'] = $sku;
-                            }
+                        $ean13 = trim((string) $resolve($mapped, $defaultsMap, 'ean13'));
+                        $ref = trim((string) $resolve($mapped, $defaultsMap, 'ref'));
+                        if ($sku === '' && $ean13 !== '' && $ref !== '') {
+                            $sku = $ean13.'_'.$ref;
+                            $currentSnapshot['sku'] = $sku;
                         }
 
-                        if ($sku === '' || $name === '') {
+                        if ($ean13 === '' || $ref === '' || $name === '') {
                             $errors++;
-                            $this->writeReportLine($reportHandle, $processed + $errors, 'Missing sku or name', $row, $mapped);
+                            $this->writeReportLine($reportHandle, $processed + $errors, 'Missing ean13, ref or name', $row, $mapped);
                             $updateProgress($currentSnapshot);
                             $currentIndex++;
 
                             continue;
                         }
 
+                        $pot = $resolve($mapped, $defaultsMap, 'pot');
+                        $floor = $resolve($mapped, $defaultsMap, 'floor');
+                        $roll = $resolve($mapped, $defaultsMap, 'roll');
                         $description = $resolve($mapped, $defaultsMap, 'description');
                         $description = $description !== null ? trim((string) $description) : null;
 
@@ -343,18 +343,18 @@ class ProductImportService
                             'active' => $active,
                             'category_products_id' => $productCategoryId,
                             'db_products_id' => $dbProductsId,
-                            'ref' => null,
-                            'ean13' => null,
-                            'pot' => null,
-                            'height' => null,
+                            'ref' => $ref,
+                            'ean13' => $ean13,
+                            'pot' => is_numeric($pot) ? (float) $pot : null,
+                            'height' => $resolve($mapped, $defaultsMap, 'height'),
                             'price_floor' => null,
                             'price_roll' => null,
                             'price_promo' => null,
                             'producer_id' => null,
                             'tva_id' => null,
                             'cond' => is_numeric($resolve($mapped, $defaultsMap, 'cond')) ? (int) $resolve($mapped, $defaultsMap, 'cond') : null,
-                            'floor' => null,
-                            'roll' => null,
+                            'floor' => is_numeric($floor) ? (int) $floor : null,
+                            'roll' => is_numeric($roll) ? (int) $roll : null,
                             'unite' => null,
                         ];
                     }
