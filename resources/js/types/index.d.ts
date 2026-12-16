@@ -56,6 +56,9 @@ export interface dbProduct {
     mod_liv?: string | null;
     mini?: number | null;
     billing_users?: BillingUserRule[];
+    /** Liste des bases uniquement. */
+    products_count?: number;
+    active_products_count?: number;
     abilities?: {
         update?: boolean;
         manage?: boolean;

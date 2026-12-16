@@ -120,6 +120,8 @@ class DbProductsResource extends JsonResource
             'mod_liv' => $this->mod_liv,
             'mini' => $this->mini,
             'billing_users' => $billingUsers,
+            'products_count' => $this->whenCounted('products'),
+            'active_products_count' => $this->whenCounted('active_products'),
             'abilities' => [
                 'update' => $canManage,
                 'manage' => $canManage,

@@ -32,7 +32,7 @@ class DbProductsController extends Controller
         $this->authorize('viewAny', DbProducts::class);
 
         $search = $request->get('q');
-        $query = DbProducts::query()->orderFromRequest($request);
+        $query = DbProducts::query();
 
         if (! $this->policy()->isGlobalManager($user)) {
             $query->workedOnBy($user);
@@ -42,11 +42,20 @@ class DbProductsController extends Controller
             $query->where('name', 'like', '%'.$search.'%');
         }
 
+        // Compteurs et tri sur une copie : les propositions de recherche
+        // regroupent $query par nom, et le tri peut porter sur un compteur.
+        $listQuery = (clone $query)
+            ->withCount([
+                'products',
+                'products as active_products_count' => fn ($products) => $products->where('active', true),
+            ])
+            ->orderFromRequest($request);
+
         return Inertia::render('products/db-index', [
             'q' => $search,
             'canCreate' => $user->can('create', DbProducts::class),
             'collection' => Inertia::scroll(fn () => DbProductsResource::collection(
-                $query->paginate(12)
+                $listQuery->paginate(12)
             )),
             'searchPropositions' => Inertia::optional(fn () => $this->getSearchPropositions($query, $search)),
         ]);

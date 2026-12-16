@@ -1,5 +1,6 @@
 import SearchSelect from '@/components/app/search-select';
 import { ButtonsActions } from '@/components/buttons-actions';
+import { ColumnsMenu } from '@/components/columns-menu';
 import { ListToolbar } from '@/components/list-toolbar';
 import { DbProductActions } from '@/components/products/db-product-actions';
 import { Card } from '@/components/ui/card';
@@ -17,6 +18,7 @@ import {
     ViewModeToggle,
     type ViewMode,
 } from '@/components/ui/view-mode-toggle';
+import { useStoredColumns } from '@/hooks/use-stored-columns';
 import { withAppLayout } from '@/layouts/app-layout';
 import { useI18n } from '@/lib/i18n';
 import dbProducts from '@/routes/db-products';
@@ -39,6 +41,48 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 type DbProduct = Omit<dbProduct, 'id'> & { id: number };
+
+type OptionalColumn =
+    | 'id'
+    | 'country'
+    | 'name'
+    | 'description'
+    | 'products'
+    | 'updated'
+    | 'actions';
+
+const DB_PRODUCTS_COLUMNS_KEY = 'dbProductsListColumns';
+
+const defaultColumnVisibility: Record<OptionalColumn, boolean> = {
+    id: true,
+    country: true,
+    name: true,
+    description: true,
+    products: true,
+    updated: true,
+    actions: true,
+};
+
+/** « actifs / total », ou « - » si les compteurs ne sont pas chargés. */
+function ProductsCount({ item }: { item: DbProduct }) {
+    const { t } = useI18n();
+    if (item.products_count === undefined) return <>-</>;
+
+    return (
+        <span
+            className="tabular-nums"
+            title={t('Active products / total')}
+        >
+            <span className="font-medium">
+                {item.active_products_count ?? 0}
+            </span>
+            <span className="text-muted-foreground">
+                {' / '}
+                {item.products_count}
+            </span>
+        </span>
+    );
+}
 
 type Props = {
     collection: PaginatedCollection<DbProduct>;
@@ -106,6 +150,9 @@ function DbProductsMiniCards({ items }: { items: DbProduct[] }) {
                                     ).toLocaleDateString()
                                     : '-'}
                             </p>
+                            <p className="text-xs">
+                                <ProductsCount item={item} />
+                            </p>
                             <DbProductActions item={item} />
                         </div>
                     </Card>
@@ -131,6 +178,25 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q, canCreate }: P
             return 'table';
         }
     });
+
+    const {
+        columns: visibleColumns,
+        setColumn,
+        reset: resetColumns,
+    } = useStoredColumns<OptionalColumn>(
+        DB_PRODUCTS_COLUMNS_KEY,
+        defaultColumnVisibility,
+    );
+
+    const configurableColumns: Array<{ key: OptionalColumn; label: string }> = [
+        { key: 'id', label: 'ID' },
+        { key: 'country', label: t('Country') },
+        { key: 'name', label: t('Name') },
+        { key: 'description', label: t('Description') },
+        { key: 'products', label: t('Active products / total') },
+        { key: 'updated', label: t('Updated') },
+        { key: 'actions', label: t('Actions') },
+    ];
 
     const handleSearch = (value: string) => {
         setSearch(value);
@@ -190,6 +256,14 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q, canCreate }: P
                         modes={['table', 'list']}
                         mobileMenuModes={['list']}
                     />
+                    {viewMode === 'table' ? (
+                        <ColumnsMenu
+                            columns={configurableColumns}
+                            visible={visibleColumns}
+                            onChange={setColumn}
+                            onReset={resetColumns}
+                        />
+                    ) : null}
                 </div>
                 <ButtonsActions
                     add={
@@ -206,78 +280,122 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q, canCreate }: P
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <SortableTableHead field="id">
-                                        ID
-                                    </SortableTableHead>
-                                    <SortableTableHead field="country">
-                                        {t('Country')}
-                                    </SortableTableHead>
-                                    <SortableTableHead field="name">
-                                        {t('Name')}
-                                    </SortableTableHead>
-                                    <TableHead>{t('Description')}</TableHead>
-                                    <TableHead>{t('Updated')}</TableHead>
-                                    <TableHead className="text-end">
-                                        {t('Actions')}
-                                    </TableHead>
+                                    {visibleColumns.id && (
+                                        <SortableTableHead field="id">
+                                            ID
+                                        </SortableTableHead>
+                                    )}
+                                    {visibleColumns.country && (
+                                        <SortableTableHead field="country">
+                                            {t('Country')}
+                                        </SortableTableHead>
+                                    )}
+                                    {visibleColumns.name && (
+                                        <SortableTableHead field="name">
+                                            {t('Name')}
+                                        </SortableTableHead>
+                                    )}
+                                    {visibleColumns.description && (
+                                        <TableHead>
+                                            {t('Description')}
+                                        </TableHead>
+                                    )}
+                                    {visibleColumns.products && (
+                                        <SortableTableHead
+                                            field="active_products_count"
+                                            className="text-center [&>div]:justify-center"
+                                        >
+                                            {t('Active products / total')}
+                                        </SortableTableHead>
+                                    )}
+                                    {visibleColumns.updated && (
+                                        <TableHead>{t('Updated')}</TableHead>
+                                    )}
+                                    {visibleColumns.actions && (
+                                        <TableHead className="text-end">
+                                            {t('Actions')}
+                                        </TableHead>
+                                    )}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {collection.data.map((item) => (
                                     <TableRow key={item.id}>
-                                        <TableCell>{item.id}</TableCell>
-                                        <TableCell>
-                                            {item.country ? (
-                                                <CountryFlag
-                                                    countryCode={item.country}
-                                                    title={item.country}
-                                                    className="w-4"
+                                        {visibleColumns.id && (
+                                            <TableCell>{item.id}</TableCell>
+                                        )}
+                                        {visibleColumns.country && (
+                                            <TableCell>
+                                                {item.country ? (
+                                                    <CountryFlag
+                                                        countryCode={
+                                                            item.country
+                                                        }
+                                                        title={item.country}
+                                                        className="w-4"
+                                                    />
+                                                ) : (
+                                                    ''
+                                                )}
+                                            </TableCell>
+                                        )}
+                                        {visibleColumns.name && (
+                                            <TableCell>
+                                                {item.abilities?.update ? (
+                                                    <Link
+                                                        href={
+                                                            dbProducts.edit(
+                                                                item.id,
+                                                            ).url
+                                                        }
+                                                        className="font-medium hover:underline"
+                                                    >
+                                                        {item.name}
+                                                    </Link>
+                                                ) : item.abilities?.billing ? (
+                                                    <Link
+                                                        href={
+                                                            dbProducts.billing(
+                                                                item.id,
+                                                            ).url
+                                                        }
+                                                        className="font-medium hover:underline"
+                                                    >
+                                                        {item.name}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="font-medium">
+                                                        {item.name}
+                                                    </span>
+                                                )}
+                                            </TableCell>
+                                        )}
+                                        {visibleColumns.description && (
+                                            <TableCell className="text-sm text-muted-foreground">
+                                                {item.description || '-'}
+                                            </TableCell>
+                                        )}
+                                        {visibleColumns.products && (
+                                            <TableCell className="text-center text-sm">
+                                                <ProductsCount item={item} />
+                                            </TableCell>
+                                        )}
+                                        {visibleColumns.updated && (
+                                            <TableCell className="text-sm">
+                                                {item.updated_at
+                                                    ? new Date(
+                                                        item.updated_at,
+                                                    ).toLocaleDateString()
+                                                    : '-'}
+                                            </TableCell>
+                                        )}
+                                        {visibleColumns.actions && (
+                                            <TableCell>
+                                                <DbProductActions
+                                                    item={item}
                                                 />
-                                            ) : (
-                                                ''
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {item.abilities?.update ? (
-                                                <Link
-                                                    href={
-                                                        dbProducts.edit(item.id)
-                                                            .url
-                                                    }
-                                                    className="font-medium hover:underline"
-                                                >
-                                                    {item.name}
-                                                </Link>
-                                            ) : item.abilities?.billing ? (
-                                                <Link
-                                                    href={
-                                                        dbProducts.billing(
-                                                            item.id,
-                                                        ).url
-                                                    }
-                                                    className="font-medium hover:underline"
-                                                >
-                                                    {item.name}
-                                                </Link>
-                                            ) : (
-                                                <span className="font-medium">
-                                                    {item.name}
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-sm text-muted-foreground">
-                                            {item.description || '-'}
-                                        </TableCell>
-                                        <TableCell className="text-sm">
-                                            {item.updated_at
-                                                ? new Date(
-                                                    item.updated_at,
-                                                ).toLocaleDateString()
-                                                : '-'}
-                                        </TableCell>
-                                        <TableCell>
-                                            <DbProductActions item={item} />
-                                        </TableCell>
+                                            </TableCell>
+                                        )}
                                     </TableRow>
                                 ))}
                             </TableBody>

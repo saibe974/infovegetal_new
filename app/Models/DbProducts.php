@@ -32,9 +32,11 @@ class DbProducts extends Model
 
     protected $sortable = [
         'id',
+        'country',
         'name',
         'created_at',
         'updated_at',
+        'active_products_count',
     ];
 
     protected $casts = [
@@ -167,5 +169,10 @@ class DbProducts extends Model
     public function orderLines(): HasMany
     {
         return $this->hasMany(OrderLine::class, 'db_product_id');
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'db_products_id');
     }
 }
