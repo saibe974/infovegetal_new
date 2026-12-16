@@ -4,14 +4,17 @@ import 'filepond/dist/filepond.min.css';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import ProductImportConfigurator from '@/components/products/import-configurator';
+import { type dbProduct } from '@/types';
 
 type Props = {
     dbProductId: number;
     headerRowIndex?: number | null;
     sourceDelimiter?: string | null;
+    savedMapping?: Record<string, unknown> | null;
+    onSaved?: (dbProduct: dbProduct) => void;
 };
 
-export function ProductImportConfigPanel({ dbProductId, headerRowIndex, sourceDelimiter }: Props) {
+export function ProductImportConfigPanel({ dbProductId, headerRowIndex, sourceDelimiter, savedMapping, onSaved }: Props) {
     const { t } = useI18n();
     const pondRef = useRef<InstanceType<typeof FilePond> | null>(null);
     const [uploadId, setUploadId] = useState<string | null>(null);
@@ -140,6 +143,8 @@ export function ProductImportConfigPanel({ dbProductId, headerRowIndex, sourceDe
                 uploadId={uploadId}
                 importStatus="idle"
                 importError={uploadError}
+                savedMapping={savedMapping}
+                onSaved={onSaved}
             />
         </div>
     );

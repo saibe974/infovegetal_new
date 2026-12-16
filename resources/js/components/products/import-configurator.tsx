@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
+import { type dbProduct } from '@/types';
 import { LoadingIcon } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,6 +42,10 @@ type Props = {
     uploadId: string | null;
     importStatus: ImportStatus;
     importError: string | null;
+    /** Mapping déjà enregistré (colonne normalisée → champ produit). */
+    savedMapping?: Record<string, unknown> | null;
+    /** Appelé avec la base renvoyée par le serveur après enregistrement. */
+    onSaved?: (dbProduct: dbProduct) => void;
 };
 
 const TARGET_FIELDS = [
@@ -68,8 +73,12 @@ const TARGET_FIELDS = [
 
 const REQUIRED_FIELDS = ['ref', 'ean13', 'name', 'price'];
 
-export function ProductImportConfigurator({ dbProductId, uploadId, importError }: Props) {
+export function ProductImportConfigurator({ dbProductId, uploadId, importError, savedMapping, onSaved }: Props) {
     const { t } = useI18n();
+    // Lu via une ref : une nouvelle analyse ne doit pas être relancée quand le
+    // mapping enregistré change (sinon les choix en cours seraient écrasés).
+    const savedMappingRef = useRef(savedMapping);
+    savedMappingRef.current = savedMapping;
     const [analysis, setAnalysis] = useState<AnalysisPayload | null>(null);
     const [mapping, setMapping] = useState<Record<string, string>>({});
     const [selectedHeaderRowIndex, setSelectedHeaderRowIndex] = useState<number | null>(null);
@@ -91,10 +100,18 @@ export function ProductImportConfigurator({ dbProductId, uploadId, importError }
     const applyAnalysis = (payload: AnalysisPayload) => {
         setAnalysis(payload);
         setSelectedHeaderRowIndex(payload.detected_header_row_index);
+
+        // Un mapping déjà enregistré qui correspond aux colonnes du fichier
+        // prime sur les suggestions : une colonne absente y a été ignorée
+        // volontairement. Sinon (base neuve, autre format), suggestions.
+        const saved = savedMappingRef.current ?? {};
+        const useSaved = payload.columns.some((column) => typeof saved[column.normalized_key] === 'string' && saved[column.normalized_key] !== '');
+
         setMapping(
             payload.columns.reduce<Record<string, string>>((carry, column) => {
-                if (column.suggested_target) {
-                    carry[column.normalized_key] = column.suggested_target;
+                const target = useSaved ? saved[column.normalized_key] : column.suggested_target;
+                if (typeof target === 'string' && target !== '') {
+                    carry[column.normalized_key] = target;
                 }
 
                 return carry;
@@ -186,6 +203,9 @@ export function ProductImportConfigurator({ dbProductId, uploadId, importError }
             }
 
             setSuccess(t('Import configuration saved.'));
+            if (payload?.dbProduct) {
+                onSaved?.(payload.dbProduct as dbProduct);
+            }
             router.reload({ only: ['dbProduct'] });
         } catch (caughtError) {
             setError(caughtError instanceof Error ? caughtError.message : t('Unable to save the import configuration.'));

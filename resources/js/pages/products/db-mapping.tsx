@@ -203,6 +203,15 @@ export default withAppLayout<Props>(
             [categoryOptions],
         );
 
+        // L'analyse du fichier exemple enregistre `champs` par sa propre route :
+        // la liste ci-dessous doit refléter ce mapping, sinon elle afficherait
+        // l'ancien et le réécrirait au prochain enregistrement du formulaire.
+        const handleImportConfigSaved = (saved: dbProduct) => {
+            const champs = mappingToKV(saved.champs, saved.update_fields);
+            setData('champs', champs);
+            setDefaults('champs', champs);
+        };
+
         const handleSubmit = (e: FormEvent) => {
             e.preventDefault();
 
@@ -412,6 +421,8 @@ export default withAppLayout<Props>(
                                             sourceDelimiter={
                                                 dbProduct.source_delimiter
                                             }
+                                            savedMapping={dbProduct.champs}
+                                            onSaved={handleImportConfigSaved}
                                         />
                                     ) : null}
                                     <Separator />
