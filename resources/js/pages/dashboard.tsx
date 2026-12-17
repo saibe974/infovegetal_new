@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WidgetGrid, type WidgetDefinition, type WidgetType } from '@/components/dashboard/widget-grid';
 import { CartsList, cartsWidgetSettings } from '@/components/cart/carts-list';
+import { CarriersWidget, carriersWidgetSettings } from '@/components/dashboard/carriers-widget';
 import { CommercialBalance, commercialBalanceSettings } from '@/components/dashboard/commercial-balance';
 import { DbProductsWidget, dbProductsWidgetSettings } from '@/components/dashboard/db-products-widget';
 import { PromotionsWidget, promotionsWidgetSettings } from '@/components/dashboard/promotions-widget';
@@ -73,6 +74,12 @@ const WIDGET_CATALOG: Record<string, CatalogEntry> = {
         defaults: { w: 6, h: 6, minW: 3, minH: 4 },
         settings: usersWidgetSettings,
         render: (settings) => <UsersWidget settings={settings} />,
+    },
+    carriers: {
+        label: 'Carriers',
+        defaults: { w: 6, h: 6, minW: 3, minH: 4 },
+        settings: carriersWidgetSettings,
+        render: (settings) => <CarriersWidget settings={settings} />,
     },
     promotions: {
         label: 'Promotions',

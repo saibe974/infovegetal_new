@@ -21,6 +21,7 @@ class DashboardAccessService
     public const DEFAULT_MIN_ROLES = [
         'recent-logins' => 'commercial',
         'users' => 'commercial',
+        'carriers' => 'admin',
     ];
 
     private ?array $minRoles = null;

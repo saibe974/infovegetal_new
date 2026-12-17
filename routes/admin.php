@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CarriersWidgetController;
 use App\Http\Controllers\CarrierController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UploadController;
@@ -22,6 +23,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('carriers.taxgo.update')
         ->middleware(['role_or_impersonator:admin']);
     Route::resource('carriers', CarrierController::class)->middleware(['role_or_impersonator:admin']);
+
+    // Widget dashboard : transporteurs (admin, comme la page)
+    Route::get('/api/carriers-widget', [CarriersWidgetController::class, 'index'])
+        ->middleware(['role_or_impersonator:admin', 'dashboard.widget:carriers'])
+        ->name('api.carriers-widget.index');
 });
 
 // Media manager — admin uniquement
