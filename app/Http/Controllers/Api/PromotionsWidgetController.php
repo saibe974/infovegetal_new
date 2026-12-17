@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Promotion;
 use App\Services\PromotionAuthorizationService;
 use App\Services\PromotionPageService;
+use App\Support\WidgetLimit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class PromotionsWidgetController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $limit = min(50, max(1, (int) $request->get('limit', 8)));
+        $limit = WidgetLimit::from($request);
         $manage = $user->can('viewAny', Promotion::class);
 
         $query = function (PromotionStatus $status) use ($user, $manage): Builder {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DbProductsResource;
 use App\Models\DbProducts;
 use App\Policies\DbProductsPolicy;
+use App\Support\WidgetLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,7 +27,7 @@ class DbProductsWidgetController extends Controller
         }
 
         $total = (clone $query)->count();
-        $limit = min(50, max(1, (int) $request->get('limit', 8)));
+        $limit = WidgetLimit::from($request);
 
         return response()->json([
             'items' => DbProductsResource::collection($query->limit($limit)->get())->resolve(),

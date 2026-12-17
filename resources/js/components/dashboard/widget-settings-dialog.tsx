@@ -252,6 +252,7 @@ function NumberSettingField({
             />
             <span className="text-xs text-muted-foreground">
                 {t('Between :min and :max').replace(':min', String(field.min)).replace(':max', String(field.max))}
+                {field.hint ? ` · ${t(field.hint)}` : ''}
             </span>
         </div>
     );

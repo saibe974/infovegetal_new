@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\LoginLog;
 use App\Models\User;
 use App\Services\UserManagementAuthorizationService;
+use App\Support\WidgetLimit;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class UsersWidgetController extends Controller
             default => $query->orderByRaw('last_login_at IS NULL')->orderByDesc('last_login_at')->orderByDesc('id'),
         };
 
-        $limit = min(50, max(1, (int) $request->get('limit', 8)));
+        $limit = WidgetLimit::from($request);
         $users = $query->limit($limit)->get();
         $items = UserResource::collection($users)->resolve();
         foreach ($users->values() as $i => $user) {

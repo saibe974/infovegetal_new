@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\LoginLog;
+use App\Support\WidgetLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,7 @@ class RecentLoginsWidgetController extends Controller
             ->with('user:id,name,email')
             ->orderByDesc('login_at')
             ->orderByDesc('id')
-            ->limit(min(50, max(1, (int) $request->get('limit', 10))))
+            ->limit(WidgetLimit::from($request, 10))
             ->get();
 
         return response()->json([
@@ -30,7 +31,8 @@ class RecentLoginsWidgetController extends Controller
                     'email' => $log->user->email,
                 ] : null,
             ])->all(),
-            'total' => $logs->count(),
+            // Pas de page « toutes les connexions » : on ne compte pas au-delà de ce que le widget peut afficher.
+            'total' => min(LoginLog::query()->count(), WidgetLimit::ALL),
         ]);
     }
 }

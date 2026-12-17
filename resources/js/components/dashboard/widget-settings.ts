@@ -11,6 +11,8 @@ type FieldBase = {
     key: string;
     /** Clé i18n. */
     label: string;
+    /** Aide sous le champ (clé i18n). */
+    hint?: string;
     /** N'afficher le champ que si cette condition est vraie (ex. colonnes en vue tableau). */
     visibleWhen?: (settings: WidgetSettings) => boolean;
 };
@@ -28,6 +30,17 @@ export type WidgetSettingsSchema = {
 /** Champ « Affichage » commun : l'option par défaut est la première. */
 export function viewField(options: Array<{ value: string; label: string }>): WidgetSettingField {
     return { key: 'view', label: 'Display', type: 'select', options };
+}
+
+/** Nombre affiché d'abord quand le nombre à afficher vaut 0 (« tout »). */
+export const WIDGET_PREVIEW_COUNT = 10;
+
+/**
+ * Champ « Nombre à afficher » commun (clé `limit`) : 0 = tout, c.-à-d. les
+ * WIDGET_PREVIEW_COUNT premiers puis un bouton « Afficher tout » dans le widget.
+ */
+export function limitField(label: string, max = 50): WidgetSettingField {
+    return { key: 'limit', label, type: 'number', min: 0, max, hint: '0 = all: the first 10, then « Show all »' };
 }
 
 export const VIEW_OPTIONS = {

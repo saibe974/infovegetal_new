@@ -36,7 +36,7 @@ class OrderController extends Controller
 
         // Filtres communs, hors statut : servent aussi au décompte par statut.
         $base = $this->listing->query($user);
-        $this->applySearch($base, $search);
+        $this->listing->search($base, $search);
         $this->applyFilters($base, $filters);
 
         $statusCounts = (clone $base)
@@ -96,7 +96,7 @@ class OrderController extends Controller
         $statuses = array_values(array_unique($filters['status'] ?? []));
 
         $query = $this->listing->query($user)->setEagerLoads(['user' => fn ($q) => $q->select('id', 'name', 'email')])->withSum('products as items_count', 'cart_product.quantity');
-        $this->applySearch($query, trim((string) ($filters['q'] ?? '')));
+        $this->listing->search($query, trim((string) ($filters['q'] ?? '')));
         $this->applyFilters($query, $filters);
         if ($statuses !== []) {
             $query->whereIn('carts.status', $statuses);
@@ -150,25 +150,6 @@ class OrderController extends Controller
             'sort' => ['nullable', Rule::in(self::SORTABLE)],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
-    }
-
-    private function applySearch(Builder $query, string $search): void
-    {
-        if ($search === '') {
-            return;
-        }
-
-        $id = ltrim($search, '#');
-
-        $query->where(function (Builder $q) use ($search, $id) {
-            if (ctype_digit($id)) {
-                $q->where('carts.id', (int) $id);
-            }
-            $q->orWhere('carts.comment', 'like', '%'.$search.'%')
-                ->orWhereHas('user', fn (Builder $u) => $u
-                    ->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('email', 'like', '%'.$search.'%'));
-        });
     }
 
     /**

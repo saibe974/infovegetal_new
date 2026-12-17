@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\CartsWidgetController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderWorkflowController;
 use App\Services\DashboardAccessService;
-use App\Services\OrderListingService;
 use App\Services\UserManagementAuthorizationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -40,21 +40,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{cart}', [CartController::class, 'destroy'])->name('destroy');
     });
 
-
-    Route::get('dashboard', function (Request $request, OrderListingService $listing) {
+    Route::get('dashboard', function (Request $request) {
         $user = $request->user();
 
         abort_unless(app(UserManagementAuthorizationService::class)->canViewAnyOrders($user), 403);
 
-        $carts = $listing->query($user)
-            ->latest('updated_at')
-            ->limit(200)
-            ->get()
-            ->map(fn ($cart) => $listing->present($cart));
-
-        return Inertia::render('dashboard', [
-            'carts' => $carts,
-            ...app(DashboardAccessService::class)->pageProps($user),
-        ]);
+        // Chaque widget charge ses données (ex. Commandes : api.carts-widget.index).
+        return Inertia::render('dashboard', app(DashboardAccessService::class)->pageProps($user));
     })->name('dashboard');
+
+    // Widget dashboard : commandes (périmètre et recherche de la page Commandes)
+    Route::get('/api/carts-widget', [CartsWidgetController::class, 'index'])
+        ->middleware('dashboard.widget:carts')
+        ->name('api.carts-widget.index');
 });

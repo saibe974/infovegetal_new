@@ -177,7 +177,8 @@ it('shares attributed comments and documents with participants while blocking un
     $other = User::factory()->withoutTwoFactor()->create();
     $this->actingAs($other)->get($url)->assertForbidden();
     $this->get($url.'/documents/'.$doc->id)->assertForbidden();
-    $this->actingAs($f['seller'])->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->has('carts', 1));
+    // Le widget Commandes du dashboard montre la commande au vendeur participant.
+    expect($this->actingAs($f['seller'])->getJson(route('api.carts-widget.index'))->assertOk()->json('items'))->toHaveCount(1);
 });
 
 it('promotes the saved cart without changing its number and blocks client append requests', function () {

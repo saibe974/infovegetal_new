@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import {
     VIEW_OPTIONS,
+    limitField,
     settingBool,
     settingNumber,
     settingString,
@@ -23,10 +24,9 @@ import { useI18n } from '@/lib/i18n';
 import { hasPermission } from '@/lib/roles';
 import { formatCurrency } from '@/lib/utils';
 import { type Product, type SharedData } from '@/types';
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     ArrowDownIcon,
-    ArrowRightIcon,
     ArrowUpDownIcon,
     ArrowUpIcon,
 } from 'lucide-react';
@@ -96,13 +96,8 @@ export const cartsWidgetSettings: WidgetSettingsSchema = {
                 { value: 'closed', label: 'Clôturée' },
             ],
         },
-        {
-            key: 'limit',
-            label: 'Maximum number of orders (0 = all)',
-            type: 'number',
-            min: 0,
-            max: 200,
-        },
+        limitField('Number of orders'),
+        { key: 'showSearch', label: 'Show the search field', type: 'boolean' },
         ...COLUMN_KEYS.map((key) => ({
             key: columnSettingKey(key),
             label: COLUMN_LABELS[key],
@@ -113,6 +108,7 @@ export const cartsWidgetSettings: WidgetSettingsSchema = {
         view: 'table',
         status: 'all',
         limit: 0,
+        showSearch: true,
         ...Object.fromEntries(
             COLUMN_KEYS.map((key) => [columnSettingKey(key), true]),
         ),
@@ -147,22 +143,23 @@ const SORT_FIELDS: Partial<Record<OptionalColumn | 'id', string>> = {
 
 export function CartsList({
     settings = cartsWidgetSettings.defaults,
-    carts: cartsOverride,
+    carts,
     sortable = false,
-    showAllLink = false,
+    embedded = false,
+    onDeleted,
 }: {
     settings?: WidgetSettings;
-    /** Commandes à afficher ; par défaut celles de la page (dashboard). */
-    carts?: CartSummary[];
+    carts: CartSummary[];
     /** En-têtes de tableau triables via l'URL (sort / dir). */
     sortable?: boolean;
-    /** Lien vers la page Commandes en pied de liste. */
-    showAllLink?: boolean;
+    /** Dans un widget du dashboard : sans cadre (le widget en a un). */
+    embedded?: boolean;
+    /** Après une suppression réussie (le widget recharge sa liste). */
+    onDeleted?: () => void;
 }) {
     const { t } = useI18n();
-    const page = usePage<SharedData & { carts?: CartSummary[] }>().props;
+    const page = usePage<SharedData>().props;
     const { auth, cart } = page;
-    const carts = cartsOverride ?? page.carts;
     const openedCartId = cart?.id ?? null;
     const canDeleteUninvoiced = hasPermission(
         auth.user,
@@ -494,7 +491,10 @@ export function CartsList({
     const handleDelete = (cartId: number) => {
         setDeletingId(cartId);
         router.delete(`/cart/${cartId}`, {
-            onSuccess: () => toast.success(t('Commande supprimee')),
+            onSuccess: () => {
+                toast.success(t('Commande supprimee'));
+                onDeleted?.();
+            },
             onError: () => toast.error(t('Erreur lors de la suppression')),
             onFinish: () => {
                 setDeletingId(null);
@@ -535,7 +535,7 @@ export function CartsList({
     };
 
     return (
-        <div className="rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
+        <div className={embedded ? '' : 'rounded-xl border border-sidebar-border/70 dark:border-sidebar-border'}>
             {/* <div className="border-b border-sidebar-border/70 px-4 py-3 dark:border-sidebar-border">
                 <h2 className="text-lg font-semibold">{t('Commandes')}</h2>
                 <p className="text-sm text-muted-foreground">{t('Gestion des commandes par fournisseur')}</p>
@@ -626,18 +626,6 @@ export function CartsList({
                     </tbody>
                 </table>
             </div>
-            )}
-
-            {showAllLink && (
-                <div className="border-t border-sidebar-border/70 px-4 py-2 text-right dark:border-sidebar-border">
-                    <Link
-                        href="/orders"
-                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-main hover:underline"
-                    >
-                        {t('See all orders')}
-                        <ArrowRightIcon className="size-3.5" />
-                    </Link>
-                </div>
             )}
 
             <Dialog

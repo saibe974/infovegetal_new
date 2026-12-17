@@ -9,9 +9,10 @@ import usersRoutes from '@/routes/users';
 import { Link } from '@inertiajs/react';
 import { UserCheck } from 'lucide-react';
 import { formatRelative } from './recent-logins-widget';
-import { useWidgetList, WidgetBody, WidgetSearchBar, WidgetViewAll, type WidgetListResponse } from './widget-list';
+import { useWidgetLimit, useWidgetList, WidgetBody, WidgetMore, WidgetSearchBar, type WidgetListResponse } from './widget-list';
 import {
     VIEW_OPTIONS,
+    limitField,
     settingBool,
     settingNumber,
     settingString,
@@ -36,7 +37,7 @@ type UsersResponse = WidgetListResponse<UserItem> & { can_impersonate?: boolean 
 export const usersWidgetSettings: WidgetSettingsSchema = {
     fields: [
         viewField([VIEW_OPTIONS.list, VIEW_OPTIONS.table]),
-        { key: 'limit', label: 'Number of users', type: 'number', min: 1, max: 50 },
+        limitField('Number of users'),
         {
             key: 'sort',
             label: 'Sort',
@@ -78,7 +79,7 @@ function Avatar({ user }: { user: UserItem }) {
 export function UsersWidget({ settings = usersWidgetSettings.defaults }: { settings?: WidgetSettings }) {
     const { t, locale } = useI18n();
     const view = settingString(settings, 'view', 'list');
-    const limit = settingNumber(settings, 'limit', 8);
+    const { requested, expandable, expand } = useWidgetLimit(settingNumber(settings, 'limit', 8));
     const sort = settingString(settings, 'sort', 'login');
     const showSearch = settingBool(settings, 'showSearch', true);
     const showEmail = settingBool(settings, 'showEmail', true);
@@ -87,10 +88,10 @@ export function UsersWidget({ settings = usersWidgetSettings.defaults }: { setti
     const showCreatedAt = settingBool(settings, 'showCreatedAt', false);
 
     const url = useCallback(
-        (q: string) => api.usersWidget.index.url({ query: q ? { q, limit, sort } : { limit, sort } }),
-        [limit, sort],
+        (q: string) => api.usersWidget.index.url({ query: q ? { q, limit: requested, sort } : { limit: requested, sort } }),
+        [requested, sort],
     );
-    const { items, total, data, loading, search, setSearch } = useWidgetList<UserItem, UsersResponse>(url, showSearch);
+    const { items, total, rest, data, loading, search, query, setSearch } = useWidgetList<UserItem, UsersResponse>(url, showSearch);
     const canImpersonate = data?.can_impersonate ?? false;
 
     const lastLogin = (user: UserItem) => (
@@ -199,10 +200,10 @@ export function UsersWidget({ settings = usersWidgetSettings.defaults }: { setti
     return (
         <div className="flex h-full min-h-0 flex-col">
             <WidgetSearchBar showSearch={showSearch} search={search} onSearch={setSearch} loading={loading} total={total} />
-            <WidgetBody empty={items.length === 0} loading={loading}>
+            <WidgetBody empty={items.length === 0} loading={loading} more={rest > 0}>
                 {view === 'table' ? renderTable() : renderList()}
             </WidgetBody>
-            <WidgetViewAll href={usersRoutes.index().url} />
+            <WidgetMore rest={rest} expandable={expandable} onExpand={expand} href={usersRoutes.index.url({ query: query ? { q: query } : {} })} />
         </div>
     );
 }

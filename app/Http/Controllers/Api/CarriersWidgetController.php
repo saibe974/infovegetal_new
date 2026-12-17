@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CarrierResource;
 use App\Models\Carrier;
+use App\Support\WidgetLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +34,7 @@ class CarriersWidgetController extends Controller
             $query->orderBy('name');
         }
 
-        $limit = min(50, max(1, (int) $request->get('limit', 8)));
+        $limit = WidgetLimit::from($request);
 
         return response()->json([
             'items' => CarrierResource::collection($query->limit($limit)->get())->resolve(),

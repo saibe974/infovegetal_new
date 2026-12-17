@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import api from '@/routes/api';
@@ -8,9 +7,10 @@ import { index as offersIndex } from '@/routes/offers';
 import { index as promotionsIndex } from '@/routes/promotions';
 import { Link } from '@inertiajs/react';
 import { TagIcon } from 'lucide-react';
-import { LoadingIcon } from '@/lib/icons';
+import { useWidgetLimit, useWidgetList, WidgetBody, WidgetMore, WidgetSearchBar, type WidgetListResponse } from './widget-list';
 import {
     VIEW_OPTIONS,
+    limitField,
     settingBool,
     settingNumber,
     settingString,
@@ -30,11 +30,7 @@ type WidgetItem = {
     url: string | null;
 };
 
-type WidgetResponse = {
-    mode: 'manage' | 'offers';
-    items: WidgetItem[];
-    total: number;
-};
+type WidgetResponse = WidgetListResponse<WidgetItem> & { mode: 'manage' | 'offers' };
 
 export const promotionsWidgetSettings: WidgetSettingsSchema = {
     fields: [
@@ -49,7 +45,7 @@ export const promotionsWidgetSettings: WidgetSettingsSchema = {
                 { value: 'scheduled', label: 'Upcoming only' },
             ],
         },
-        { key: 'limit', label: 'Number of promotions', type: 'number', min: 1, max: 30 },
+        limitField('Number of promotions'),
         { key: 'showBanner', label: 'Show the banner image', type: 'boolean' },
         { key: 'showResponsible', label: 'Show the person in charge', type: 'boolean' },
     ],
@@ -66,40 +62,16 @@ export function PromotionsWidget({ settings = promotionsWidgetSettings.defaults 
     const { t, locale } = useI18n();
     const view = settingString(settings, 'view', 'list');
     const status = settingString(settings, 'status', 'all');
-    const limit = settingNumber(settings, 'limit', 8);
+    const { requested, expandable, expand } = useWidgetLimit(settingNumber(settings, 'limit', 8));
     const showBanner = settingBool(settings, 'showBanner', true);
     const showResponsible = settingBool(settings, 'showResponsible', true);
 
-    const [items, setItems] = useState<WidgetItem[]>([]);
-    const [mode, setMode] = useState<WidgetResponse['mode']>('offers');
-    const [total, setTotal] = useState(0);
-    const [loading, setLoading] = useState(true);
-
-    const fetchItems = useCallback(async () => {
-        setLoading(true);
-        try {
-            const query: Record<string, string | number> = { limit };
-            if (status !== 'all') query.status = status;
-            const response = await fetch(api.promotionsWidget.index.url({ query }), {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-            });
-            if (!response.ok) throw new Error('Request failed');
-            const data = (await response.json()) as WidgetResponse;
-            setItems(data.items ?? []);
-            setMode(data.mode ?? 'offers');
-            setTotal(data.total ?? 0);
-        } catch {
-            setItems([]);
-            setTotal(0);
-        } finally {
-            setLoading(false);
-        }
-    }, [limit, status]);
-
-    useEffect(() => {
-        void fetchItems();
-    }, [fetchItems]);
+    const url = useCallback(
+        () => api.promotionsWidget.index.url({ query: { limit: requested, ...(status !== 'all' ? { status } : {}) } }),
+        [requested, status],
+    );
+    const { items, total, rest, data, loading } = useWidgetList<WidgetItem, WidgetResponse>(url, false);
+    const mode = data?.mode ?? 'offers';
 
     const periodLabel = (item: WidgetItem): string => {
         if (item.status === 'scheduled' && item.starts_at) {
@@ -198,26 +170,28 @@ export function PromotionsWidget({ settings = promotionsWidgetSettings.defaults 
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            <div className="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground">
-                <span>{loading ? '' : t(':count promotion(s)').replace(':count', String(total))}</span>
-                {loading && <LoadingIcon className="size-4 animate-spin" />}
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">
-                {!loading && items.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-muted-foreground">
-                        {t('No current or upcoming promotions')}
-                    </p>
-                ) : view === 'cards' ? (
-                    renderCards()
-                ) : (
-                    renderList()
-                )}
-            </div>
-            <div className="border-t px-3 py-1.5">
-                <Button asChild variant="ghost" size="sm" className="w-full text-xs text-muted-foreground">
-                    <Link href={mode === 'manage' ? promotionsIndex().url : offersIndex().url}>{t('View all')}</Link>
-                </Button>
-            </div>
+            <WidgetSearchBar
+                showSearch={false}
+                search=""
+                onSearch={() => undefined}
+                loading={loading}
+                total={total}
+                label={t('Promotions')}
+            />
+            <WidgetBody
+                empty={items.length === 0}
+                loading={loading}
+                more={rest > 0}
+                emptyText={t('No current or upcoming promotions')}
+            >
+                {view === 'cards' ? renderCards() : renderList()}
+            </WidgetBody>
+            <WidgetMore
+                rest={rest}
+                expandable={expandable}
+                onExpand={expand}
+                href={mode === 'manage' ? promotionsIndex().url : offersIndex().url}
+            />
         </div>
     );
 }

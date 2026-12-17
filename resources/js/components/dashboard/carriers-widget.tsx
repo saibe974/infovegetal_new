@@ -7,9 +7,10 @@ import carriers from '@/routes/carriers';
 import { type Carrier } from '@/types';
 import { Link } from '@inertiajs/react';
 import { TruckIcon } from 'lucide-react';
-import { useWidgetList, WidgetBody, WidgetSearchBar, WidgetViewAll } from './widget-list';
+import { useWidgetLimit, useWidgetList, WidgetBody, WidgetMore, WidgetSearchBar } from './widget-list';
 import {
     VIEW_OPTIONS,
+    limitField,
     settingBool,
     settingNumber,
     settingString,
@@ -23,7 +24,7 @@ type CarrierItem = Carrier & { id: number };
 export const carriersWidgetSettings: WidgetSettingsSchema = {
     fields: [
         viewField([VIEW_OPTIONS.list, VIEW_OPTIONS.table]),
-        { key: 'limit', label: 'Number of carriers', type: 'number', min: 1, max: 50 },
+        limitField('Number of carriers'),
         {
             key: 'sort',
             label: 'Sort',
@@ -54,7 +55,7 @@ export const carriersWidgetSettings: WidgetSettingsSchema = {
 export function CarriersWidget({ settings = carriersWidgetSettings.defaults }: { settings?: WidgetSettings }) {
     const { t } = useI18n();
     const view = settingString(settings, 'view', 'list');
-    const limit = settingNumber(settings, 'limit', 8);
+    const { requested, expandable, expand } = useWidgetLimit(settingNumber(settings, 'limit', 8));
     const sort = settingString(settings, 'sort', 'name');
     const showSearch = settingBool(settings, 'showSearch', true);
     const showBases = settingBool(settings, 'showBases', true);
@@ -63,10 +64,10 @@ export function CarriersWidget({ settings = carriersWidgetSettings.defaults }: {
     const showTaxgo = settingBool(settings, 'showTaxgo', false);
 
     const url = useCallback(
-        (q: string) => api.carriersWidget.index.url({ query: q ? { q, limit, sort } : { limit, sort } }),
-        [limit, sort],
+        (q: string) => api.carriersWidget.index.url({ query: q ? { q, limit: requested, sort } : { limit: requested, sort } }),
+        [requested, sort],
     );
-    const { items, total, loading, search, setSearch } = useWidgetList<CarrierItem>(url, showSearch);
+    const { items, total, rest, loading, search, query, setSearch } = useWidgetList<CarrierItem>(url, showSearch);
 
     // Pas de suppression ici : le destroy redirige vers la page Transporteurs.
     const actions = (carrier: CarrierItem) => <RowActions edit={carriers.edit(carrier.id).url} name={carrier.name} />;
@@ -145,10 +146,10 @@ export function CarriersWidget({ settings = carriersWidgetSettings.defaults }: {
     return (
         <div className="flex h-full min-h-0 flex-col">
             <WidgetSearchBar showSearch={showSearch} search={search} onSearch={setSearch} loading={loading} total={total} />
-            <WidgetBody empty={items.length === 0} loading={loading}>
+            <WidgetBody empty={items.length === 0} loading={loading} more={rest > 0}>
                 {view === 'table' ? renderTable() : renderList()}
             </WidgetBody>
-            <WidgetViewAll href={carriers.index().url} />
+            <WidgetMore rest={rest} expandable={expandable} onExpand={expand} href={carriers.index.url({ query: query ? { q: query } : {} })} />
         </div>
     );
 }

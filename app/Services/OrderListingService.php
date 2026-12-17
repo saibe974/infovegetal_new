@@ -17,6 +17,28 @@ class OrderListingService
     public function __construct(private UserManagementAuthorizationService $authorization) {}
 
     /**
+     * Recherche de la page « Commandes » : numéro (#12), commentaire, nom ou email du client.
+     */
+    public function search(Builder $query, string $search): void
+    {
+        if ($search === '') {
+            return;
+        }
+
+        $id = ltrim($search, '#');
+
+        $query->where(function (Builder $q) use ($search, $id) {
+            if (ctype_digit($id)) {
+                $q->where('carts.id', (int) $id);
+            }
+            $q->orWhere('carts.comment', 'like', '%'.$search.'%')
+                ->orWhereHas('user', fn (Builder $u) => $u
+                    ->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%'));
+        });
+    }
+
+    /**
      * Commandes visibles par l'utilisateur, avec les relations utiles à l'affichage.
      */
     public function query(User $user): Builder

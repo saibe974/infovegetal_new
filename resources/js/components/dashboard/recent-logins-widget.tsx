@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useCallback } from 'react';
 import { useI18n } from '@/lib/i18n';
 import api from '@/routes/api';
-import { index as usersIndex, show as usersShow } from '@/routes/users';
+import { show as usersShow } from '@/routes/users';
 import { Link } from '@inertiajs/react';
 import { LogInIcon } from 'lucide-react';
-import { LoadingIcon } from '@/lib/icons';
+import { useWidgetLimit, useWidgetList, WidgetBody, WidgetMore, WidgetSearchBar } from './widget-list';
 import {
     VIEW_OPTIONS,
+    limitField,
     settingBool,
     settingNumber,
     settingString,
@@ -24,7 +24,6 @@ type WidgetItem = {
     user: { id: number; name: string; email: string } | null;
 };
 
-type WidgetResponse = { items: WidgetItem[]; total: number };
 
 const BROWSER_PATTERNS: Array<[RegExp, string]> = [
     [/Edg(?:e|A|iOS)?\//, 'Edge'],
@@ -60,7 +59,7 @@ export function formatRelative(dateString: string, locale: string): string {
 export const recentLoginsWidgetSettings: WidgetSettingsSchema = {
     fields: [
         viewField([VIEW_OPTIONS.list, VIEW_OPTIONS.table]),
-        { key: 'limit', label: 'Number of logins', type: 'number', min: 1, max: 50 },
+        limitField('Number of logins'),
         { key: 'showIp', label: 'Show the IP address', type: 'boolean' },
         { key: 'showBrowser', label: 'Show the browser', type: 'boolean' },
         { key: 'showEmail', label: 'Show the email address', type: 'boolean' },
@@ -71,33 +70,12 @@ export const recentLoginsWidgetSettings: WidgetSettingsSchema = {
 export function RecentLoginsWidget({ settings = recentLoginsWidgetSettings.defaults }: { settings?: WidgetSettings }) {
     const { t, locale } = useI18n();
     const view = settingString(settings, 'view', 'list');
-    const limit = settingNumber(settings, 'limit', 10);
+    const { requested, expandable, expand } = useWidgetLimit(settingNumber(settings, 'limit', 10));
     const showIp = settingBool(settings, 'showIp', true);
     const showBrowser = settingBool(settings, 'showBrowser', true);
     const showEmail = settingBool(settings, 'showEmail', false);
-    const [items, setItems] = useState<WidgetItem[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    const fetchItems = useCallback(async () => {
-        setLoading(true);
-        try {
-            const response = await fetch(api.recentLoginsWidget.index.url({ query: { limit } }), {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-            });
-            if (!response.ok) throw new Error('Request failed');
-            const data = (await response.json()) as WidgetResponse;
-            setItems(data.items ?? []);
-        } catch {
-            setItems([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [limit]);
-
-    useEffect(() => {
-        void fetchItems();
-    }, [fetchItems]);
+    const url = useCallback(() => api.recentLoginsWidget.index.url({ query: { limit: requested } }), [requested]);
+    const { items, total, rest, loading } = useWidgetList<WidgetItem>(url, false);
 
     const when = (item: WidgetItem) => (
         <span
@@ -170,25 +148,12 @@ export function RecentLoginsWidget({ settings = recentLoginsWidgetSettings.defau
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            {loading && (
-                <div className="flex items-center justify-end px-3 py-2">
-                    <LoadingIcon className="size-4 animate-spin text-muted-foreground" />
-                </div>
-            )}
-            <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">
-                {!loading && items.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-muted-foreground">{t('No logins recorded yet')}</p>
-                ) : view === 'table' ? (
-                    renderTable()
-                ) : (
-                    renderList()
-                )}
-            </div>
-            <div className="border-t px-3 py-1.5">
-                <Button asChild variant="ghost" size="sm" className="w-full text-xs text-muted-foreground">
-                    <Link href={usersIndex().url}>{t('View all')}</Link>
-                </Button>
-            </div>
+            <WidgetSearchBar showSearch={false} search="" onSearch={() => undefined} loading={loading} total={total} label={t('Recent logins')} />
+            <WidgetBody empty={items.length === 0} loading={loading} more={rest > 0} emptyText={t('No logins recorded yet')}>
+                {view === 'table' ? renderTable() : renderList()}
+            </WidgetBody>
+            {/* Pas de page « toutes les connexions » : seulement « Afficher tout » quand le réglage vaut 0. */}
+            <WidgetMore rest={rest} expandable={expandable} onExpand={expand} />
         </div>
     );
 }

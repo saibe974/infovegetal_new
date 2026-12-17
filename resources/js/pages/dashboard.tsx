@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WidgetGrid, type WidgetDefinition, type WidgetType } from '@/components/dashboard/widget-grid';
-import { CartsList, cartsWidgetSettings } from '@/components/cart/carts-list';
+import { CartsWidget, cartsWidgetSettings } from '@/components/dashboard/carts-widget';
 import { CarriersWidget, carriersWidgetSettings } from '@/components/dashboard/carriers-widget';
 import { CommercialBalance, commercialBalanceSettings } from '@/components/dashboard/commercial-balance';
 import { DbProductsWidget, dbProductsWidgetSettings } from '@/components/dashboard/db-products-widget';
@@ -47,9 +47,9 @@ const WIDGET_CATALOG: Record<string, CatalogEntry> = {
     carts: {
         label: 'Orders',
         aliases: ['Carts'],
-        defaults: { w: 12, h: 6 },
+        defaults: { w: 12, h: 6, minW: 4, minH: 4 },
         settings: cartsWidgetSettings,
-        render: (settings) => <CartsList settings={settings} showAllLink />,
+        render: (settings) => <CartsWidget settings={settings} />,
     },
     'commercial-balance': {
         label: 'Commercial balance',
