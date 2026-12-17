@@ -10,7 +10,7 @@ function appearancePreferencesPayload(array $overrides = []): array
         'version' => 1,
         'general' => [
             'theme' => 'dark',
-            'accent' => 'green',
+            'template' => 'green',
             'density' => 'compact',
         ],
         'confirmations' => [
@@ -115,11 +115,67 @@ test('appearance preferences reject unsupported display values', function () {
 
     $this->actingAs($user)
         ->putJson(route('settings.appearance.update'), appearancePreferencesPayload([
-            'general' => ['accent' => 'rainbow'],
+            'general' => ['template' => 'rainbow'],
             'pages' => ['products' => ['view' => 'carousel']],
         ]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['general.accent', 'pages.products.view']);
+        ->assertJsonValidationErrors(['general.template', 'pages.products.view']);
+});
+
+function customAppearanceTemplate(array $overrides = []): array
+{
+    return array_replace([
+        'id' => 'custom-ab12cd',
+        'name' => 'Mon modèle',
+        'accent' => '#c2410c',
+        'accentDark' => '#fb923c',
+        'buttons' => 'accent',
+        'surface' => 'tinted',
+        'radius' => 0.75,
+        'font' => 'instrument',
+    ], $overrides);
+}
+
+test('custom appearance templates are stored and can be selected', function () {
+    $user = User::factory()->create();
+    $preferences = appearancePreferencesPayload([
+        'general' => ['template' => 'custom-ab12cd'],
+        'confirmations' => ['deleteUser' => false],
+    ]);
+    $preferences['templates'] = [customAppearanceTemplate()];
+
+    $this->actingAs($user)
+        ->putJson(route('settings.appearance.update'), $preferences)
+        ->assertOk()
+        ->assertJsonPath('preferences.general.template', 'custom-ab12cd')
+        ->assertJsonPath('preferences.templates.0.accent', '#c2410c')
+        ->assertJsonPath('preferences.confirmations.deleteUser', false);
+});
+
+test('appearance template must be a preset or one of the custom templates', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->putJson(route('settings.appearance.update'), appearancePreferencesPayload([
+            'general' => ['template' => 'custom-zz99zz'],
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['general.template']);
+});
+
+test('custom appearance templates only accept safe style values', function () {
+    $user = User::factory()->create();
+    $preferences = appearancePreferencesPayload();
+    $preferences['templates'] = [customAppearanceTemplate([
+        'accent' => 'red;}body{display:none',
+        'radius' => 4,
+        'font' => 'Comic Sans',
+    ])];
+
+    $this->actingAs($user)
+        ->putJson(route('settings.appearance.update'), $preferences)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['templates.0.accent', 'templates.0.radius', 'templates.0.font']);
 });
 
 test('account appearance preferences are shared with inertia pages', function () {

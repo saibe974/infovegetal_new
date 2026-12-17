@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import GridLayout, { useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { useI18n } from '@/lib/i18n';
 import { Settings2 } from 'lucide-react';
 import { AddIcon, DeleteIcon } from '@/lib/icons';
@@ -104,7 +104,6 @@ export function WidgetGrid({
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [removingId, setRemovingId] = useState<string | null>(null);
 
     const typeDefaults = useMemo(() => new Map(widgetTypes.map((wt) => [wt.type, wt.defaults])), [widgetTypes]);
 
@@ -135,6 +134,21 @@ export function WidgetGrid({
             onRemove?.(id);
         },
         [onRemove, commit],
+    );
+    const removeWidgetRef = useRef(removeWidget);
+    removeWidgetRef.current = removeWidget;
+
+    const requestRemove = useCallback(
+        async (id: string, title: string) => {
+            const confirmed = await confirmDelete({
+                title: t('Remove this widget?'),
+                description: t('The widget « :title » will be removed from your dashboard.').replace(':title', title),
+                confirmLabel: t('Remove'),
+                preference: 'removeWidget',
+            });
+            if (confirmed) removeWidgetRef.current(id);
+        },
+        [t],
     );
 
     const saveSettings = useCallback(
@@ -167,7 +181,6 @@ export function WidgetGrid({
               }
             : null;
     }, [widgets, editingId]);
-    const removing = widgets.find((w) => w.id === removingId) ?? null;
 
     const gridLayout = useMemo<LayoutItem[]>(() => {
         const byId = new Map(layout.map((l) => [l.i, l]));
@@ -185,12 +198,12 @@ export function WidgetGrid({
                 widgets.map((widget) => [
                     widget.id,
                     <div key={widget.id} className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-                        <WidgetHandle title={widget.title} onEdit={() => setEditingId(widget.id)} onRemove={() => setRemovingId(widget.id)} />
+                        <WidgetHandle title={widget.title} onEdit={() => setEditingId(widget.id)} onRemove={() => void requestRemove(widget.id, widget.title)} />
                         <div className="min-h-0 flex-1 overflow-auto p-1">{widget.content}</div>
                     </div>,
                 ]),
             ),
-        [widgets],
+        [widgets, requestRemove],
     );
 
     const useGrid = width >= GRID_MIN_WIDTH;
@@ -249,20 +262,6 @@ export function WidgetGrid({
 
             <WidgetSettingsDialog widget={editing} roleOptions={roleOptions} onClose={() => setEditingId(null)} onSave={saveSettings} />
 
-            <ConfirmationDialog
-                open={removing !== null}
-                title={t('Remove this widget?')}
-                description={removing ? t('The widget « :title » will be removed from your dashboard.').replace(':title', removing.title) : ''}
-                confirmLabel={t('Remove')}
-                confirmationEnabled
-                showConfirmationPreference={false}
-                onConfirmationEnabledChange={() => undefined}
-                onCancel={() => setRemovingId(null)}
-                onConfirm={() => {
-                    if (removingId) removeWidget(removingId);
-                    setRemovingId(null);
-                }}
-            />
         </div>
     );
 }

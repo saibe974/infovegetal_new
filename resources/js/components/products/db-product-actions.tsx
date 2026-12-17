@@ -27,6 +27,7 @@ export function DbProductActions({ item }: { item: DbProductActionsItem }) {
             edit={item.abilities?.update ? dbProducts.edit(item.id).url : undefined}
             delete={item.abilities?.delete ? dbProducts.destroy(item.id).url : undefined}
             name={item.name}
+            confirm={{ preference: 'deleteDbProduct' }}
         >
             {item.abilities?.manage ? (
                 <DialogUpload

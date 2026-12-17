@@ -138,7 +138,7 @@ function CouponFields({ data, setData, errors, responsibleName }: {
 function ExistingCoupon({ promotion, coupon }: { promotion: Promotion; coupon: PromotionCoupon }) {
     const { data, setData, put, processing, errors, isDirty } = useForm<CouponFormData>(couponFormData(coupon));
     const submit = (event: FormEvent) => { event.preventDefault(); put(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
-    const remove = async () => { if (await confirmDelete({ name: coupon.code })) router.delete(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
+    const remove = async () => { if (await confirmDelete({ name: coupon.code, preference: 'deleteCoupon' })) router.delete(`/promotions/${promotion.id}/coupons/${coupon.id}`, { preserveScroll: true }); };
 
     return <Card>
         <CardHeader className="flex-row items-start justify-between gap-4">

@@ -182,6 +182,7 @@ export default withAppLayout(
                                             edit={tagsProducts.edit(item.id).url}
                                             delete={tagsProducts.destroy(item.id).url}
                                             name={item.name}
+                                            confirm={{ preference: 'deleteTag' }}
                                         />
                                     </TableCell>
                                 </TableRow>

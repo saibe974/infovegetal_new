@@ -1,6 +1,15 @@
 import type { ViewMode } from '@/components/ui/view-mode-toggle';
 import type { Appearance } from '@/hooks/use-appearance';
 import {
+    applyTemplate,
+    DEFAULT_TEMPLATE_ID,
+    findTemplate,
+    MAX_CUSTOM_TEMPLATES,
+    normalizeTemplate,
+    PRESET_TEMPLATE_IDS,
+    type AppearanceTemplate,
+} from '@/lib/appearance-templates';
+import {
     canAccessUsers,
     canManageDbProducts as canManageDbProductsFor,
     hasPermission,
@@ -9,7 +18,6 @@ import {
 } from '@/lib/roles';
 import type { User } from '@/types';
 
-export type AccentColor = 'brand' | 'green' | 'blue' | 'neutral';
 export type DisplayDensity = 'comfortable' | 'compact';
 export type PreferenceScope = 'local' | 'account';
 
@@ -31,11 +39,117 @@ export type PreferencePage = (typeof PREFERENCE_PAGES)[number];
 
 export const SIDEBAR_APPLY_PREFERENCE_EVENT = 'sidebar-apply-preference';
 
-export type CartConfirmationPreference =
-    | 'removeItem'
-    | 'clearCart'
-    | 'removeMissingImageLink'
-    | 'removeMissingImageLinks';
+/**
+ * Confirmations réglables (« Toujours demander une confirmation »), une par
+ * type de suppression ou de retrait. `page` : page à laquelle l'utilisateur
+ * doit avoir accès pour voir le réglage ; sans `page`, toujours visible.
+ * Garder en phase avec AppearanceController::CONFIRMATIONS.
+ */
+export const CONFIRMATION_KINDS = {
+    removeItem: { group: 'Panier', label: 'Retirer un produit du panier' },
+    clearCart: { group: 'Panier', label: 'Vider le panier' },
+    deleteProduct: {
+        group: 'Catalogue',
+        label: 'Supprimer un produit',
+        page: 'products',
+    },
+    deleteDbProduct: {
+        group: 'Catalogue',
+        label: 'Supprimer une base produits',
+        page: 'db-products',
+    },
+    deleteTag: { group: 'Catalogue', label: 'Supprimer un tag', page: 'tags' },
+    removeMissingImageLink: {
+        group: 'Catalogue',
+        label: 'Supprimer un lien image invalide',
+        page: 'missing-images',
+    },
+    removeMissingImageLinks: {
+        group: 'Catalogue',
+        label: 'Supprimer plusieurs liens image invalides',
+        page: 'missing-images',
+    },
+    deletePromotion: {
+        group: 'Promotions',
+        label: 'Supprimer une promotion',
+        page: 'promotions',
+    },
+    deleteCoupon: {
+        group: 'Promotions',
+        label: 'Supprimer un coupon',
+        page: 'promotions',
+    },
+    deleteMailing: {
+        group: 'Promotions',
+        label: 'Supprimer un brouillon de mailing',
+        page: 'promotions',
+    },
+    removePromotionUser: {
+        group: 'Promotions',
+        label: 'Retirer un utilisateur de l’audience',
+        page: 'promotions',
+    },
+    clearPromotionUsers: {
+        group: 'Promotions',
+        label: 'Vider l’audience',
+        page: 'promotions',
+    },
+    clearPromotionProducts: {
+        group: 'Promotions',
+        label: 'Désélectionner tous les produits',
+        page: 'promotions',
+    },
+    deleteUser: {
+        group: 'Administration',
+        label: 'Supprimer un utilisateur',
+        page: 'users',
+    },
+    deleteRole: {
+        group: 'Administration',
+        label: 'Supprimer un rôle',
+        page: 'users',
+    },
+    deletePermission: {
+        group: 'Administration',
+        label: 'Supprimer une permission',
+        page: 'users',
+    },
+    deleteCarrier: {
+        group: 'Administration',
+        label: 'Supprimer un transporteur',
+        page: 'carriers',
+    },
+    removeWidget: {
+        group: 'Tableau de bord',
+        label: 'Retirer un widget',
+        page: 'dashboard',
+    },
+    deleteDashboardPreset: {
+        group: 'Tableau de bord',
+        label: 'Supprimer un agencement',
+        page: 'dashboard',
+    },
+    deleteAppearanceTemplate: {
+        group: 'Apparence',
+        label: 'Supprimer un modèle d’apparence',
+    },
+    deleteOther: { group: 'Autres', label: 'Autres suppressions' },
+} as const satisfies Record<
+    string,
+    { group: string; label: string; page?: PreferencePage }
+>;
+
+export type ConfirmationKey = keyof typeof CONFIRMATION_KINDS;
+
+export const CONFIRMATION_KEYS = Object.keys(
+    CONFIRMATION_KINDS,
+) as ConfirmationKey[];
+
+/** Page dont dépend l'affichage du réglage, s'il y en a une. */
+export const confirmationPage = (
+    key: ConfirmationKey,
+): PreferencePage | undefined =>
+    (CONFIRMATION_KINDS[key] as { page?: PreferencePage }).page;
 
 export type ProductsFiltersLayout = 'popover' | 'docked';
 
@@ -65,16 +179,14 @@ export type DisplayPreferences = {
     version: 1;
     general: {
         theme: Appearance;
-        accent: AccentColor;
+        /** Identifiant d'un modèle prédéfini ou personnalisé. */
+        template: string;
         density: DisplayDensity;
     };
-    confirmations: {
-        removeItem: boolean;
-        clearCart: boolean;
-        removeMissingImageLink: boolean;
-        removeMissingImageLinks: boolean;
-    };
+    confirmations: Record<ConfirmationKey, boolean>;
     pages: Record<PreferencePage, PageDisplayPreference>;
+    /** Modèles fabriqués par l'utilisateur. */
+    templates: AppearanceTemplate[];
 };
 
 export const DISPLAY_PREFERENCES_KEY = 'infovegetal:display-preferences:v1';
@@ -103,16 +215,14 @@ export const defaultDisplayPreferences: DisplayPreferences = {
     version: 1,
     general: {
         theme: 'system',
-        accent: 'brand',
+        template: DEFAULT_TEMPLATE_ID,
         density: 'comfortable',
     },
-    confirmations: {
-        removeItem: true,
-        clearCart: true,
-        removeMissingImageLink: true,
-        removeMissingImageLinks: true,
-    },
+    confirmations: Object.fromEntries(
+        CONFIRMATION_KEYS.map((key) => [key, true]),
+    ) as Record<ConfirmationKey, boolean>,
     pages: buildDefaultPages(),
+    templates: [],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -131,11 +241,25 @@ export function normalizeDisplayPreferences(
     const theme = ['light', 'dark', 'system'].includes(String(general.theme))
         ? (general.theme as Appearance)
         : defaultDisplayPreferences.general.theme;
-    const accent = ['brand', 'green', 'blue', 'neutral'].includes(
-        String(general.accent),
-    )
-        ? (general.accent as AccentColor)
-        : defaultDisplayPreferences.general.accent;
+    const templates: AppearanceTemplate[] = [];
+    if (Array.isArray(input.templates)) {
+        input.templates.forEach((raw) => {
+            const template = normalizeTemplate(raw);
+            if (
+                template &&
+                templates.length < MAX_CUSTOM_TEMPLATES &&
+                !templates.some(({ id }) => id === template.id)
+            )
+                templates.push(template);
+        });
+    }
+    // `accent` : ancien nom du réglage ; ses valeurs sont des modèles prédéfinis.
+    const requestedTemplate = String(general.template ?? general.accent ?? '');
+    const template =
+        PRESET_TEMPLATE_IDS.includes(requestedTemplate) ||
+        templates.some(({ id }) => id === requestedTemplate)
+            ? requestedTemplate
+            : DEFAULT_TEMPLATE_ID;
     const density = ['comfortable', 'compact'].includes(String(general.density))
         ? (general.density as DisplayDensity)
         : defaultDisplayPreferences.general.density;
@@ -170,28 +294,20 @@ export function normalizeDisplayPreferences(
 
     return {
         version: 1,
-        general: { theme, accent, density },
-        confirmations: {
-            removeItem:
-                typeof confirmations.removeItem === 'boolean'
-                    ? confirmations.removeItem
-                    : true,
-            clearCart:
-                typeof confirmations.clearCart === 'boolean'
-                    ? confirmations.clearCart
-                    : true,
-            removeMissingImageLink:
-                typeof confirmations.removeMissingImageLink === 'boolean'
-                    ? confirmations.removeMissingImageLink
-                    : typeof confirmations.removeMissingImageLinks === 'boolean'
-                      ? confirmations.removeMissingImageLinks
-                      : true,
-            removeMissingImageLinks:
-                typeof confirmations.removeMissingImageLinks === 'boolean'
-                    ? confirmations.removeMissingImageLinks
-                    : true,
-        },
+        general: { theme, template, density },
+        confirmations: Object.fromEntries(
+            CONFIRMATION_KEYS.map((key) => {
+                // Ancien comportement : un seul réglage pour les liens image.
+                const raw =
+                    key === 'removeMissingImageLink' &&
+                    typeof confirmations[key] !== 'boolean'
+                        ? confirmations.removeMissingImageLinks
+                        : confirmations[key];
+                return [key, typeof raw === 'boolean' ? raw : true];
+            }),
+        ) as Record<ConfirmationKey, boolean>,
         pages,
+        templates,
     };
 }
 
@@ -372,7 +488,9 @@ export function previewDisplayPreferences(
     if (typeof window === 'undefined') return;
 
     const normalized = normalizeDisplayPreferences(preferences);
-    document.documentElement.dataset.accent = normalized.general.accent;
+    applyTemplate(
+        findTemplate(normalized.general.template, normalized.templates),
+    );
     document.documentElement.dataset.density = normalized.general.density;
 
     const prefersDark = window.matchMedia(
@@ -474,8 +592,21 @@ export function persistThemePreference(theme: Appearance): void {
     }
 }
 
-export function persistCartConfirmationPreference(
-    key: CartConfirmationPreference,
+/** Préférences en vigueur (portée choisie : appareil ou compte). */
+export function getCurrentDisplayPreferences(): DisplayPreferences {
+    return getStoredDisplayPreferences(
+        getPreferenceScope(Boolean(readJson(ACCOUNT_PREFERENCES_KEY))),
+    );
+}
+
+/** Faut-il demander une confirmation avant cette action ? */
+export function shouldConfirm(key: ConfirmationKey): boolean {
+    if (typeof window === 'undefined') return true;
+    return getCurrentDisplayPreferences().confirmations[key];
+}
+
+export function persistConfirmationPreference(
+    key: ConfirmationKey,
     enabled: boolean,
 ): void {
     if (typeof window === 'undefined') return;

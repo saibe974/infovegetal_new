@@ -161,7 +161,7 @@ export default withAppLayout(
                                             edit={`/promotions/${promotion.id}/edit/general`}
                                             delete={canCreate ? `/promotions/${promotion.id}` : undefined}
                                             name={promotion.title}
-                                            confirm={{ title: 'Supprimer la promotion ?', description: deleteDescription(promotion) }}
+                                            confirm={{ title: 'Supprimer la promotion ?', description: deleteDescription(promotion), preference: 'deletePromotion' }}
                                         />
                                     </TableCell>
                                 </TableRow>

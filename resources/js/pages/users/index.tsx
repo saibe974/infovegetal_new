@@ -277,7 +277,7 @@ export default withAppLayout<UsersPageProps>(
 
         const handleDelete = async (userId: number, name?: string | null) => {
             const userName = name ?? allUsers.find((user) => user.id === userId)?.name;
-            if (!(await confirmDelete({ name: userName }))) return;
+            if (!(await confirmDelete({ name: userName, preference: 'deleteUser' }))) return;
 
             router.delete(`/admin/users/${userId}`, {
                 preserveScroll: true,

@@ -7,14 +7,17 @@ import {
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ViewMode } from '@/components/ui/view-mode-toggle';
-import type {
-    AccentColor,
-    DisplayDensity,
-    DisplayPreferences,
-    PreferencePage,
+import { Button } from '@/components/ui/button';
+import {
+    CONFIRMATION_KEYS,
+    CONFIRMATION_KINDS,
+    confirmationPage,
+    type ConfirmationKey,
+    type DisplayDensity,
+    type DisplayPreferences,
+    type PreferencePage,
 } from '@/lib/display-preferences';
 import {
-    Check,
     LayoutGrid,
     ListCollapse,
     Monitor,
@@ -27,13 +30,6 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-
-const accents: Array<{ value: AccentColor; label: string }> = [
-    { value: 'brand', label: 'Marque' },
-    { value: 'green', label: 'Vert' },
-    { value: 'blue', label: 'Bleu' },
-    { value: 'neutral', label: 'Neutre' },
-];
 
 const pageLabels: Record<PreferencePage, string> = {
     dashboard: 'Tableau de bord',
@@ -102,15 +98,15 @@ export function AppearanceGeneralSettings({
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Apparence générale</CardTitle>
+                <CardTitle>Mode et densité</CardTitle>
                 <CardDescription>
-                    Ces réglages s’appliquent à toute l’application.
+                    Clair ou sombre, et l’espacement de l’interface.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-6">
+            <CardContent className="grid gap-6 sm:grid-cols-2">
                 <fieldset className="grid gap-2">
                     <legend className="mb-2 text-sm font-medium">Thème</legend>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-3 gap-2">
                         <ChoiceButton
                             active={preferences.theme === 'light'}
                             onClick={() => onChange('theme', 'light')}
@@ -134,35 +130,9 @@ export function AppearanceGeneralSettings({
 
                 <fieldset className="grid gap-2">
                     <legend className="mb-2 text-sm font-medium">
-                        Couleur d’accent
-                    </legend>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        {accents.map((accent) => (
-                            <button
-                                type="button"
-                                key={accent.value}
-                                className="appearance-accent-option"
-                                aria-pressed={
-                                    preferences.accent === accent.value
-                                }
-                                onClick={() => onChange('accent', accent.value)}
-                            >
-                                <span
-                                    className="appearance-swatch"
-                                    data-accent={accent.value}
-                                />
-                                <span className="flex-1">{accent.label}</span>
-                                <Check className="appearance-option-check" />
-                            </button>
-                        ))}
-                    </div>
-                </fieldset>
-
-                <fieldset className="grid gap-2">
-                    <legend className="mb-2 text-sm font-medium">
                         Densité
                     </legend>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-2">
                         {(['comfortable', 'compact'] as DisplayDensity[]).map(
                             (density) => (
                                 <ChoiceButton
@@ -185,74 +155,84 @@ export function AppearanceGeneralSettings({
 
 type ConfirmationsProps = {
     confirmations: DisplayPreferences['confirmations'];
-    onChange: <K extends keyof DisplayPreferences['confirmations']>(
-        key: K,
-        value: DisplayPreferences['confirmations'][K],
-    ) => void;
+    visiblePages: PreferencePage[];
+    onChange: (key: ConfirmationKey, value: boolean) => void;
 };
 
 export function AppearanceConfirmationSettings({
     confirmations,
+    visiblePages,
     onChange,
 }: ConfirmationsProps) {
-    const options: Array<{
-        key: keyof DisplayPreferences['confirmations'];
-        label: string;
-        description: string;
-    }> = [
-        {
-            key: 'removeItem',
-            label: 'Retrait d’un produit',
-            description:
-                'Demander une confirmation avant de retirer un produit du panier.',
+    const keys = CONFIRMATION_KEYS.filter((key) => {
+        const page = confirmationPage(key);
+        return !page || visiblePages.includes(page);
+    });
+    const groups = keys.reduce<Record<string, ConfirmationKey[]>>(
+        (result, key) => {
+            const group = CONFIRMATION_KINDS[key].group;
+            (result[group] ??= []).push(key);
+            return result;
         },
-        {
-            key: 'clearCart',
-            label: 'Vidage du panier',
-            description:
-                'Demander une confirmation avant de vider complètement le panier.',
-        },
-        {
-            key: 'removeMissingImageLink',
-            label: 'Suppression d’un lien invalide',
-            description:
-                'Demander une confirmation avant de supprimer un seul img_link dans Missing images.',
-        },
-        {
-            key: 'removeMissingImageLinks',
-            label: 'Suppression de tous les liens invalides',
-            description:
-                'Demander une confirmation avant de supprimer plusieurs img_link dans Missing images.',
-        },
-    ];
+        {},
+    );
+    const disabled = keys.filter((key) => !confirmations[key]);
 
     return (
         <Card>
-            <CardHeader>
-                <CardTitle>Confirmations des actions</CardTitle>
-                <CardDescription>
-                    Choisissez les actions qui nécessitent votre confirmation.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-                {options.map((option) => (
-                    <label
-                        key={option.key}
-                        className="flex cursor-pointer items-start gap-3 rounded-xl border p-4"
+            <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+                <div className="grid gap-1.5">
+                    <CardTitle>Confirmations</CardTitle>
+                    <CardDescription>
+                        Cochez les actions pour lesquelles une confirmation est
+                        toujours demandée. Décocher « Toujours demander une
+                        confirmation » dans une dialog fait la même chose.
+                    </CardDescription>
+                </div>
+                {disabled.length > 0 && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                            disabled.forEach((key) => onChange(key, true))
+                        }
                     >
-                        <Checkbox
-                            checked={confirmations[option.key]}
-                            onCheckedChange={(checked) =>
-                                onChange(option.key, checked === true)
-                            }
-                        />
-                        <span className="grid gap-1">
-                            <span className="font-medium">{option.label}</span>
-                            <span className="text-sm text-muted-foreground">
-                                {option.description}
-                            </span>
-                        </span>
-                    </label>
+                        Tout réactiver ({disabled.length})
+                    </Button>
+                )}
+            </CardHeader>
+            <CardContent className="grid gap-5">
+                {Object.entries(groups).map(([group, groupKeys]) => (
+                    <fieldset key={group} className="grid gap-2">
+                        <legend className="mb-2 text-sm font-medium">
+                            {group}
+                        </legend>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {groupKeys.map((key) => (
+                                <label
+                                    key={key}
+                                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm"
+                                >
+                                    <Checkbox
+                                        checked={confirmations[key]}
+                                        onCheckedChange={(checked) =>
+                                            onChange(key, checked === true)
+                                        }
+                                    />
+                                    <span
+                                        className={
+                                            confirmations[key]
+                                                ? undefined
+                                                : 'text-muted-foreground'
+                                        }
+                                    >
+                                        {CONFIRMATION_KINDS[key].label}
+                                    </span>
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
                 ))}
             </CardContent>
         </Card>

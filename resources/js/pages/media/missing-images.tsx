@@ -16,7 +16,7 @@ import { withAppLayout } from '@/layouts/app-layout';
 import {
     getPreferenceScope,
     getStoredDisplayPreferences,
-    persistCartConfirmationPreference,
+    persistConfirmationPreference,
 } from '@/lib/display-preferences';
 import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItem, SharedData } from '@/types';
@@ -2660,7 +2660,7 @@ export default withAppLayout<MissingImagesPageProps>(
                             'removeSingleItemMissingImageLink'
                         ) {
                             setConfirmMissingImageLink(enabled);
-                            persistCartConfirmationPreference(
+                            persistConfirmationPreference(
                                 'removeMissingImageLink',
                                 enabled,
                             );
@@ -2668,7 +2668,7 @@ export default withAppLayout<MissingImagesPageProps>(
                         }
 
                         setConfirmMissingImageLinks(enabled);
-                        persistCartConfirmationPreference(
+                        persistConfirmationPreference(
                             'removeMissingImageLinks',
                             enabled,
                         );

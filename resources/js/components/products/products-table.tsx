@@ -289,6 +289,7 @@ export default function ProductsTable({ collection, canEdit = false, canDelete =
                                         edit={canEdit ? products.admin.edit.url(item.id) : undefined}
                                         delete={canDelete ? products.admin.destroy.url(item.id) : undefined}
                                         name={item.name}
+                                        confirm={{ preference: 'deleteProduct' }}
                                     />
                                 </TableCell>
                             )}

@@ -157,7 +157,7 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
     };
 
     const deleteRole = async (role: RoleItem) => {
-        if (!(await confirmDelete({ name: role.name }))) {
+        if (!(await confirmDelete({ name: role.name, preference: 'deleteRole' }))) {
             return;
         }
 
@@ -167,7 +167,7 @@ export default withAppLayout<Props>(breadcrumbs, true, ({ roles, permissions, of
     };
 
     const deletePermission = async (permission: PermissionItem) => {
-        if (!(await confirmDelete({ name: permission.name }))) {
+        if (!(await confirmDelete({ name: permission.name, preference: 'deletePermission' }))) {
             return;
         }
 

@@ -5,6 +5,10 @@ import {
     AppearanceGeneralSettings,
     AppearancePageSettings,
 } from '@/components/settings/appearance-options';
+import {
+    AppearanceTemplateSettings,
+    type TemplateSelection,
+} from '@/components/settings/appearance-templates';
 import { AppearanceToolbar } from '@/components/settings/appearance-toolbar';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -19,6 +23,7 @@ import {
     saveAccountDisplayPreferences,
     setPreferenceScope,
     storeDisplayPreferences,
+    type ConfirmationKey,
     type DisplayPreferences,
     type PreferencePage,
     type PreferenceScope,
@@ -110,12 +115,15 @@ export default function Appearance() {
         }));
     };
 
-    const updateConfirmation = <
-        K extends keyof DisplayPreferences['confirmations'],
-    >(
-        key: K,
-        value: DisplayPreferences['confirmations'][K],
-    ) => {
+    const updateTemplates = ({ template, templates }: TemplateSelection) => {
+        setPreferences((current) => ({
+            ...current,
+            general: { ...current.general, template },
+            templates,
+        }));
+    };
+
+    const updateConfirmation = (key: ConfirmationKey, value: boolean) => {
         setPreferences((current) => ({
             ...current,
             confirmations: { ...current.confirmations, [key]: value },
@@ -173,8 +181,12 @@ export default function Appearance() {
         }
     };
 
+    // Les modèles personnels sont conservés : seule leur sélection est réinitialisée.
     const reset = () =>
-        setPreferences(copyPreferences(defaultDisplayPreferences));
+        setPreferences((current) => ({
+            ...copyPreferences(defaultDisplayPreferences),
+            templates: current.templates,
+        }));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -197,16 +209,24 @@ export default function Appearance() {
                         <div className="px-1">
                             <HeadingSmall
                                 title={t('Appearance settings')}
-                                description="Personnalisez l’interface et choisissez où conserver vos préférences."
+                                description="Personnalisez l’interface et choisissez où conserver vos préférences. Les changements s’affichent tout de suite ; enregistrez pour les garder."
                             />
                         </div>
 
+                        <AppearanceTemplateSettings
+                            template={preferences.general.template}
+                            templates={preferences.templates}
+                            theme={preferences.general.theme}
+                            onChange={updateTemplates}
+                            onConfirmationChange={updateConfirmation}
+                        />
                         <AppearanceGeneralSettings
                             preferences={preferences.general}
                             onChange={updateGeneral}
                         />
                         <AppearanceConfirmationSettings
                             confirmations={preferences.confirmations}
+                            visiblePages={visiblePages}
                             onChange={updateConfirmation}
                         />
                         <AppearancePageSettings

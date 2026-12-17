@@ -5,6 +5,10 @@ import {
     AppearanceGeneralSettings,
     AppearancePageSettings,
 } from '@/components/settings/appearance-options';
+import {
+    AppearanceTemplateSettings,
+    type TemplateSelection,
+} from '@/components/settings/appearance-templates';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -14,6 +18,7 @@ import {
     getAccessiblePreferencePages,
     getStoredDisplayPreferences,
     storeDisplayPreferences,
+    type ConfirmationKey,
     type DisplayPreferences,
     type PreferencePage,
 } from '@/lib/display-preferences';
@@ -64,12 +69,15 @@ export default function GuestAppearance() {
         }));
     };
 
-    const updateConfirmation = <
-        K extends keyof DisplayPreferences['confirmations'],
-    >(
-        key: K,
-        value: DisplayPreferences['confirmations'][K],
-    ) => {
+    const updateTemplates = ({ template, templates }: TemplateSelection) => {
+        setPreferences((prev) => ({
+            ...prev,
+            general: { ...prev.general, template },
+            templates,
+        }));
+    };
+
+    const updateConfirmation = (key: ConfirmationKey, value: boolean) => {
         setPreferences((prev) => ({
             ...prev,
             confirmations: { ...prev.confirmations, [key]: value },
@@ -85,8 +93,12 @@ export default function GuestAppearance() {
         setSaving(false);
     };
 
+    // Les modèles personnels sont conservés : seule leur sélection est réinitialisée.
     const reset = () =>
-        setPreferences(structuredClone(defaultDisplayPreferences));
+        setPreferences((prev) => ({
+            ...structuredClone(defaultDisplayPreferences),
+            templates: prev.templates,
+        }));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -120,12 +132,20 @@ export default function GuestAppearance() {
                         </div>
                     </div>
 
+                    <AppearanceTemplateSettings
+                        template={preferences.general.template}
+                        templates={preferences.templates}
+                        theme={preferences.general.theme}
+                        onChange={updateTemplates}
+                        onConfirmationChange={updateConfirmation}
+                    />
                     <AppearanceGeneralSettings
                         preferences={preferences.general}
                         onChange={updateGeneral}
                     />
                     <AppearanceConfirmationSettings
                         confirmations={preferences.confirmations}
+                        visiblePages={visiblePages}
                         onChange={updateConfirmation}
                     />
                     <AppearancePageSettings

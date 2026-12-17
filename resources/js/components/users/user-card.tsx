@@ -46,7 +46,7 @@ export function UserCard({
 
     const handleDelete = (id: number) => {
         if (deleteUser) return deleteUser(id);
-        void confirmDelete({ name: user.name }).then((ok) => {
+        void confirmDelete({ name: user.name, preference: 'deleteUser' }).then((ok) => {
             if (ok) router.delete(`/admin/users/${id}`, { preserveScroll: true });
         });
     };

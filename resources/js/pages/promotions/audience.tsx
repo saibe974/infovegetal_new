@@ -1,11 +1,11 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { ButtonsActions } from '@/components/buttons-actions';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { withAppLayout } from '@/layouts/app-layout';
 import { type PaginatedCollection, type Promotion, type PromotionAudienceMode, type PromotionAudienceUser } from '@/types';
@@ -53,8 +53,6 @@ export default withAppLayout<Props>(
         const [propositions, setPropositions] = useState<SearchOption[]>([]);
         const [fetchingPropositions, setFetchingPropositions] = useState(false);
         const [propositionsError, setPropositionsError] = useState(false);
-        const [pendingRemoval, setPendingRemoval] = useState<RemovalTarget | null>(null);
-        const [removalConfirmation, setRemovalConfirmation] = useState({ single: true, all: true });
 
         useEffect(() => {
             const search = q.trim();
@@ -108,11 +106,22 @@ export default withAppLayout<Props>(
         const remove = (target: RemovalTarget) => {
             setData('user_ids', target.type === 'all' ? [] : data.user_ids.filter((id) => id !== target.user.id));
             setSelectedDetails((current) => target.type === 'all' ? [] : current.filter((user) => user.id !== target.user.id));
-            setPendingRemoval(null);
         };
-        const requestRemoval = (target: RemovalTarget) => {
-            if (removalConfirmation[target.type]) setPendingRemoval(target);
-            else remove(target);
+        const requestRemoval = async (target: RemovalTarget) => {
+            const confirmed = await confirmDelete(target.type === 'all'
+                ? {
+                    title: 'Vider la sélection ?',
+                    description: `Les ${data.user_ids.length} utilisateurs seront retirés de la sélection, y compris ceux hors des filtres actuels. Aucun compte utilisateur ne sera supprimé. Enregistrez l’audience pour appliquer ce changement.`,
+                    confirmLabel: 'Vider la sélection',
+                    preference: 'clearPromotionUsers',
+                }
+                : {
+                    title: 'Retirer cet utilisateur ?',
+                    description: `${target.user.name} sera retiré de la sélection. Son compte ne sera pas supprimé. Enregistrez l’audience pour appliquer ce changement.`,
+                    confirmLabel: 'Retirer l’utilisateur',
+                    preference: 'removePromotionUser',
+                });
+            if (confirmed) remove(target);
         };
         const save = () => put(`/promotions/${promotion.id}/audience`, { preserveScroll: true, onSuccess: () => setDefaults() });
         const applyFilters = (event?: FormEvent, search = q.trim() || filters.q) => {
@@ -200,20 +209,6 @@ export default withAppLayout<Props>(
                     </div>}
                 </div>
             </div>
-            <ConfirmationDialog
-                open={pendingRemoval !== null}
-                title={pendingRemoval?.type === 'all' ? 'Vider la sélection ?' : 'Retirer cet utilisateur ?'}
-                description={pendingRemoval?.type === 'all'
-                    ? `Les ${data.user_ids.length} utilisateurs seront retirés de la sélection, y compris ceux hors des filtres actuels. Aucun compte utilisateur ne sera supprimé. Enregistrez l’audience pour appliquer ce changement.`
-                    : `${pendingRemoval?.type === 'single' ? pendingRemoval.user.name : 'Cet utilisateur'} sera retiré de la sélection. Son compte ne sera pas supprimé. Enregistrez l’audience pour appliquer ce changement.`}
-                confirmLabel={pendingRemoval?.type === 'all' ? 'Vider la sélection' : 'Retirer l’utilisateur'}
-                confirmationEnabled={removalConfirmation[pendingRemoval?.type ?? 'single']}
-                onConfirmationEnabledChange={(enabled) => {
-                    if (pendingRemoval) setRemovalConfirmation((current) => ({ ...current, [pendingRemoval.type]: enabled }));
-                }}
-                onCancel={() => setPendingRemoval(null)}
-                onConfirm={() => { if (pendingRemoval) remove(pendingRemoval); }}
-            />
         </>;
     },
 );

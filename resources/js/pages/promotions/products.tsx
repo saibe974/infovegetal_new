@@ -1,4 +1,5 @@
 import { PromotionPageHeader } from '@/components/promotions/promotion-page-header';
+import { confirmDelete } from '@/components/confirm-dialog';
 import { ButtonsActions } from '@/components/buttons-actions';
 import SearchSelect, { type Option as SearchOption } from '@/components/app/search-select';
 import { PromotionProductFilters, type PromotionProductFilterValues } from '@/components/promotions/promotion-product-filters';
@@ -19,7 +20,6 @@ import { AlertCircle, Check, GripVertical, ImageOff, ListPlus, ListX, Plus } fro
 import { DeleteIcon } from '@/lib/icons';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 
 type Option = { id: number; name: string };
 
@@ -368,8 +368,6 @@ export default withAppLayout<Props>(
         };
 
         const [selectingAll, setSelectingAll] = useState(false);
-        const [clearDialogOpen, setClearDialogOpen] = useState(false);
-        const [clearConfirmEnabled, setClearConfirmEnabled] = useState(true);
 
         const selectAllFiltered = async () => {
             setSelectingAll(true);
@@ -426,17 +424,14 @@ export default withAppLayout<Props>(
             }
         };
 
-        const clearSelection = () => {
-            setClearDialogOpen(false);
-            setData('products', []);
-        };
-
-        const requestClearSelection = () => {
-            if (clearConfirmEnabled) {
-                setClearDialogOpen(true);
-                return;
-            }
-            clearSelection();
+        const requestClearSelection = async () => {
+            const confirmed = await confirmDelete({
+                title: 'Tout désélectionner ?',
+                description: `Les ${data.products.length} produits seront retirés de la sélection. Pensez à enregistrer pour appliquer ce changement.`,
+                confirmLabel: 'Tout désélectionner',
+                preference: 'clearPromotionProducts',
+            });
+            if (confirmed) setData('products', []);
         };
 
         const updateProduct = (id: number, changes: Partial<SelectedProduct>) => {
@@ -635,16 +630,6 @@ export default withAppLayout<Props>(
                     </div>
                 </div>
 
-                <ConfirmationDialog
-                    open={clearDialogOpen}
-                    title="Tout désélectionner ?"
-                    description={`Les ${data.products.length} produits seront retirés de la sélection. Pensez à enregistrer pour appliquer ce changement.`}
-                    confirmLabel="Tout désélectionner"
-                    confirmationEnabled={clearConfirmEnabled}
-                    onConfirmationEnabledChange={setClearConfirmEnabled}
-                    onCancel={() => setClearDialogOpen(false)}
-                    onConfirm={clearSelection}
-                />
             </>
         );
     },

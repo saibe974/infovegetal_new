@@ -6,7 +6,7 @@ import { type SharedData } from '@/types';
 import {
     getPreferenceScope,
     getStoredDisplayPreferences,
-    persistCartConfirmationPreference,
+    persistConfirmationPreference,
 } from '@/lib/display-preferences';
 import {
     ConfirmationDialog,
@@ -503,7 +503,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
         const key = confirmationRequest.kind;
         setConfirmations((current) => ({ ...current, [key]: enabled }));
-        persistCartConfirmationPreference(key, enabled);
+        persistConfirmationPreference(key, enabled);
     };
 
     const confirmPendingAction = () => {

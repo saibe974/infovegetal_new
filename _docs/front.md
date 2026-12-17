@@ -10,7 +10,8 @@ Sommaire : [Barre de liste](#barre-de-liste) · [En-tête de page](#en-tête-de-
 [Actions de ligne](#actions-de-ligne) · [Suppression](#suppression) ·
 [Confirmation](#confirmation) ·
 [Icônes](#icônes) · [Filtres](#filtres) · [Sticky](#sticky) ·
-[Sauvegarde](#sauvegarde) · [Reste à harmoniser](#reste-à-harmoniser)
+[Sauvegarde](#sauvegarde) · [Apparence et modèles](#apparence-et-modèles) ·
+[Reste à harmoniser](#reste-à-harmoniser)
 
 ---
 
@@ -110,12 +111,23 @@ Une seule dialog pour toute suppression : `confirmDelete()`
 ([components/confirm-dialog.tsx](../resources/js/components/confirm-dialog.tsx)).
 
 ```ts
-if (await confirmDelete({ name: item.name })) router.delete(url, { preserveScroll: true });
+if (await confirmDelete({ name: item.name, preference: 'deleteCarrier' })) router.delete(url, { preserveScroll: true });
 ```
 
 - Titre par défaut « Supprimer cet élément ? », texte
   « « nom » sera supprimé définitivement. Cette action est irréversible. »
 - Boutons : « Annuler » (focus par défaut) et « Supprimer » rouge avec `DeleteIcon`.
+- Case **« Toujours demander une confirmation »** dans toute dialog de suppression.
+  Décochée puis confirmée, elle désactive la dialog pour ce type de suppression :
+  `confirmDelete()` résout alors `true` sans rien afficher. Décochée puis annulée,
+  rien ne change. Réactivation : page Apparence, carte « Confirmations ».
+- `preference` : la clé de ce type de suppression, déclarée dans `CONFIRMATION_KINDS`
+  ([lib/display-preferences.ts](../resources/js/lib/display-preferences.ts)) **et**
+  `AppearanceController::CONFIRMATIONS`. Sans clé : `deleteOther` (« Autres
+  suppressions »), à éviter pour une nouvelle suppression. `RowActions` la reçoit
+  par `confirm={{ preference: '…' }}`.
+- Un retrait (sélection promo, widget) passe aussi par `confirmDelete()` avec un
+  titre, un texte et un libellé propres.
 - Rendue par `ConfirmDialogHost`, monté une fois dans
   [layouts/app-layout.tsx](../resources/js/layouts/app-layout.tsx). Hors de ce
   layout, on retombe sur `window.confirm`.
@@ -123,8 +135,9 @@ if (await confirmDelete({ name: item.name })) router.delete(url, { preserveScrol
   ou une `Dialog` faite à la main pour une suppression.
 - Produit : `deleteProduct(id, name)` ([components/products/delete-product.ts](../resources/js/components/products/delete-product.ts)).
 - Visuel commun : `ConfirmationDialog` ([components/ui/confirmation-dialog.tsx](../resources/js/components/ui/confirmation-dialog.tsx)).
-  Les retraits « avec préférence » (panier, sélection promo) l'utilisent directement
-  avec `showConfirmationPreference`.
+  Seuls le panier et les images manquantes l'utilisent encore directement, avec
+  leurs propres clés (`removeItem`, `clearCart`, `removeMissingImageLink(s)`) et
+  `persistConfirmationPreference()`.
 - Exception : supprimer **son propre compte** (`components/users/delete-user.tsx`)
   demande le mot de passe, la dialog reste spécifique.
 
@@ -138,6 +151,8 @@ if (await confirmAction({ title: 'Publier la promotion ?', description: '…', c
 ```
 
 - Titre en question, texte qui dit la conséquence, libellé = le verbe de l'action.
+- Pas de case « Toujours demander une confirmation » : une action importante est
+  toujours confirmée.
 - Utilisée par : nouveau panier, figer / annuler un mailing, publier / retirer une
   promotion, abandon de modifications (apparence).
 
@@ -191,6 +206,23 @@ ciblage promo) : ce n'est pas « Ajouter un élément ».
 
 Voir [save-button.md](save-button.md) : désactivé sans changement, surligné quand
 une sauvegarde est à faire (`dirty`).
+
+## Apparence et modèles
+
+Page Réglages → Apparence ([pages/settings/appearance.tsx](../resources/js/pages/settings/appearance.tsx)),
+préférences stockées sur l'appareil ou le compte (`user_meta.appearance_preferences`).
+
+- **Modèle** : couleur d'accent claire et sombre, boutons (accent ou neutres), fonds
+  (neutres ou teintés), arrondi, police. Définitions et feuille de style générée :
+  [lib/appearance-templates.ts](../resources/js/lib/appearance-templates.ts).
+- Modèles prédéfinis en lecture seule ; « InfoVegetal » (`brand`, défaut) ne surcharge
+  rien d'`app.css`. Ajouter un modèle prédéfini = `PRESET_TEMPLATES` côté front **et**
+  `AppearanceController::PRESET_TEMPLATES`.
+- Modèles personnels : 12 au maximum, copiés depuis le modèle sélectionné puis ajustés.
+  Le serveur n'accepte que des couleurs `#rrggbb`, des nombres et des énumérations :
+  ces valeurs finissent dans une feuille de style.
+- Pour colorer un élément selon le modèle : `bg-primary` / `text-primary` (boutons) ou
+  `bg-brand-main` (accent de marque), jamais une couleur en dur.
 
 ## Reste à harmoniser
 

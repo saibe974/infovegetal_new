@@ -219,6 +219,7 @@ export default withAppLayout(breadcrumbs, true, ({ collection, q }: Props) => {
                                         edit={carriers.edit(item.id as number).url}
                                         delete={carriers.destroy(item.id as number).url}
                                         name={item.name}
+                                        confirm={{ preference: 'deleteCarrier' }}
                                     />
                                 </TableCell>
                                 )}

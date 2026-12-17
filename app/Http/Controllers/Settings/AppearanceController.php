@@ -33,6 +33,40 @@ class AppearanceController extends Controller
         'media' => ['table'],
     ];
 
+    /**
+     * Modèles d'apparence prédéfinis (resources/js/lib/appearance-templates.ts).
+     */
+    public const PRESET_TEMPLATES = ['brand', 'green', 'blue', 'neutral', 'terracotta', 'lavender', 'workshop'];
+
+    public const MAX_CUSTOM_TEMPLATES = 12;
+
+    /**
+     * Confirmations réglables (CONFIRMATION_KINDS de resources/js/lib/display-preferences.ts).
+     */
+    public const CONFIRMATIONS = [
+        'removeItem',
+        'clearCart',
+        'deleteProduct',
+        'deleteDbProduct',
+        'deleteTag',
+        'removeMissingImageLink',
+        'removeMissingImageLinks',
+        'deletePromotion',
+        'deleteCoupon',
+        'deleteMailing',
+        'removePromotionUser',
+        'clearPromotionUsers',
+        'clearPromotionProducts',
+        'deleteUser',
+        'deleteRole',
+        'deletePermission',
+        'deleteCarrier',
+        'removeWidget',
+        'deleteDashboardPreset',
+        'deleteAppearanceTemplate',
+        'deleteOther',
+    ];
+
     public function __construct(
         private readonly UserManagementAuthorizationService $authorization,
     ) {}
@@ -91,15 +125,37 @@ class AppearanceController extends Controller
             'version' => ['required', 'integer', Rule::in([1])],
             'general' => ['required', 'array'],
             'general.theme' => ['required', Rule::in(['light', 'dark', 'system'])],
-            'general.accent' => ['required', Rule::in(['brand', 'green', 'blue', 'neutral'])],
+            'general.template' => [
+                'required',
+                'string',
+                'max:40',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $custom = collect($request->input('templates', []))->pluck('id')->all();
+                    if (! in_array($value, [...self::PRESET_TEMPLATES, ...$custom], true)) {
+                        $fail('Le modèle d’apparence choisi est inconnu.');
+                    }
+                },
+            ],
             'general.density' => ['required', Rule::in(['comfortable', 'compact'])],
             'confirmations' => ['required', 'array'],
-            'confirmations.removeItem' => ['required', 'boolean'],
-            'confirmations.clearCart' => ['required', 'boolean'],
-            'confirmations.removeMissingImageLink' => ['required', 'boolean'],
-            'confirmations.removeMissingImageLinks' => ['required', 'boolean'],
             'pages' => ['required', 'array'],
+            // Valeurs injectées dans une feuille de style : uniquement des couleurs, nombres et énumérations.
+            'templates' => ['sometimes', 'array', 'max:'.self::MAX_CUSTOM_TEMPLATES],
+            'templates.*' => ['array'],
+            'templates.*.id' => ['required', 'string', 'regex:/^custom-[a-z0-9]{4,32}$/', 'distinct'],
+            'templates.*.name' => ['required', 'string', 'max:40'],
+            'templates.*.accent' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'templates.*.accentDark' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'templates.*.buttons' => ['required', Rule::in(['accent', 'neutral'])],
+            'templates.*.surface' => ['required', Rule::in(['neutral', 'tinted'])],
+            'templates.*.radius' => ['required', 'numeric', 'between:0,1.5'],
+            'templates.*.font' => ['required', Rule::in(['system', 'instrument', 'serif'])],
         ];
+
+        // Les clés ajoutées après coup restent facultatives : un client plus ancien peut encore enregistrer.
+        foreach (self::CONFIRMATIONS as $confirmation) {
+            $rules["confirmations.{$confirmation}"] = ['sometimes', 'boolean'];
+        }
 
         foreach (self::PAGE_VIEWS as $page => $views) {
             $rules["pages.{$page}"] = ['required', 'array'];

@@ -183,7 +183,7 @@ function MailingCard({ promotionId, mailing, onEdit }: { promotionId: number; ma
     return <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>Nom : {mailing.name}</CardTitle><span className="text-sm text-muted-foreground">{labels[progress.status]}</span></div></CardHeader><CardContent className="space-y-4">
         <p className="font-medium">objet : {mailing.subject}</p>
         {progress.status === 'draft' ? <>
-            <div className="flex gap-2"><Button variant="outline" onClick={onEdit}><EditIcon />Modifier</Button><Button variant="destructive-outline" onClick={async () => { if (await confirmDelete({ name: mailing.subject, title: 'Supprimer ce brouillon ?' })) router.delete(base, { preserveScroll: true }); }}><DeleteIcon />Supprimer</Button></div>
+            <div className="flex gap-2"><Button variant="outline" onClick={onEdit}><EditIcon />Modifier</Button><Button variant="destructive-outline" onClick={async () => { if (await confirmDelete({ name: mailing.subject, title: 'Supprimer ce brouillon ?', preference: 'deleteMailing' })) router.delete(base, { preserveScroll: true }); }}><DeleteIcon />Supprimer</Button></div>
             <form className="space-y-2 border-t pt-4" onSubmit={async (event) => {
                 event.preventDefault();
                 if (!(await confirmAction({ title: 'Figer le mailing ?', description: 'Le contenu et les destinataires actuels seront figés : le mailing ne sera plus modifiable. Aucun email ne sera envoyé avant votre lancement manuel.', confirmLabel: 'Figer' }))) return;

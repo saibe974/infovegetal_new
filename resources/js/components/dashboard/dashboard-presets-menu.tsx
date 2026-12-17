@@ -148,7 +148,7 @@ function ManagePresetsMenu({ access, presets, onPresetsChange, current, onApply 
     };
 
     const remove = async (preset: DashboardPreset) => {
-        if (!(await confirmDelete({ name: preset.name }))) return;
+        if (!(await confirmDelete({ name: preset.name, preference: 'deleteDashboardPreset' }))) return;
         try {
             await deleteDashboardPreset(preset.id);
             onPresetsChange(presets.filter((p) => p.id !== preset.id));

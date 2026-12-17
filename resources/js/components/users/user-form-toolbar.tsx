@@ -168,7 +168,7 @@ export function UserFormToolbar({
                         delete={
                             user && canDelete
                                 ? async () => {
-                                      if (await confirmDelete({ name: user.name })) {
+                                      if (await confirmDelete({ name: user.name, preference: 'deleteUser' })) {
                                           router.delete(users.destroy({ user: user.id }).url);
                                       }
                                   }
