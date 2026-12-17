@@ -94,6 +94,13 @@ export function WidgetGrid({
     const { t } = useI18n();
     const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
     const [layout, setLayout] = useState<LayoutItem[]>(() => (initialLayout ?? []).map(toStored));
+    // Agencement appliqué (nouvel `initialLayout`) : on repart de lui sans recréer la grille.
+    // La recréer démontait aussi le menu Agencements en pleine fermeture et bloquait la page (Radix).
+    const [source, setSource] = useState(initialLayout);
+    if (initialLayout !== source) {
+        setSource(initialLayout);
+        setLayout((initialLayout ?? []).map(toStored));
+    }
     const layoutRef = useRef(layout);
     layoutRef.current = layout;
     const [editingId, setEditingId] = useState<string | null>(null);

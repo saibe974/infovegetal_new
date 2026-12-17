@@ -150,8 +150,6 @@ export default function Dashboard() {
     const [initial] = useState(() => fromConfig(normalizeDashboardLayout(dashboardLayout)));
     const [initialLayout, setInitialLayout] = useState<LayoutItem[]>(initial.layout);
     const [widgets, setWidgets] = useState<WidgetInstance[]>(initial.widgets);
-    /** Change à chaque agencement appliqué : la grille repart de `initialLayout`. */
-    const [gridKey, setGridKey] = useState(0);
     const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const widgetsRef = useRef<WidgetInstance[]>([]);
     widgetsRef.current = widgets;
@@ -243,7 +241,6 @@ export default function Dashboard() {
             widgetsRef.current = next.widgets;
             setWidgets(next.widgets);
             setInitialLayout(next.layout);
-            setGridKey((key) => key + 1);
             persist(next.layout, 0);
         },
         [fromConfig, persist],
@@ -300,7 +297,6 @@ export default function Dashboard() {
             <Head title={t('Dashboard')} />
             <div className="flex h-full min-h-screen flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <WidgetGrid
-                    key={gridKey}
                     widgets={definitions}
                     initialLayout={initialLayout}
                     widgetTypes={widgetTypes}
