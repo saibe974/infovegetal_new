@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ResponsiveGridLayout, useContainerWidth, type Layout, type LayoutItem, type ResponsiveLayouts } from 'react-grid-layout';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import GridLayout, { useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
@@ -8,43 +8,12 @@ import { Settings2 } from 'lucide-react';
 import { AddIcon, DeleteIcon } from '@/lib/icons';
 import { WidgetSettingsDialog, type WidgetSettingsDraft } from './widget-settings-dialog';
 import type { WidgetSettings, WidgetSettingsSchema } from './widget-settings';
-import type { ResizeHandleAxis } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 
-const RESIZE_HANDLES: ResizeHandleAxis[] = ['n', 's', 'e', 'w'];
-
-const RESIZE_ICONS: Record<ResizeHandleAxis, React.ReactNode> = {
-    n: <span className="h-1 w-5 rounded-full bg-border transition-colors group-hover/resize:bg-primary/60" />,
-    s: <span className="h-1 w-5 rounded-full bg-border transition-colors group-hover/resize:bg-primary/60" />,
-    e: <span className="h-5 w-1 rounded-full bg-border transition-colors group-hover/resize:bg-primary/60" />,
-    w: <span className="h-5 w-1 rounded-full bg-border transition-colors group-hover/resize:bg-primary/60" />,
-    ne: null,
-    nw: null,
-    se: null,
-    sw: null,
-};
-
-function ResizeHandleComponent(axis: ResizeHandleAxis, ref: React.Ref<HTMLElement>) {
-    return (
-        <span ref={ref} className={cnResizeClass(axis)}>
-            {RESIZE_ICONS[axis]}
-        </span>
-    );
-}
-
-function cnResizeClass(axis: ResizeHandleAxis) {
-    const base = 'react-resizable-handle react-resizable-handle-' + axis;
-    switch (axis) {
-        case 'n':
-        case 's':
-            return base + ' group/resize flex items-center justify-center';
-        case 'e':
-        case 'w':
-            return base + ' group/resize flex items-center justify-center';
-        default:
-            return base;
-    }
-}
+const COLS = 12;
+/** En dessous, les widgets sont simplement empilés (pas de déplacement). */
+const GRID_MIN_WIDTH = 640;
+const GAP = 16;
 
 export type WidgetType = {
     type: string;
@@ -84,14 +53,13 @@ export type WidgetDefinition = {
     minRole?: string | null;
 };
 
-type Breakpoints = 'lg' | 'md' | 'sm';
-
 type WidgetGridProps = {
     widgets: WidgetDefinition[];
     initialLayout?: LayoutItem[];
     onAdd?: (type: string) => string | void;
     onRemove?: (id: string) => void;
     onSettingsChange?: (id: string, draft: WidgetSettingsDraft) => void;
+    /** Appelé à la fin d'un geste (déplacement, redimensionnement), à l'ajout et à la suppression. */
     onLayoutChange?: (layout: LayoutItem[]) => void;
     widgetTypes?: WidgetType[];
     /** Rôles proposés pour le rôle minimum dans les paramètres ; absent : champ masqué. */
@@ -99,14 +67,17 @@ type WidgetGridProps = {
     /** Boutons supplémentaires de la barre, après « Ajouter un widget ». */
     toolbar?: React.ReactNode;
     defaultItem?: Partial<LayoutItem>;
-    cols?: Record<Breakpoints, number>;
-    breakpoints?: Record<Breakpoints, number>;
     rowHeight?: number;
 };
 
-const DEFAULT_COLS: Record<Breakpoints, number> = { lg: 12, md: 12, sm: 6 };
-const DEFAULT_BREAKPOINTS: Record<Breakpoints, number> = { lg: 1024, md: 640, sm: 0 };
+/** Ne garde que la position et la taille : les bornes viennent du type à chaque rendu. */
+const toStored = (item: LayoutItem): LayoutItem => ({ i: item.i, x: item.x, y: item.y, w: item.w, h: item.h });
 
+/**
+ * Grille de widgets (react-grid-layout), sur le modèle des cartes de l'appli comptes :
+ * la grille gère seule le geste en cours ; l'état et la sauvegarde ne changent qu'à la
+ * fin du geste, ce qui évite de re-rendre tous les widgets à chaque pixel.
+ */
 export function WidgetGrid({
     widgets,
     initialLayout,
@@ -118,70 +89,45 @@ export function WidgetGrid({
     roleOptions,
     toolbar,
     defaultItem,
-    cols = DEFAULT_COLS,
-    breakpoints = DEFAULT_BREAKPOINTS,
     rowHeight = 60,
 }: WidgetGridProps) {
-    const { width, containerRef } = useContainerWidth();
-    const [currentLayout, setCurrentLayout] = useState<LayoutItem[]>(initialLayout ?? []);
     const { t } = useI18n();
+    const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
+    const [layout, setLayout] = useState<LayoutItem[]>(() => (initialLayout ?? []).map(toStored));
+    const layoutRef = useRef(layout);
+    layoutRef.current = layout;
     const [editingId, setEditingId] = useState<string | null>(null);
     const [removingId, setRemovingId] = useState<string | null>(null);
-    const [hydrated, setHydrated] = useState(false);
-    const persisted = useRef<LayoutItem[]>(initialLayout ?? []);
 
-    useEffect(() => {
-        if (!hydrated && initialLayout) {
-            setCurrentLayout(initialLayout);
-            persisted.current = initialLayout;
-            setHydrated(true);
-        }
-    }, [initialLayout, hydrated]);
+    const typeDefaults = useMemo(() => new Map(widgetTypes.map((wt) => [wt.type, wt.defaults])), [widgetTypes]);
 
-    const handleChange = useCallback(
-        (next: Layout) => {
-            const items = next.map((item) => ({ ...item }));
-            setCurrentLayout(items);
-            persisted.current = items;
-            onLayoutChange?.(items);
+    const commit = useCallback(
+        (next: LayoutItem[]) => {
+            const stored = next.map(toStored);
+            setLayout(stored);
+            onLayoutChange?.(stored);
         },
         [onLayoutChange],
     );
-
-    const typeDefaults = useMemo(
-        () => new Map(widgetTypes.map((wt) => [wt.type, wt.defaults])),
-        [widgetTypes],
-    );
-    const maxCols = cols.lg ?? DEFAULT_COLS.lg;
 
     const addWidget = useCallback(
         (type: string) => {
             const id = onAdd?.(type);
             if (typeof id !== 'string') return;
             const defaults = typeDefaults.get(type);
-            const maxY = persisted.current.reduce((acc, l) => Math.max(acc, l.y + l.h), 0);
-            const item = withConstraints(
-                { i: id, x: 0, y: maxY, w: 6, h: 4, ...defaultItem, ...defaults },
-                defaults,
-                maxCols,
-            );
-            const updated = [...persisted.current, item];
-            persisted.current = updated;
-            setCurrentLayout(updated);
-            onLayoutChange?.(updated);
+            const bottom = layoutRef.current.reduce((acc, l) => Math.max(acc, l.y + l.h), 0);
+            const item = withConstraints({ i: id, x: 0, y: bottom, w: 6, h: 4, ...defaultItem, ...defaults }, defaults, COLS);
+            commit([...layoutRef.current, item]);
         },
-        [defaultItem, typeDefaults, maxCols, onAdd, onLayoutChange],
+        [defaultItem, typeDefaults, onAdd, commit],
     );
 
     const removeWidget = useCallback(
         (id: string) => {
-            const updated = persisted.current.filter((l) => l.i !== id);
-            persisted.current = updated;
-            setCurrentLayout(updated);
-            onLayoutChange?.(updated);
+            commit(layoutRef.current.filter((l) => l.i !== id));
             onRemove?.(id);
         },
-        [onRemove, onLayoutChange],
+        [onRemove, commit],
     );
 
     const saveSettings = useCallback(
@@ -190,6 +136,16 @@ export function WidgetGrid({
             setEditingId(null);
         },
         [onSettingsChange],
+    );
+
+    // Fin d'un geste : seules les positions des widgets affichés changent.
+    const handleStop = useCallback(
+        (next: Layout) => {
+            const moved = new Map(next.map((item) => [item.i, item]));
+            const known = new Set(layoutRef.current.map((l) => l.i));
+            commit([...layoutRef.current.map((item) => moved.get(item.i) ?? item), ...next.filter((item) => !known.has(item.i))]);
+        },
+        [commit],
     );
 
     const editing = useMemo(() => {
@@ -206,18 +162,31 @@ export function WidgetGrid({
     }, [widgets, editingId]);
     const removing = widgets.find((w) => w.id === removingId) ?? null;
 
-    const layouts = useMemo<ResponsiveLayouts<Breakpoints>>(() => {
-        const byId = new Map(currentLayout.map((l) => [l.i, l]));
-        const smCols = cols.sm ?? DEFAULT_COLS.sm;
-        const placed = widgets.map(({ id, type }) => {
+    const gridLayout = useMemo<LayoutItem[]>(() => {
+        const byId = new Map(layout.map((l) => [l.i, l]));
+        return widgets.map(({ id, type }) => {
             const defaults = typeDefaults.get(type);
-            const item = byId.get(id) ?? { i: id, x: 0, y: 0, w: 6, h: 4, ...defaultItem, ...defaults };
-            return { item, defaults };
+            const item = byId.get(id) ?? { i: id, x: 0, y: Infinity, w: 6, h: 4, ...defaultItem, ...defaults };
+            return withConstraints(item, defaults, COLS);
         });
-        const current = placed.map(({ item, defaults }) => withConstraints(item, defaults, maxCols));
-        const sm = placed.map(({ item, defaults }) => withConstraints({ ...item, x: 0 }, defaults, smCols));
-        return { lg: current, md: current, sm };
-    }, [currentLayout, widgets, defaultItem, typeDefaults, maxCols, cols.sm]);
+    }, [layout, widgets, defaultItem, typeDefaults]);
+
+    // Le contenu ne dépend pas de la position : un widget ne se re-rend pas pendant un geste.
+    const cards = useMemo(
+        () =>
+            new Map(
+                widgets.map((widget) => [
+                    widget.id,
+                    <div key={widget.id} className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+                        <WidgetHandle title={widget.title} onEdit={() => setEditingId(widget.id)} onRemove={() => setRemovingId(widget.id)} />
+                        <div className="min-h-0 flex-1 overflow-auto p-1">{widget.content}</div>
+                    </div>,
+                ]),
+            ),
+        [widgets],
+    );
+
+    const useGrid = width >= GRID_MIN_WIDTH;
 
     return (
         <div className="flex flex-col gap-4">
@@ -243,29 +212,32 @@ export function WidgetGrid({
                     {toolbar}
                 </div>
             )}
-            <div ref={containerRef}>
-                <ResponsiveGridLayout
-                    className="widget-grid"
-                    width={width}
-                    layouts={layouts}
-                    cols={cols}
-                    breakpoints={breakpoints}
-                    rowHeight={rowHeight}
-                    dragConfig={{ handle: '.widget-drag-handle', cancel: '.widget-no-drag' }}
-                    resizeConfig={{ handles: RESIZE_HANDLES, handleComponent: ResizeHandleComponent }}
-                    onLayoutChange={handleChange}
-                >
-                    {widgets.map((widget) => (
-                        <div key={widget.id} className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-                            <WidgetHandle
-                                title={widget.title}
-                                onEdit={() => setEditingId(widget.id)}
-                                onRemove={() => setRemovingId(widget.id)}
-                            />
-                            <div className="min-h-0 flex-1 overflow-auto p-1">{widget.content}</div>
+            <div ref={containerRef as React.RefObject<HTMLDivElement>}>
+                {mounted &&
+                    (useGrid ? (
+                        <GridLayout
+                            className="widget-grid"
+                            width={width}
+                            layout={gridLayout}
+                            gridConfig={{ cols: COLS, rowHeight, margin: [GAP, GAP], containerPadding: [0, 0] }}
+                            dragConfig={{ handle: '.widget-drag-handle', cancel: '.widget-no-drag' }}
+                            resizeConfig={{ handles: ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] }}
+                            onDragStop={handleStop}
+                            onResizeStop={handleStop}
+                        >
+                            {gridLayout.map((item) => cards.get(item.i))}
+                        </GridLayout>
+                    ) : (
+                        <div className="flex flex-col gap-4">
+                            {[...gridLayout]
+                                .sort((a, b) => a.y - b.y || a.x - b.x)
+                                .map((item) => (
+                                    <div key={item.i} style={{ height: item.h * rowHeight }}>
+                                        {cards.get(item.i)}
+                                    </div>
+                                ))}
                         </div>
                     ))}
-                </ResponsiveGridLayout>
             </div>
 
             <WidgetSettingsDialog widget={editing} roleOptions={roleOptions} onClose={() => setEditingId(null)} onSave={saveSettings} />
