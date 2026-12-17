@@ -1,6 +1,6 @@
 # Règles du projet (`_docs/`)
 
-Index des fichiers en vigueur. Mis à jour le 2026-11-27.
+Index des fichiers en vigueur. Mis à jour le 2026-12-17.
 
 ## En cas de conflit
 
@@ -27,6 +27,7 @@ Toute modification qui change une règle met à jour son fichier dans le même c
 | [dashboard-widgets.md](dashboard-widgets.md) | Créer un widget de dashboard | Guide |
 | [deployment.md](deployment.md) | Déploiement en production | Procédure |
 | [selling-price.md](selling-price.md) | Prix de vente client | Note de chantier en cours (voir « À faire ») |
+| [balance.md](balance.md) | Balance commerciale par rôle : constats, décisions, plan | Note de chantier (rien de codé) |
 
 ## Archive
 
@@ -45,4 +46,8 @@ Toute modification qui change une règle met à jour son fichier dans le même c
 | `../docs/sales-engine-design-v2.md`, `-v3.md`, `feuille-de-route-metier.md` | Conception du moteur (juillet). Historique. |
 | `../docs/audit-runtime-pricing-engine.md`, `diagnostic-price-vs-price-ttc-user5-db4.md` | Diagnostics datés (juillet). Historique. |
 
-Les dumps `.sql`, `.env` et `laravel.log` de ce dossier sont des données, pas des règles.
+## Règles et données
+
+Ce dossier ne contient que des règles, toutes versionnées. Les données (dumps `.sql`, `.env`, logs, fichiers fournisseurs, passphrase de déploiement) sont dans `../_data/`, hors git.
+
+`../CLAUDE.md` (local, hors git) est lu par Claude à chaque session : il renvoie ici et dit quel fichier lire selon le sujet. Un fichier ajouté ou archivé ici met à jour cet index **et** la table de `CLAUDE.md`.
