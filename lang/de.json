@@ -569,6 +569,8 @@
     "Number of users": "Anzahl der Benutzer",
     "Sort": "Sortierung",
     "Most recent": "Neueste",
+    "Left out of « :name », reserved to a higher role: :widgets": "Aus « :name » ausgeschlossen, einer höheren Rolle vorbehalten: :widgets",
+    "Will be left out, reserved to a higher role: :widgets": "Werden ausgeschlossen, einer höheren Rolle vorbehalten: :widgets",
     "Last login": "Letzte Anmeldung",
     "Show the last login": "Letzte Anmeldung anzeigen",
     "Show the roles": "Rollen anzeigen",

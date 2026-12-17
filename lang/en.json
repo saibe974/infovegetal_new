@@ -569,6 +569,8 @@
     "Number of users": "Number of users",
     "Sort": "Sort",
     "Most recent": "Most recent",
+    "Left out of « :name », reserved to a higher role: :widgets": "Left out of « :name », reserved to a higher role: :widgets",
+    "Will be left out, reserved to a higher role: :widgets": "Will be left out, reserved to a higher role: :widgets",
     "Last login": "Last login",
     "Show the last login": "Show the last login",
     "Show the roles": "Show the roles",

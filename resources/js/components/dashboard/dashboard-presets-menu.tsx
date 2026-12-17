@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     deleteDashboardPreset,
+    roleRank,
     saveDashboardPreset,
     type DashboardAccess,
     type DashboardPreset,
@@ -86,11 +87,29 @@ function ChoosePresetMenu({ presets, onApply }: Props) {
 
 type Editing = { id: number | null; role: string; name: string; withWidgets: boolean };
 
+/** Widgets écartés d'un agencement : ceux dont le rôle minimum est au-dessus du rôle de l'agencement. */
+type Dropped = Array<{ title: string; minRole: string }>;
+
+/** « Transporteurs (admin), Utilisateurs (commercial) ». */
+function droppedLabel(dropped: Dropped, t: (key: string) => string) {
+    return dropped.map((w) => `${t(w.title)} (${t(w.minRole)})`).join(', ');
+}
+
 /** Dev : créer, appliquer, remplacer, renommer et supprimer les agencements de chaque rôle. */
 function ManagePresetsMenu({ access, presets, onPresetsChange, current, onApply }: Props) {
     const { t } = useI18n();
     const apply = useApply(onApply);
     const [editing, setEditing] = useState<Editing | null>(null);
+
+    // Même règle que le serveur (DashboardAccessService::filter) : prévenir avant qu'il n'écarte.
+    const droppedFor = (values: Editing): Dropped => {
+        const widgets = values.withWidgets ? current() : (presets.find((p) => p.id === values.id)?.widgets ?? []);
+        const rank = roleRank(access.roles, values.role);
+        return widgets.flatMap((w) => {
+            const minRole = access.minRoles[w.type];
+            return minRole && rank < roleRank(access.roles, minRole) ? [{ title: w.title, minRole }] : [];
+        });
+    };
 
     const store = (preset: DashboardPreset) => {
         const exists = presets.some((p) => p.id === preset.id);
@@ -108,6 +127,12 @@ function ManagePresetsMenu({ access, presets, onPresetsChange, current, onApply 
             );
             setEditing(null);
             toast.success(t('Layout « :role » saved.').replace(':role', values.name));
+            const dropped = droppedFor(values);
+            if (dropped.length > 0) {
+                toast.warning(t('Left out of « :name », reserved to a higher role: :widgets').replace(':name', values.name).replace(':widgets', droppedLabel(dropped, t)), {
+                    duration: 10000,
+                });
+            }
         } catch {
             toast.error(t('Unable to save the layout.'));
         }
@@ -198,6 +223,7 @@ function ManagePresetsMenu({ access, presets, onPresetsChange, current, onApply 
 
             <PresetDialog
                 editing={editing}
+                droppedFor={droppedFor}
                 roles={access.roles}
                 presets={presets}
                 onClose={() => setEditing(null)}
@@ -212,10 +238,12 @@ function PresetDialog({
     editing,
     roles,
     presets,
+    droppedFor,
     onClose,
     onSubmit,
 }: {
     editing: Editing | null;
+    droppedFor: (values: Editing) => Dropped;
     roles: string[];
     presets: DashboardPreset[];
     onClose: () => void;
@@ -281,6 +309,14 @@ function PresetDialog({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {(() => {
+                                const dropped = droppedFor(draft);
+                                return dropped.length > 0 ? (
+                                    <span className="text-xs text-amber-600 dark:text-amber-400">
+                                        {t('Will be left out, reserved to a higher role: :widgets').replace(':widgets', droppedLabel(dropped, t))}
+                                    </span>
+                                ) : null;
+                            })()}
                         </div>
                         <DialogFooter className="gap-2">
                             <Button type="button" variant="outline" size="sm" onClick={onClose}>

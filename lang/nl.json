@@ -568,6 +568,8 @@
     "Number of users": "Aantal gebruikers",
     "Sort": "Sortering",
     "Most recent": "Nieuwste",
+    "Left out of « :name », reserved to a higher role: :widgets": "Weggelaten uit « :name », voorbehouden aan een hogere rol: :widgets",
+    "Will be left out, reserved to a higher role: :widgets": "Worden weggelaten, voorbehouden aan een hogere rol: :widgets",
     "Last login": "Laatste aanmelding",
     "Show the last login": "Laatste aanmelding tonen",
     "Show the roles": "Rollen tonen",
