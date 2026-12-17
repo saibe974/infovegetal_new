@@ -3,6 +3,7 @@
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderWorkflowController;
+use App\Services\DashboardAccessService;
 use App\Services\OrderListingService;
 use App\Services\UserManagementAuthorizationService;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return Inertia::render('dashboard', [
             'carts' => $carts,
+            ...app(DashboardAccessService::class)->pageProps($user),
         ]);
     })->name('dashboard');
 });

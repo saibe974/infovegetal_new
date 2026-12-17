@@ -80,6 +80,8 @@ export type WidgetDefinition = {
     settings?: WidgetSettings;
     /** Formulaire de paramètres propre au type de widget. */
     settingsSchema?: WidgetSettingsSchema;
+    /** Rôle minimum du type (modifiable dans les paramètres quand `roleOptions` est fourni). */
+    minRole?: string | null;
 };
 
 type Breakpoints = 'lg' | 'md' | 'sm';
@@ -92,6 +94,10 @@ type WidgetGridProps = {
     onSettingsChange?: (id: string, draft: WidgetSettingsDraft) => void;
     onLayoutChange?: (layout: LayoutItem[]) => void;
     widgetTypes?: WidgetType[];
+    /** Rôles proposés pour le rôle minimum dans les paramètres ; absent : champ masqué. */
+    roleOptions?: string[];
+    /** Boutons supplémentaires de la barre, après « Ajouter un widget ». */
+    toolbar?: React.ReactNode;
     defaultItem?: Partial<LayoutItem>;
     cols?: Record<Breakpoints, number>;
     breakpoints?: Record<Breakpoints, number>;
@@ -109,6 +115,8 @@ export function WidgetGrid({
     onSettingsChange,
     onLayoutChange,
     widgetTypes = [],
+    roleOptions,
+    toolbar,
     defaultItem,
     cols = DEFAULT_COLS,
     breakpoints = DEFAULT_BREAKPOINTS,
@@ -187,7 +195,13 @@ export function WidgetGrid({
     const editing = useMemo(() => {
         const widget = widgets.find((w) => w.id === editingId);
         return widget
-            ? { id: widget.id, title: widget.title, settings: widget.settings ?? {}, schema: widget.settingsSchema }
+            ? {
+                  id: widget.id,
+                  title: widget.title,
+                  settings: widget.settings ?? {},
+                  schema: widget.settingsSchema,
+                  minRole: widget.minRole ?? null,
+              }
             : null;
     }, [widgets, editingId]);
     const removing = widgets.find((w) => w.id === removingId) ?? null;
@@ -207,23 +221,26 @@ export function WidgetGrid({
 
     return (
         <div className="flex flex-col gap-4">
-            {widgetTypes.length > 0 && (
+            {(widgetTypes.length > 0 || toolbar) && (
                 <div className="flex items-center gap-2">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                                <AddIcon data-slot="icon" />
-                                {t('Add a widget')}
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            {widgetTypes.map((wt) => (
-                                <DropdownMenuItem key={wt.type} onSelect={() => addWidget(wt.type)}>
-                                    {t(wt.label)}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    {widgetTypes.length > 0 && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm">
+                                    <AddIcon data-slot="icon" />
+                                    {t('Add a widget')}
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                {widgetTypes.map((wt) => (
+                                    <DropdownMenuItem key={wt.type} onSelect={() => addWidget(wt.type)}>
+                                        {t(wt.label)}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                    {toolbar}
                 </div>
             )}
             <div ref={containerRef}>
@@ -251,7 +268,7 @@ export function WidgetGrid({
                 </ResponsiveGridLayout>
             </div>
 
-            <WidgetSettingsDialog widget={editing} onClose={() => setEditingId(null)} onSave={saveSettings} />
+            <WidgetSettingsDialog widget={editing} roleOptions={roleOptions} onClose={() => setEditingId(null)} onSave={saveSettings} />
 
             <ConfirmationDialog
                 open={removing !== null}

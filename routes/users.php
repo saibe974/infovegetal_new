@@ -25,7 +25,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Widget dashboard : 10 dernières connexions (dev/admin/commercial)
     Route::get('/api/recent-logins-widget', [RecentLoginsWidgetController::class, 'index'])
-        ->middleware(['verified', 'role_or_impersonator:admin|dev|commercial'])
+        ->middleware(['verified', 'role_or_impersonator:admin|dev|commercial', 'dashboard.widget:recent-logins'])
         ->name('api.recent-logins-widget.index');
 });
 

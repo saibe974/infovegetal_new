@@ -6,6 +6,7 @@ use App\Http\Controllers\Settings\UserAdditionalInfoController;
 use App\Http\Controllers\Settings\TwoFactorAuthenticationController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\DashboardLayoutController;
+use App\Http\Controllers\Settings\DashboardPresetController;
 use App\Http\Controllers\Settings\LoginAlertController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
@@ -54,6 +55,21 @@ Route::middleware('auth')->group(function () {
 
     Route::put('settings/dashboard-layout', [DashboardLayoutController::class, 'update'])
         ->name('settings.dashboard-layout.update');
+
+    // Agencements prédéfinis par rôle et rôle minimum des widgets (dev uniquement, vérifié au contrôleur)
+    Route::post('settings/dashboard-presets', [DashboardPresetController::class, 'store'])
+        ->name('settings.dashboard-presets.store');
+
+    Route::put('settings/dashboard-presets/{preset}', [DashboardPresetController::class, 'update'])
+        ->whereNumber('preset')
+        ->name('settings.dashboard-presets.update');
+
+    Route::delete('settings/dashboard-presets/{preset}', [DashboardPresetController::class, 'destroy'])
+        ->whereNumber('preset')
+        ->name('settings.dashboard-presets.destroy');
+
+    Route::put('settings/dashboard-widget-roles/{type}', [DashboardPresetController::class, 'updateWidgetRole'])
+        ->name('settings.dashboard-widget-roles.update');
 
     Route::put('settings/login-alert', [LoginAlertController::class, 'update'])
         ->name('settings.login-alert.update');

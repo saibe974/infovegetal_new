@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\DashboardAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -35,14 +36,42 @@ class DashboardLayoutController extends Controller
         return is_array($layout) ? $layout : null;
     }
 
-    public function show(Request $request): JsonResponse
+    public function show(Request $request, DashboardAccessService $access): JsonResponse
     {
         return response()->json([
-            'layout' => self::layoutFor($request->user()),
+            'layout' => $access->layoutFor($request->user()),
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request, DashboardAccessService $access): JsonResponse
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        // Un widget au-dessus du rôle de l'utilisateur est retiré de son layout.
+        $widgets = $access->filter(self::validatedWidgets($request), $access->roleOf($user));
+
+        $payload = json_encode($widgets, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $user->usersMeta()->updateOrCreate(
+            ['key' => self::LAYOUT_KEY],
+            [
+                'title' => 'Dashboard',
+                'value' => $payload,
+                'type' => 'json',
+                'sort_order' => 0,
+            ],
+        );
+
+        return response()->json(['layout' => $widgets]);
+    }
+
+    /**
+     * Valide une liste de widgets (layout d'un utilisateur ou agencement prédéfini).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function validatedWidgets(Request $request): array
     {
         $validated = $request->validate([
             'widgets' => ['required', 'array', 'max:'.self::MAX_WIDGETS],
@@ -79,24 +108,6 @@ class DashboardLayoutController extends Controller
             }
         }
 
-        /** @var \App\Models\User $user */
-        $user = $request->user();
-
-        $payload = json_encode(
-            array_values($validated['widgets']),
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        );
-
-        $user->usersMeta()->updateOrCreate(
-            ['key' => self::LAYOUT_KEY],
-            [
-                'title' => 'Dashboard',
-                'value' => $payload,
-                'type' => 'json',
-                'sort_order' => 0,
-            ],
-        );
-
-        return response()->json(['layout' => $validated['widgets']]);
+        return array_values($validated['widgets']);
     }
 }

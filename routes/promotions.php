@@ -20,7 +20,7 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function (): void {
 
 // Widget dashboard : promotions en cours et programmées (gestion ou offres selon les droits)
 Route::get('/api/promotions-widget', [PromotionsWidgetController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'dashboard.widget:promotions'])
     ->name('api.promotions-widget.index');
 
 Route::middleware(['auth', 'verified'])

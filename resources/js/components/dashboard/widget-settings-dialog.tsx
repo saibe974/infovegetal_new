@@ -10,17 +10,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useI18n } from '@/lib/i18n';
 import type { WidgetSettingField, WidgetSettings, WidgetSettingsSchema } from './widget-settings';
 
-export type WidgetSettingsDraft = { title: string; settings: WidgetSettings };
+export type WidgetSettingsDraft = {
+    title: string;
+    settings: WidgetSettings;
+    /** Rôle minimum du type de widget (réglage global), seulement si `roleOptions` est fourni. */
+    minRole?: string | null;
+};
 
 type Props = {
     /** Widget en cours d'édition (null = fenêtre fermée). */
-    widget: { id: string; title: string; settings: WidgetSettings; schema?: WidgetSettingsSchema } | null;
+    widget: { id: string; title: string; settings: WidgetSettings; schema?: WidgetSettingsSchema; minRole?: string | null } | null;
+    /** Rôles proposés pour le rôle minimum (du plus bas au plus haut) ; absent : champ masqué. */
+    roleOptions?: string[];
     onClose: () => void;
     onSave: (id: string, draft: WidgetSettingsDraft) => void;
 };
 
+/** Valeur du Select pour « tout le monde » (Radix refuse une valeur vide). */
+const EVERYONE = '__everyone';
+
 function sameDraft(a: WidgetSettingsDraft, b: WidgetSettingsDraft): boolean {
     if (a.title !== b.title) return false;
+    if ((a.minRole ?? null) !== (b.minRole ?? null)) return false;
     const keys = new Set([...Object.keys(a.settings), ...Object.keys(b.settings)]);
     for (const key of keys) {
         if (a.settings[key] !== b.settings[key]) return false;
@@ -28,16 +39,16 @@ function sameDraft(a: WidgetSettingsDraft, b: WidgetSettingsDraft): boolean {
     return true;
 }
 
-export function WidgetSettingsDialog({ widget, onClose, onSave }: Props) {
+export function WidgetSettingsDialog({ widget, roleOptions, onClose, onSave }: Props) {
     const { t } = useI18n();
     const [draft, setDraft] = useState<WidgetSettingsDraft>({ title: '', settings: {} });
 
     useEffect(() => {
-        if (widget) setDraft({ title: widget.title, settings: { ...widget.settings } });
+        if (widget) setDraft({ title: widget.title, settings: { ...widget.settings }, minRole: widget.minRole ?? null });
     }, [widget]);
 
     const initial = useMemo<WidgetSettingsDraft>(
-        () => ({ title: widget?.title ?? '', settings: widget?.settings ?? {} }),
+        () => ({ title: widget?.title ?? '', settings: widget?.settings ?? {}, minRole: widget?.minRole ?? null }),
         [widget],
     );
     const dirty = !!widget && !sameDraft(draft, initial);
@@ -48,7 +59,7 @@ export function WidgetSettingsDialog({ widget, onClose, onSave }: Props) {
 
     const save = () => {
         if (!widget || !canSave) return;
-        onSave(widget.id, { title: draft.title.trim(), settings: draft.settings });
+        onSave(widget.id, { title: draft.title.trim(), settings: draft.settings, minRole: draft.minRole ?? null });
     };
 
     const resetDefaults = () => {
@@ -92,6 +103,33 @@ export function WidgetSettingsDialog({ widget, onClose, onSave }: Props) {
                             onChange={(value) => setValue(field.key, value)}
                         />
                     ))}
+
+                    {roleOptions && roleOptions.length > 0 && (
+                        <div className="grid gap-1.5 border-t pt-4">
+                            <Label htmlFor="widget-settings-min-role">{t('Minimum role')}</Label>
+                            <Select
+                                value={draft.minRole ?? EVERYONE}
+                                onValueChange={(value) =>
+                                    setDraft((current) => ({ ...current, minRole: value === EVERYONE ? null : value }))
+                                }
+                            >
+                                <SelectTrigger id="widget-settings-min-role">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={EVERYONE}>{t('Everyone')}</SelectItem>
+                                    {roleOptions.map((role) => (
+                                        <SelectItem key={role} value={role}>
+                                            {t(role)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <span className="text-xs text-muted-foreground">
+                                {t('Applies to every widget of this type, for all users. Lower roles no longer see it.')}
+                            </span>
+                        </div>
+                    )}
 
                     <DialogFooter className="gap-2 sm:justify-between">
                         {widget?.schema && widget.schema.fields.length > 0 ? (

@@ -34,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'role_or_impersonator' => \App\Http\Middleware\ImpersonateRoleMiddleware::class,
             'role_or_permission_or_impersonator' => \App\Http\Middleware\ImpersonateRoleOrPermissionMiddleware::class,
+            'dashboard.widget' => \App\Http\Middleware\EnsureDashboardWidgetAllowed::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

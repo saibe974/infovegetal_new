@@ -9,11 +9,20 @@ import type { WidgetSettingsDraft } from '@/components/dashboard/widget-settings
 import { resolveSettings, type WidgetSettings, type WidgetSettingsSchema } from '@/components/dashboard/widget-settings';
 import AppLayout from '@/layouts/app-layout';
 import { useI18n } from '@/lib/i18n';
-import { normalizeDashboardLayout, saveDashboardLayout, type DashboardWidgetConfig } from '@/lib/dashboard-preferences';
+import { DashboardPresetsMenu } from '@/components/dashboard/dashboard-presets-menu';
+import {
+    normalizeDashboardLayout,
+    saveDashboardLayout,
+    saveWidgetMinRole,
+    widgetAllowed,
+    type DashboardAccess,
+    type DashboardWidgetConfig,
+} from '@/lib/dashboard-preferences';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import type { LayoutItem } from 'react-grid-layout';
+import { toast } from 'sonner';
 
 type WidgetInstance = {
     id: string;
@@ -84,20 +93,46 @@ function storedSettings(schema: WidgetSettingsSchema | undefined, settings: Widg
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
-const DEFAULT_LAYOUT: LayoutItem[] = [{ i: 'default-carts', x: 0, y: 0, w: 12, h: 6 }];
+/** Agencement du code quand ni l'utilisateur ni son rôle n'en ont. */
+const DEFAULT_CONFIG: DashboardWidgetConfig[] = [{ id: 'default-carts', type: 'carts', title: 'Carts', x: 0, y: 0, w: 12, h: 6 }];
+
+const NO_ACCESS: DashboardAccess = { role: null, roles: [], minRoles: {}, canManage: false, presets: [], defaultLayout: null };
+
+type DashboardPageProps = SharedData & {
+    dashboardLayout?: DashboardWidgetConfig[] | null;
+    dashboardAccess?: DashboardAccess;
+};
 
 export default function Dashboard() {
     const { t } = useI18n();
-    const { dashboardLayout } = usePage<SharedData>().props;
-    const [stored] = useState(() => normalizeDashboardLayout(dashboardLayout));
-    const [initialLayout] = useState<LayoutItem[]>(() =>
-        stored.length > 0 ? stored.map((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })) : DEFAULT_LAYOUT,
+    const { dashboardLayout, dashboardAccess } = usePage<DashboardPageProps>().props;
+    const [minRoles, setMinRoles] = useState(() => (dashboardAccess ?? NO_ACCESS).minRoles);
+    const access = useMemo<DashboardAccess>(() => ({ ...(dashboardAccess ?? NO_ACCESS), minRoles }), [dashboardAccess, minRoles]);
+    const [presets, setPresets] = useState(() => access.presets);
+
+    /**
+     * Un titre égal au libellé du catalogue (clé i18n, cas des agencements prédéfinis)
+     * est traduit ; un titre choisi par l'utilisateur est gardé tel quel.
+     */
+    const fromConfig = useCallback(
+        (config: DashboardWidgetConfig[] | null | undefined) => {
+            const list = config && config.length > 0 ? config : DEFAULT_CONFIG;
+            return {
+                widgets: list.map<WidgetInstance>((w) => {
+                    const label = WIDGET_CATALOG[w.type]?.label;
+                    return { id: w.id, type: w.type, title: !w.title || w.title === label ? t(label ?? w.type) : w.title, settings: w.settings };
+                }),
+                layout: list.map<LayoutItem>((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
+            };
+        },
+        [t],
     );
-    const [widgets, setWidgets] = useState<WidgetInstance[]>(() =>
-        stored.length > 0
-            ? stored.map((w) => ({ id: w.id, type: w.type, title: w.title || w.type, settings: w.settings }))
-            : [{ id: 'default-carts', type: 'carts', title: t('Carts') }],
-    );
+
+    const [initial] = useState(() => fromConfig(normalizeDashboardLayout(dashboardLayout)));
+    const [initialLayout, setInitialLayout] = useState<LayoutItem[]>(initial.layout);
+    const [widgets, setWidgets] = useState<WidgetInstance[]>(initial.widgets);
+    /** Change à chaque agencement appliqué : la grille repart de `initialLayout`. */
+    const [gridKey, setGridKey] = useState(0);
     const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const widgetsRef = useRef<WidgetInstance[]>([]);
     widgetsRef.current = widgets;
@@ -113,39 +148,40 @@ export default function Dashboard() {
     useEffect(() => {
         const next = normalizeDashboardLayout(dashboardLayout);
         if (next.length === 0) return;
-        setWidgets(
-            next.map((w) => ({
-                id: w.id,
-                type: w.type,
-                title: w.title || t(WIDGET_CATALOG[w.type]?.label ?? w.type),
-                settings: w.settings,
-            })),
-        );
+        setWidgets(fromConfig(next).widgets);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dashboardLayout]);
 
+    // Un seul widget par type : un type déjà sur le dashboard n'est plus proposé.
+    const widgetTypes = useMemo(() => {
+        const shown = new Set(widgets.map((w) => w.type));
+        return WIDGET_TYPES.filter((wt) => widgetAllowed(access, wt.type) && !shown.has(wt.type));
+    }, [access, widgets]);
+
     const definitions = useMemo<WidgetDefinition[]>(
         () =>
-            widgets.map((widget) => {
-                const entry = catalogEntry(widget.type);
-                const settings = resolveSettings(entry.settings, widget.settings);
-                return {
-                    id: widget.id,
-                    type: widget.type,
-                    title: widget.title,
-                    settings,
-                    settingsSchema: entry.settings,
-                    content: entry.render(settings),
-                };
-            }),
-        [widgets],
+            widgets
+                .filter((widget) => widgetAllowed(access, widget.type))
+                .map((widget) => {
+                    const entry = catalogEntry(widget.type);
+                    const settings = resolveSettings(entry.settings, widget.settings);
+                    return {
+                        id: widget.id,
+                        type: widget.type,
+                        title: widget.title,
+                        settings,
+                        settingsSchema: entry.settings,
+                        minRole: access.minRoles[widget.type] ?? null,
+                        content: entry.render(settings),
+                    };
+                }),
+        [widgets, access],
     );
 
-    const persist = useCallback((layout: LayoutItem[], delay: number) => {
-        layoutRef.current = layout;
-        if (saveTimer.current) clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => {
-            const payload: DashboardWidgetConfig[] = layoutRef.current.map((item) => {
+    /** Agencement courant au format enregistré. */
+    const currentConfig = useCallback(
+        (): DashboardWidgetConfig[] =>
+            layoutRef.current.map((item) => {
                 const widget = widgetsRef.current.find((w) => w.id === item.i);
                 return {
                     id: item.i,
@@ -157,10 +193,42 @@ export default function Dashboard() {
                     h: item.h,
                     ...(widget?.settings ? { settings: widget.settings } : {}),
                 };
-            });
-            void saveDashboardLayout(payload).catch(() => undefined);
-        }, delay);
-    }, []);
+            }),
+        [],
+    );
+
+    /** Pour un agencement prédéfini : un titre non renommé est enregistré comme clé i18n. */
+    const presetConfig = useCallback(
+        (): DashboardWidgetConfig[] =>
+            currentConfig().map((w) => {
+                const label = WIDGET_CATALOG[w.type]?.label;
+                return label && w.title === t(label) ? { ...w, title: label } : w;
+            }),
+        [currentConfig, t],
+    );
+
+    const persist = useCallback(
+        (layout: LayoutItem[], delay: number) => {
+            layoutRef.current = layout;
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+            saveTimer.current = setTimeout(() => {
+                void saveDashboardLayout(currentConfig()).catch(() => undefined);
+            }, delay);
+        },
+        [currentConfig],
+    );
+
+    const applyLayout = useCallback(
+        (config: DashboardWidgetConfig[] | null) => {
+            const next = fromConfig(config);
+            widgetsRef.current = next.widgets;
+            setWidgets(next.widgets);
+            setInitialLayout(next.layout);
+            setGridKey((key) => key + 1);
+            persist(next.layout, 0);
+        },
+        [fromConfig, persist],
+    );
 
     const scheduleSave = useCallback((layout: LayoutItem[]) => persist(layout, 600), [persist]);
 
@@ -184,6 +252,13 @@ export default function Dashboard() {
 
     const handleSettingsChange = useCallback(
         (id: string, draft: WidgetSettingsDraft) => {
+            const type = widgetsRef.current.find((w) => w.id === id)?.type;
+            if (access.canManage && type && draft.minRole !== undefined && draft.minRole !== (access.minRoles[type] ?? null)) {
+                const minRole = draft.minRole;
+                saveWidgetMinRole(type, minRole)
+                    .then(() => setMinRoles((current) => ({ ...current, [type]: minRole })))
+                    .catch(() => toast.error(t('Unable to save the minimum role.')));
+            }
             const next = widgetsRef.current.map((w) =>
                 w.id === id
                     ? {
@@ -198,7 +273,7 @@ export default function Dashboard() {
             // Le layout ne bouge pas : on enregistre tout de suite le nom et les paramètres.
             persist(layoutRef.current, 0);
         },
-        [persist],
+        [persist, access, t],
     );
 
     return (
@@ -206,9 +281,20 @@ export default function Dashboard() {
             <Head title={t('Dashboard')} />
             <div className="flex h-full min-h-screen flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <WidgetGrid
+                    key={gridKey}
                     widgets={definitions}
                     initialLayout={initialLayout}
-                    widgetTypes={WIDGET_TYPES}
+                    widgetTypes={widgetTypes}
+                    roleOptions={access.canManage ? access.roles : undefined}
+                    toolbar={
+                        <DashboardPresetsMenu
+                            access={access}
+                            presets={presets}
+                            onPresetsChange={setPresets}
+                            current={presetConfig}
+                            onApply={applyLayout}
+                        />
+                    }
                     defaultItem={{ w: 6, h: 4 }}
                     onAdd={handleAdd}
                     onRemove={handleRemove}

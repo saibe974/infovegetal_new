@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\UserManagementAuthorizationService;
 use App\Services\PromotionAuthorizationService;
 use App\Http\Controllers\Settings\AppearanceController;
-use App\Http\Controllers\Settings\DashboardLayoutController;
 // use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -194,7 +193,6 @@ class HandleInertiaRequests extends Middleware
             'query' => $request->query->all(),
             'sidebarOpen' => $this->sidebarOpen($request),
             'appearancePreferences' => AppearanceController::preferencesFor($user),
-            'dashboardLayout' => DashboardLayoutController::layoutFor($user),
         ];
     }
 

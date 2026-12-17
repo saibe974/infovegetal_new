@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/db-products', [ApiDbProductsController::class, 'index'])
                 ->name('db-products.index');
             Route::get('/db-products-widget', [DbProductsWidgetController::class, 'index'])
+                ->middleware('dashboard.widget:db-products')
                 ->name('db-products-widget.index');
         });
 
