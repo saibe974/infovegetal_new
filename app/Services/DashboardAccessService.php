@@ -20,6 +20,7 @@ class DashboardAccessService
     /** Rôle minimum prévu par le code, tant qu'un dev ne l'a pas changé. */
     public const DEFAULT_MIN_ROLES = [
         'recent-logins' => 'commercial',
+        'users' => 'commercial',
     ];
 
     private ?array $minRoles = null;

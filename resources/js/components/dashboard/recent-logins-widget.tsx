@@ -46,7 +46,7 @@ function browserLabel(userAgent?: string | null): string | null {
     return null;
 }
 
-function formatRelative(dateString: string, locale: string): string {
+export function formatRelative(dateString: string, locale: string): string {
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return '—';
     const diffMinutes = Math.round((date.getTime() - Date.now()) / 60000);

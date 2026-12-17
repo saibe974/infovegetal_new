@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\RecentLoginsWidgetController;
+use App\Http\Controllers\Api\UsersWidgetController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\RolePermissionManagementController;
 use App\Http\Controllers\UserManagementController;
@@ -27,6 +28,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/api/recent-logins-widget', [RecentLoginsWidgetController::class, 'index'])
         ->middleware(['verified', 'role_or_impersonator:admin|dev|commercial', 'dashboard.widget:recent-logins'])
         ->name('api.recent-logins-widget.index');
+
+    // Widget dashboard : utilisateurs (périmètre de la page users/index)
+    Route::get('/api/users-widget', [UsersWidgetController::class, 'index'])
+        ->middleware(['verified', 'dashboard.widget:users'])
+        ->name('api.users-widget.index');
 });
 
 // Gestion des utilisateurs réservée aux admins

@@ -5,6 +5,7 @@ import SortableTree, {
     type RenderItemProps,
 } from '@/components/sortable-tree';
 import { Badge } from '@/components/ui/badge';
+import { roleBadgeClass, roleBadgeVariant } from '@/components/users/role-badges';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { StickyBar } from '@/components/ui/sticky-bar';
@@ -111,25 +112,6 @@ interface UsersAccordionProps {
     onEdit?: (userId: number) => void;
     onDelete?: (userId: number, name?: string | null) => void;
     onImpersonate?: (userId: number) => void;
-}
-
-function roleBadgeClass(roleName: string) {
-    if (roleName === 'commercial')
-        return 'border-transparent bg-blue-500 text-white hover:bg-blue-500/90';
-    if (roleName === 'group')
-        return 'border-transparent bg-purple-500 text-white hover:bg-purple-500/90';
-    if (roleName === 'supplier')
-        return 'border-transparent bg-amber-500 text-white hover:bg-amber-500/90';
-    return undefined;
-}
-
-function roleBadgeVariant(
-    roleName: string,
-): 'default' | 'secondary' | 'destructive' | 'outline' {
-    if (roleName === 'dev') return 'destructive';
-    if (roleName === 'admin') return 'default';
-    if (roleName === 'client') return 'secondary';
-    return 'outline';
 }
 
 function UsersAccordionHeader({

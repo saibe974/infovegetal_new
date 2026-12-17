@@ -5,6 +5,7 @@ import { CommercialBalance, commercialBalanceSettings } from '@/components/dashb
 import { DbProductsWidget, dbProductsWidgetSettings } from '@/components/dashboard/db-products-widget';
 import { PromotionsWidget, promotionsWidgetSettings } from '@/components/dashboard/promotions-widget';
 import { RecentLoginsWidget, recentLoginsWidgetSettings } from '@/components/dashboard/recent-logins-widget';
+import { UsersWidget, usersWidgetSettings } from '@/components/dashboard/users-widget';
 import type { WidgetSettingsDraft } from '@/components/dashboard/widget-settings-dialog';
 import { resolveSettings, type WidgetSettings, type WidgetSettingsSchema } from '@/components/dashboard/widget-settings';
 import AppLayout from '@/layouts/app-layout';
@@ -34,6 +35,8 @@ type WidgetInstance = {
 
 type CatalogEntry = {
     label: string;
+    /** Anciens libellés : un titre égal à l'un d'eux est traité comme non renommé (traduit). */
+    aliases?: string[];
     defaults: Partial<LayoutItem>;
     settings?: WidgetSettingsSchema;
     render: (settings: WidgetSettings) => React.ReactNode;
@@ -41,7 +44,8 @@ type CatalogEntry = {
 
 const WIDGET_CATALOG: Record<string, CatalogEntry> = {
     carts: {
-        label: 'Carts',
+        label: 'Orders',
+        aliases: ['Carts'],
         defaults: { w: 12, h: 6 },
         settings: cartsWidgetSettings,
         render: (settings) => <CartsList settings={settings} showAllLink />,
@@ -63,6 +67,12 @@ const WIDGET_CATALOG: Record<string, CatalogEntry> = {
         defaults: { w: 4, h: 5, minW: 3, minH: 4 },
         settings: recentLoginsWidgetSettings,
         render: (settings) => <RecentLoginsWidget settings={settings} />,
+    },
+    users: {
+        label: 'Users',
+        defaults: { w: 6, h: 6, minW: 3, minH: 4 },
+        settings: usersWidgetSettings,
+        render: (settings) => <UsersWidget settings={settings} />,
     },
     promotions: {
         label: 'Promotions',
@@ -94,7 +104,7 @@ function storedSettings(schema: WidgetSettingsSchema | undefined, settings: Widg
 }
 
 /** Agencement du code quand ni l'utilisateur ni son rôle n'en ont. */
-const DEFAULT_CONFIG: DashboardWidgetConfig[] = [{ id: 'default-carts', type: 'carts', title: 'Carts', x: 0, y: 0, w: 12, h: 6 }];
+const DEFAULT_CONFIG: DashboardWidgetConfig[] = [{ id: 'default-carts', type: 'carts', title: 'Orders', x: 0, y: 0, w: 12, h: 6 }];
 
 const NO_ACCESS: DashboardAccess = { role: null, roles: [], minRoles: {}, canManage: false, presets: [], defaultLayout: null };
 
@@ -119,8 +129,10 @@ export default function Dashboard() {
             const list = config && config.length > 0 ? config : DEFAULT_CONFIG;
             return {
                 widgets: list.map<WidgetInstance>((w) => {
-                    const label = WIDGET_CATALOG[w.type]?.label;
-                    return { id: w.id, type: w.type, title: !w.title || w.title === label ? t(label ?? w.type) : w.title, settings: w.settings };
+                    const entry = WIDGET_CATALOG[w.type];
+                    const label = entry?.label;
+                    const isDefault = !w.title || w.title === label || !!entry?.aliases?.includes(w.title);
+                    return { id: w.id, type: w.type, title: isDefault ? t(label ?? w.type) : w.title, settings: w.settings };
                 }),
                 layout: list.map<LayoutItem>((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
             };
